@@ -39,11 +39,11 @@ jobs:
           unzip -q /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip -d /tmp/ethio-bus-source
           test -d /tmp/ethio-bus-source/project
           # Exclude test caches and local build artifacts.
-          find /tmp/ethio-bus-source/project -type d \\( -name .pytest_cache -o -name __pycache__ -o -name .dart_tool -o -name build \\) -prune -exec rm -rf {} +
+          find /tmp/ethio-bus-source/project -type d \( -name .pytest_cache -o -name __pycache__ -o -name .dart_tool -o -name build \) -prune -exec rm -rf {} +
           # Reject real credential/config files; example templates are allowed.
-          if find /tmp/ethio-bus-source/project -type f \\( \
+          if find /tmp/ethio-bus-source/project -type f \( \
             -name '.env' -o -name 'google-services.json' -o -iname '*service-account*.json' -o \
-            -name '*.pem' -o -name '*.p12' -o -name '*.jks' -o -name '*.keystore' \\) | grep -q .; then
+            -name '*.pem' -o -name '*.p12' -o -name '*.jks' -o -name '*.keystore' \) | grep -q .; then
             echo "Sensitive credential file detected; refusing import."
             exit 1
           fi
