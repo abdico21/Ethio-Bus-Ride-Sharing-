@@ -1,11 +1,12 @@
 name: Import reviewed source into staging
 
 on:
-  push:
-    branches: [staging]
-    paths:
-      - .github/workflows/import-source.trigger
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag with the uploaded ethio-bus-ride-sharing-v4-reconciled.zip asset"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -21,11 +22,15 @@ jobs:
           fetch-depth: 0
 
       - name: Download reviewed source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           mkdir -p /tmp/ethio-bus-import
-          curl --fail --location --retry 3 \
-            "https://github.com/user-attachments/files/35921500/ethio-bus-ride-sharing-v4-reconciled.zip" \
-            --output /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "ethio-bus-ride-sharing-v4-reconciled.zip" \
+            --dir /tmp/ethio-bus-import
           test -s /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
           unzip -tq /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
 
