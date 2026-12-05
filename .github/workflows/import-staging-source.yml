@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p /tmp/ethio-bus-import
           curl --fail --location --retry 3 \
-            "https://github.com/user-attachments/files/35921353/ethio-bus-ride-sharing-v4-reconciled.zip" \
+            "https://github.com/user-attachments/files/35921500/ethio-bus-ride-sharing-v4-reconciled.zip" \
             --output /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
           test -s /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
           unzip -tq /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
