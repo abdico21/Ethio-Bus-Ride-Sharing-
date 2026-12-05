@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release tag with the uploaded ethio-bus-ride-sharing-v4-reconciled.zip asset"
+        description: "GitHub Release tag with the uploaded ethio-bus-ride-sharing-v4-staging-reviewed.zip asset"
         required: true
         type: string
 
@@ -29,15 +29,15 @@ jobs:
           mkdir -p /tmp/ethio-bus-import
           gh release download "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "ethio-bus-ride-sharing-v4-reconciled.zip" \
+            --pattern "ethio-bus-ride-sharing-v4-staging-reviewed.zip" \
             --dir /tmp/ethio-bus-import
-          test -s /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
-          unzip -tq /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip
+          test -s /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-staging-reviewed.zip
+          unzip -tq /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-staging-reviewed.zip
 
       - name: Extract and validate archive
         run: |
           mkdir -p /tmp/ethio-bus-source
-          unzip -q /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-reconciled.zip -d /tmp/ethio-bus-source
+          unzip -q /tmp/ethio-bus-import/ethio-bus-ride-sharing-v4-staging-reviewed.zip -d /tmp/ethio-bus-source
           test -d /tmp/ethio-bus-source/project
           find /tmp/ethio-bus-source/project -type d \( -name .pytest_cache -o -name __pycache__ -o -name .dart_tool -o -name build \) -prune -exec rm -rf {} +
           if find /tmp/ethio-bus-source/project -type f \( \
