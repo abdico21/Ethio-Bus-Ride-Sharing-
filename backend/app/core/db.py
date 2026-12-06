@@ -21,6 +21,10 @@ def get_engine() -> AsyncEngine:
     Supabase and other providers commonly supply a plain postgresql:// URL.
     This API uses SQLAlchemy's async engine, so normalize those URLs to the
     asyncpg driver instead of allowing SQLAlchemy to select psycopg2.
+
+    Supabase's transaction-mode PgBouncer pooler does not safely support
+    asyncpg's default prepared-statement cache. Disable that cache to avoid
+    DuplicatePreparedStatementError when pooled connections are reused.
     """
     database_url = make_url(settings.database_url)
     if database_url.drivername in {"postgres", "postgresql"}:
@@ -32,6 +36,7 @@ def get_engine() -> AsyncEngine:
         pool_size=2,
         max_overflow=2,
         pool_timeout=10,
+        connect_args={"statement_cache_size": 0},
     )
 
 
