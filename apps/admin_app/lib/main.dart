@@ -1,0 +1,272 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const green = Color(0xff0F6F3A);
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+    try { await Firebase.initializeApp(); } catch (_) { /* In-app inbox remains available. */ }
+  }
+  runApp(const EthioBusAdminApp());
+}
+
+class EthioBusAdminApp extends StatelessWidget {
+  const EthioBusAdminApp({super.key});
+  @override Widget build(BuildContext context) => MaterialApp(
+    title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
+      Supabase.instance.client.auth.currentSession == null ? const AdminLogin() : const AdminGate(),
+  );
+}
+
+class ConfigError extends StatelessWidget { const ConfigError({super.key});
+  @override Widget build(BuildContext context) => const Scaffold(body: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Configure the dedicated Ethio Bus SUPABASE_URL and SUPABASE_ANON_KEY using --dart-define.'))));
+}
+
+class AdminApi {
+  final Dio dio = Dio(BaseOptions(baseUrl: apiBaseUrl, connectTimeout: const Duration(seconds: 12), receiveTimeout: const Duration(seconds: 20)));
+  Future<void> auth() async {
+    final token = Supabase.instance.client.auth.currentSession?.accessToken;
+    if (token == null) throw Exception('Session expired. Sign in again.');
+    dio.options.headers['Authorization'] = 'Bearer $token';
+  }
+  Future<List<dynamic>> notifications() async { await auth(); final r = await dio.get('/notifications', queryParameters: {'limit': 50}); return List<dynamic>.from(r.data['items']); }
+  Future<void> markNotificationRead(String id) async { await auth(); await dio.patch('/notifications/$id/read'); }
+  Future<void> registerDevice(String token) async { await auth(); await dio.post('/notifications/devices', data: {'token': token, 'platform': 'android', 'device_label': 'Ethio Bus admin'}); }
+  Future<void> unregisterDevice(String token) async { await auth(); await dio.delete('/notifications/devices', queryParameters: {'token': token}); }
+
+  Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
+  Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
+  Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> records(String resource) async { await auth(); final r = await dio.get('/admin/$resource'); return List<dynamic>.from(r.data['items']); }
+  Future<void> updateTrip(String id, String status) async { await auth(); await dio.patch('/admin/trips/$id/status', data: {'status': status, 'reason': 'Reviewed in Ethio Bus Admin App'}); }
+  Future<void> setRouteActive(String id, bool active) async { await auth(); await dio.patch('/admin/routes/$id/active', queryParameters: {'active': active}); }
+  Future<List<dynamic>> activity() async { await auth(); final r = await dio.get('/admin/activity'); return List<dynamic>.from(r.data['items']); }
+  Future<void> updateApproval(String kind, String id, String status) async {
+    await auth();
+    final path = switch (kind) { 'user' => '/admin/users/$id/status', 'operator' => '/admin/operators/$id/status', 'vehicle' => '/admin/vehicles/$id/status', _ => throw Exception('Unsupported approval type') };
+    final approvedStatus = kind == 'vehicle' && status == 'active' ? 'verified' : status;
+    await dio.patch(path, data: {'status': approvedStatus, 'reason': 'Reviewed in Ethio Bus Admin App'});
+  }
+  Future<List<dynamic>> incidents() async { await auth(); final r = await dio.get('/incidents'); return List<dynamic>.from(r.data['items']); }
+  Future<void> updateIncident(String id, String status, {String? note}) async {
+    await auth();
+    await dio.patch('/incidents/$id/status', data: {'status': status, if (note != null) 'resolution_note': note});
+  }
+
+}
+
+class AdminLogin extends StatefulWidget { const AdminLogin({super.key}); @override State<AdminLogin> createState() => _AdminLoginState(); }
+class _AdminLoginState extends State<AdminLogin> {
+  final email = TextEditingController(), password = TextEditingController(); bool busy = false; String? error;
+  Future<void> login() async {
+    setState(() { busy = true; error = null; });
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
+      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate()));
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  @override void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('Restricted staff access. Admin role is verified by the server.', textAlign: TextAlign.center), const SizedBox(height: 28),
+    TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Admin email', border: OutlineInputBorder())), const SizedBox(height: 12),
+    TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
+    if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))), const SizedBox(height: 16),
+    FilledButton(onPressed: busy ? null : login, child: Text(busy ? 'Signing in…' : 'Sign in securely')),
+  ])))));
+}
+
+class AdminGate extends StatefulWidget { const AdminGate({super.key}); @override State<AdminGate> createState() => _AdminGateState(); }
+class _AdminGateState extends State<AdminGate> {
+  final api = AdminApi(); bool loading = true; String? error;
+  @override void initState() { super.initState(); verify(); }
+  Future<void> verify() async {
+    try { final p = await api.profile(); final roles = List<String>.from(p['roles'] ?? []); if (!roles.contains('admin')) throw Exception('This account does not have the administrator role.');
+      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AdminHome(api: api)));
+    } catch (e) { if (mounted) setState(() { loading = false; error = e.toString(); }); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(body: Center(child: loading ? const CircularProgressIndicator() : Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.lock, size: 52), Text(error ?? 'Access denied', textAlign: TextAlign.center), const SizedBox(height: 16), FilledButton(onPressed: () async { await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminLogin())); }, child: const Text('Sign out'))]))));
+}
+
+class AdminHome extends StatefulWidget { const AdminHome({super.key, required this.api}); final AdminApi api; @override State<AdminHome> createState() => _AdminHomeState(); }
+class _AdminHomeState extends State<AdminHome> {
+  int tab = 0;
+  StreamSubscription<String>? _pushTokenSubscription;
+  @override void initState() { super.initState(); _setupPush(); }
+  Future<void> _setupPush() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+      final token = await messaging.getToken();
+      if (token != null) await widget.api.registerDevice(token);
+      _pushTokenSubscription ??= messaging.onTokenRefresh.listen((next) async { try { await widget.api.registerDevice(next); } catch (_) {} });
+    } catch (_) { /* The in-app inbox remains available without native Firebase setup. */ }
+  }
+  @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminLogin())); }, icon: const Icon(Icons.logout))]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety')]),
+  );
+}
+
+
+class AdminAppNotificationsPage extends StatefulWidget {
+  const AdminAppNotificationsPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<AdminAppNotificationsPage> createState() => _AdminAppNotificationsPageState();
+}
+class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
+  late Future<List<dynamic>> future = widget.api.notifications();
+  Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
+  Future<void> markRead(String id) async {
+    try { await widget.api.markNotificationRead(id); await refresh(); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+      return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
+        padding: const EdgeInsets.all(12), itemCount: items.length, separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final item = Map<String,dynamic>.from(items[index] as Map);
+          final unread = item['read_at'] == null;
+          return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
+            title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+            subtitle: Text(item['body']?.toString() ?? ''),
+            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: const Text('Mark read')) : const Icon(Icons.check, size: 18),
+          );
+        },
+      ));
+    }),
+  );
+}
+
+class DashboardPage extends StatefulWidget { const DashboardPage({super.key, required this.api}); final AdminApi api; @override State<DashboardPage> createState() => _DashboardPageState(); }
+class _DashboardPageState extends State<DashboardPage> {
+  late Future<Map<String,dynamic>> future = widget.api.dashboard();
+  Future<void> refresh() async { setState(() => future = widget.api.dashboard()); await future; }
+  Future<void> action(Map item, String status) async { try { await widget.api.updateApproval(item['kind'], item['id'], status); if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item['title']} updated: $status'))); refresh(); } } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'))); } }
+  @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
+    final metrics = Map<String,dynamic>.from(snap.data!['metrics']); final pending = List<Map<String,dynamic>>.from((snap.data!['pending_approvals'] as List).map((e) => Map<String,dynamic>.from(e)));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text('Platform overview', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
+      GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard('Total users', metrics['total_users']), MetricCard('Pending users', metrics['pending_users']), MetricCard('Pending operators', metrics['pending_operators']), MetricCard('Pending vehicles', metrics['pending_vehicles']), MetricCard('Active trips', metrics['active_trips']), MetricCard('Confirmed bookings', metrics['confirmed_bookings']), MetricCard('Successful payments', metrics['successful_payments']), MetricCard('Accepted scans', metrics['accepted_scans'])]),
+      const SizedBox(height: 22), Text('Pending approvals', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
+      if (pending.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending approvals.'))),
+      ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: 'Review', onSelected: (v) => action(item, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text('Approve / activate')), PopupMenuItem(value: 'rejected', child: Text('Reject'))])))),
+    ]));
+  });
+}
+
+class MetricCard extends StatelessWidget { const MetricCard(this.label, this.value, {super.key}); final String label; final dynamic value; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${value ?? 0}', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: green)), const SizedBox(height: 4), Text(label, maxLines: 2, overflow: TextOverflow.ellipsis)]))); }
+
+class UsersPage extends StatefulWidget { const UsersPage({super.key, required this.api}); final AdminApi api; @override State<UsersPage> createState() => _UsersPageState(); }
+class _UsersPageState extends State<UsersPage> {
+  late Future<List<dynamic>> future = widget.api.users();
+  Future<void> refresh() async { setState(() => future = widget.api.users()); await future; }
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [Text('Registered accounts', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final u = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? 'Unnamed'), subtitle: Text('${u['roles']} • ${u['status']}\n${u['phone_e164'] ?? 'No phone'}'), isThreeLine: true)); })]));
+  });
+}
+
+class FleetPage extends StatefulWidget { const FleetPage({super.key, required this.api}); final AdminApi api; @override State<FleetPage> createState() => _FleetPageState(); }
+class _FleetPageState extends State<FleetPage> {
+  String kind = 'operators'; late Future<List<dynamic>> future = widget.api.records(kind);
+  Future<void> load(String value) async { setState(() { kind = value; future = widget.api.records(value); }); await future; }
+  @override Widget build(BuildContext context) => Column(children: [Padding(padding: const EdgeInsets.all(12), child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes'))], selected: {kind}, onSelectionChanged: (v) => load(v.first))), Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
+    final rows = snap.data ?? [];
+    return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\n${m['status']}' : '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}';
+      return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'))); } }) : null)); })]));
+  }))]);
+}
+
+class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final AdminApi api; @override State<TripsPage> createState() => _TripsPageState(); }
+class _TripsPageState extends State<TripsPage> {
+  late Future<List<dynamic>> future = widget.api.records('trips');
+  Future<void> refresh() async { setState(() => future = widget.api.records('trips')); await future; }
+  Future<void> change(Map<String,dynamic> trip, String status) async { try { await widget.api.updateTrip(trip['id'], status); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Trip update failed: $e'))); } }
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [Text('Trip oversight', style: Theme.of(context).textTheme.titleLarge), ...(snap.data ?? []).map((raw) { final t = Map<String,dynamic>.from(raw); final departure = DateTime.parse(t['departure_at']).toLocal(); return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.directions_bus_filled), title: Text('${t['origin_station']} → ${t['destination_station']}'), subtitle: Text('${DateFormat.yMMMd().add_jm().format(departure)} • ${t['status']}\n${t['operator_name'] ?? 'Operator'} • ${t['plate_number']} • Driver: ${t['driver_name']}\nConfirmed passengers: ${t['confirmed_passengers']}'), trailing: PopupMenuButton<String>(tooltip: 'Change trip status', onSelected: (v) => change(t, v), itemBuilder: (_) => const [PopupMenuItem(value: 'scheduled', child: Text('Scheduled')), PopupMenuItem(value: 'boarding', child: Text('Boarding')), PopupMenuItem(value: 'in_progress', child: Text('In progress')), PopupMenuItem(value: 'completed', child: Text('Completed')), PopupMenuItem(value: 'cancelled', child: Text('Cancel trip'))]))); })]));
+  });
+}
+
+class ActivityPage extends StatefulWidget { const ActivityPage({super.key, required this.api}); final AdminApi api; @override State<ActivityPage> createState() => _ActivityPageState(); }
+class _ActivityPageState extends State<ActivityPage> {
+  late Future<List<dynamic>> future = widget.api.activity();
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => setState(() => future = widget.api.activity()));
+    return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.activity()), child: ListView(padding: const EdgeInsets.all(12), children: [Text('Audit activity', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final a = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.history), title: Text(a['action'] ?? ''), subtitle: Text('${a['resource_type']} • ${a['resource_id'] ?? ''}\n${DateFormat.yMMMd().add_jm().format(DateTime.parse(a['created_at']).toLocal())}'), isThreeLine: true)); })]));
+  });
+}
+
+class ErrorPanel extends StatelessWidget { const ErrorPanel({super.key, required this.error, required this.retry}); final String error; final Future<void> Function() retry; @override Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off, size: 44), const SizedBox(height: 12), Text(error, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: retry, child: const Text('Retry'))]))); }
+
+
+class AdminIncidentsPage extends StatefulWidget {
+  const AdminIncidentsPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<AdminIncidentsPage> createState() => _AdminIncidentsPageState();
+}
+class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
+  late Future<List<dynamic>> future = widget.api.incidents();
+  Future<void> refresh() async { setState(() => future = widget.api.incidents()); await future; }
+  Future<void> act(Map<String,dynamic> item, String status) async {
+    String? note;
+    if (status == 'resolved') {
+      final controller = TextEditingController();
+      final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Resolve incident'), content: TextField(controller: controller, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Resolution note (required)')),
+        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim().isNotEmpty), child: const Text('Resolve'))]));
+      if (accepted != true) { controller.dispose(); return; }
+      note = controller.text.trim(); controller.dispose();
+    }
+    try { await widget.api.updateIncident(item['id'].toString(), status, note: note); await refresh(); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Incident update failed: $e'))); }
+  }
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snapshot.hasError) return ErrorPanel(error: 'Could not load incidents: ${snapshot.error}', retry: refresh);
+    final items = snapshot.data ?? [];
+    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('No safety incidents reported.'))]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
+      final item = Map<String,dynamic>.from(raw);
+      return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Expanded(child: Text('${item['category']} • ${item['severity']}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text('${item['status']}'))]),
+        Text('Reporter: ${item['reporter_name'] ?? 'Unknown'}'),
+        Text('Trip: ${item['trip_id']}'),
+        Text(item['description']?.toString() ?? ''),
+        if (item['latitude'] != null && item['longitude'] != null) Text('GPS: ${item['latitude']}, ${item['longitude']}'),
+        if (item['resolution_note'] != null) Text('Resolution: ${item['resolution_note']}'),
+        if (item['status'] != 'resolved') Wrap(children: [
+          if (item['status'] == 'open') TextButton(onPressed: () => act(item, 'acknowledged'), child: const Text('Acknowledge')),
+          TextButton(onPressed: () => act(item, 'resolved'), child: const Text('Resolve')),
+        ]),
+      ])));
+    }).toList()));
+  });
+}

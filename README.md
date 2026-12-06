@@ -1,39 +1,187 @@
 # Ethio Bus Ride-Sharing
 
-An Ethiopia-focused bus booking and ride-sharing platform organized as a Flutter/FastAPI monorepo.
+A modular transportation platform for Ethiopia: passenger rides, driver operations,
+bus operator ticketing, and administration.
 
-## Applications
-- Passenger: route and trip search, seat booking, QR tickets, live tracking, notifications, messaging, and incident reporting.
-- Driver: assigned trips, passenger manifest, boarding and QR verification, trip status, GPS reporting, messaging, and SOS reporting.
-- Operator: fleet and trip oversight, manifests, incident acknowledgement, and operational notifications.
-- Admin: platform administration, users, operators, vehicles, routes, trips, audit records, and incident resolution.
+## Repository layout
+- `apps/`: Flutter passenger, driver, operator, and admin applications
+- `packages/`: shared Flutter packages
+- `backend/`: FastAPI service
+- `supabase/`: SQL migrations, seed data, and Supabase configuration
+- `firebase/`: Firebase setup documentation (never commit private service-account keys)
+- `docs/`: architecture and deployment documentation
+- `.github/workflows/`: CI workflows
 
-## Technology
-- Flutter, Riverpod, and GoRouter
-- FastAPI and Python
-- Supabase PostgreSQL and Supabase Auth
-- Firebase Cloud Messaging
-- OpenStreetMap
-- Render staging and GitHub Actions
+## Current status
+This repository is an active development starter. It is not yet a production-ready transport
+service. Real payment collection, live dispatch, GPS tracking, ticket validation,
+monitoring, backups, and security reviews must be implemented and tested before launch.
 
-## Database status
-Database migrations 0001–0010 have previously been applied and verified in the dedicated Supabase project. Migration 0010 covers reminders and incidents. Check migration history before applying any migration; do not reapply recorded migrations.
+## Prerequisites
+- Flutter stable SDK
+- Python 3.12+
+- PostgreSQL (or a Supabase project)
+- Git
+
+## Backend local development
+```bash
+cd backend
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+```
+API docs: http://127.0.0.1:8000/docs
+
+## Flutter applications
+The repository currently contains initial source projects in `apps/passenger_app`,
+`apps/driver_app`, `apps/operator_app`, and `apps/admin_app`. Run `flutter pub get`
+and `flutter analyze` from each app directory. These source projects still require
+Android build and real-device validation; see `apps/README.md`.
 
 ## Security
-- Keep Supabase service-role and Firebase service-account credentials on the backend only.
-- Never commit secrets, private keys, environment files, signing keys, or production credentials.
-- Enforce authorization and ownership checks in the API and database.
-- Use idempotency for booking and payment operations.
-- Keep wallet journal entries immutable and auditable.
-- Verify QR tickets on the server.
-- Treat push notifications as best effort; the in-app notification inbox is the durable record.
+Never commit `.env`, Supabase service-role keys, Firebase service-account JSON,
+signing keys, payment secrets, or production credentials. Use server-side secrets
+only for privileged operations. Enable RLS on every exposed Supabase table.
 
-## Repository status
-This repository has been initialized. The latest reviewed application source archive has not yet been imported. Deployment and Android device testing are not confirmed.
+## Latest development stage: passenger-driver messaging
 
-## Next steps
-1. Import the latest reviewed source archive.
-2. Inspect the repository tree and reconcile migrations without reapplying existing ones.
-3. Configure staging secrets in GitHub and Render without exposing them in commits or chat.
-4. Run backend tests and Flutter analysis/build workflows.
-5. Deploy the staging API and validate passenger, driver, operator, and admin workflows.
+The source now includes booking-scoped messaging for the passenger who owns a confirmed booking and the driver assigned to its trip. Both Flutter clients include conversation screens; the backend enforces participant access, active-trip send rules, a 2,000-character message limit, and a 20-message-per-minute sender limit. Migration `0009_booking_messages` must be applied before enabling these endpoints. See `docs/messaging.md`.
+
+## Current implementation status
+
+- Dedicated Supabase project: created and healthy (`dsfgquxloatkaewcrobl`).
+- Database foundation: 21 core public tables with RLS enabled. Migrations 0001–0006 were previously recorded on the dedicated Ethio Bus Supabase project. Migrations 0007–0010 (tracking, notifications, messages, reminders and incidents) are included in source and must be applied in order before those features are deployed; their live application has not been verified.
+- Signup: new Supabase Auth users receive a default passenger profile and passenger role.
+- Security: profile status and role assignments cannot be changed by ordinary authenticated clients; wallet journals are append-only and balanced at transaction commit.
+- FastAPI authentication: Supabase JWT verification through the project's JWKS endpoint.
+- FastAPI authorization: current profile status and role assignments are read from PostgreSQL; token role claims and user-editable metadata are not used for app-role decisions.
+- Account access: pending passengers can browse routes and trips; suspended and rejected accounts are blocked. Role-specific and state-changing operations use a stricter active-account requirement; the user's own profile endpoint remains available to show account status.
+- Read APIs: `GET /api/v1/users/me`, `GET /api/v1/transport/routes`, `GET /api/v1/transport/trips`, and `GET /api/v1/transport/cities`.
+- Compatibility: `GET /api/v1/system/me` remains as a hidden-schema alias and returns database-backed user context.
+- Not yet complete: live API connectivity verification, ride-sharing APIs, payment-provider adapter and sandbox verification, Flutter Android build/device validation, monitoring, and deployment.
+
+Do not commit real database passwords, Supabase secret keys, or payment-provider credentials. Configure them only as deployment secrets.
+
+## Backend progress: passenger booking foundation
+
+The FastAPI backend now includes database-backed account/role authorization, authenticated route and trip discovery, and the first passenger booking endpoints:
+
+- `POST /api/v1/bookings` creates a pending seat hold. Send `Idempotency-Key` (8–128 characters) and `trip_id` + `seat_id`.
+- `GET /api/v1/bookings/me` lists only the signed-in passenger's bookings.
+- `POST /api/v1/bookings/{booking_id}/cancel` releases only the passenger's own unpaid pending hold; confirmed or payment-in-progress bookings are rejected.
+- `GET /api/v1/payments/providers` reports only server-registered payment adapters; it currently returns no providers because none are configured.
+- The server derives fare and currency from the selected trip; clients cannot set either value.
+- A seat-row lock serializes simultaneous requests for the same seat. A partial unique index in PostgreSQL remains the final concurrency guard.
+- Repeating the same passenger/idempotency key and same booking returns the original booking. Reusing the key for a different seat/trip returns HTTP 409.
+- Pending seat holds older than 10 minutes are released when another passenger requests that seat. The booking list reports `hold_expired` for stale pending holds.
+
+This is a reservation hold only. Payment confirmation, ticket issuance, automated background expiry, and end-to-end concurrent database tests are not implemented yet. Do not treat a pending booking as a paid ticket.
+
+### Booking request example
+
+```http
+POST /api/v1/bookings
+Authorization: Bearer <Supabase access token>
+Idempotency-Key: passenger-request-unique-0001
+Content-Type: application/json
+
+{
+  "trip_id": "<trip UUID>",
+  "seat_id": "<seat UUID>"
+}
+```
+
+## Backend progress: provider-neutral payment API (provider disabled)
+
+The payment foundation is now mounted in the FastAPI v1 router and reuses the existing
+Supabase-JWT/database-role passenger dependency and PostgreSQL session:
+
+- `POST /api/v1/bookings/{booking_id}/payments` starts a payment attempt using the
+  booking's server-side amount and currency. Requires `Idempotency-Key` and a provider
+  code in the request body; clients cannot submit the charge amount or payer identity.
+- `GET /api/v1/payments/{payment_id}` returns only a payment owned by the signed-in passenger.
+- `POST /api/v1/payments/webhooks/{provider}` verifies the provider signature, performs
+  a server-to-server transaction lookup, checks the configured merchant account, and
+  validates amount/currency before updating a booking.
+- Webhook event IDs are deduplicated in `payment_webhook_events`.
+- The provider registry is empty by default. Payment initiation therefore returns HTTP
+  503 (`payment_provider_not_configured`) rather than pretending to collect money.
+
+**Not enabled:** no TeleBirr/Chapa adapter, merchant credentials, real charges, or
+automatic refund reconciliation. Migration `0004_payment_idempotency_and_webhook_events`
+was applied and verified on the dedicated Ethio Bus Supabase project only. It adds
+payment idempotency and checkout metadata, prevents concurrent open attempts per booking,
+and stores deduplicated webhook event metadata in an RLS-enabled table with no client grants.
+
+## Backend progress: signed ticket issuance
+
+- A ticket is created only after a server-to-server provider transaction lookup confirms
+  the expected merchant, amount, currency, and successful payment, and the booking is
+  confirmed within the same database transaction.
+- Ticket creation is idempotent per booking using the existing unique `tickets.booking_id`.
+- QR payloads contain versioned claims and an HMAC-SHA256 signature. The signing secret
+  must be at least 32 bytes and is read only from the backend environment variable
+  `TICKET_SIGNING_SECRET`.
+- `GET /api/v1/tickets/me` lists the signed-in passenger's tickets;
+  `GET /api/v1/tickets/{ticket_id}` returns one ticket only to its owner.
+- Late successful payments do not receive tickets and are flagged for refund review.
+
+Ticket issuance is implemented but cannot run until a payment provider adapter and a
+strong `TICKET_SIGNING_SECRET` are configured. QR scan verification, duplicate-scan
+prevention, and operator/driver scanner authorization are implemented. Refund automation
+remains future work. No payment provider is configured, and no real charges are enabled.
+
+
+## Driver/operator QR scanning stage
+
+The backend exposes `POST /api/v1/tickets/scan`. It enforces driver assignment or operator ownership, validates signed QR payloads against the stored ticket, checks booking and trip state, records scan outcomes, and prevents repeat acceptance. See `docs/ticket-scan-flow.md`. Migration `0005_ticket_scan_hardening.sql` adds supporting indexes and the database-level one-accepted-scan constraint; it must be applied to the dedicated Ethio Bus project before deploying this stage.
+
+
+## Driver and Operator app source stage
+
+Initial Flutter source is available in `apps/driver_app` and `apps/operator_app`. The FastAPI backend exposes owner-scoped driver trip and operator fleet dashboards, a confirmed-passenger manifest for the assigned driver, and audited driver trip-status transitions (scheduled → boarding → in_progress → completed). QR scans are verified server-side and offline scans are never accepted. See `docs/driver-operator-apps.md` for API details and remaining Android release checks. Flutter SDK was not available in the authoring environment, so APK builds and device tests have not been performed.
+
+
+## Passenger app
+
+The Passenger Flutter app is in `apps/passenger_app/`. It supports passenger sign-in and account creation, route search by city, trip search, seat availability, idempotent temporary seat holds, booking history, and issued QR ticket display. Payment provider integration is not yet configured; a pending reservation is not a paid booking and does not create a ticket. See `apps/README.md` for Android setup.
+
+Admin App operations are documented in `docs/admin-app.md`.
+
+
+## Live trip tracking (migration 0007)
+
+The driver can report GPS points only for an assigned trip in `boarding` or `in_progress` state. The API rejects out-of-range coordinates and stale/future client timestamps. Passengers can read the latest point only when they own a confirmed booking; operators can read locations only for trips attached to their own operator fleet. Location data is server-only (RLS enabled, direct anon/authenticated access revoked). The tracking API returns the scheduled `arrival_estimate_at`; it does not calculate a live traffic-aware ETA. Apply migration `20261205090000_0007_trip_location_tracking.sql` before using these endpoints.
+
+
+## Mobile live tracking
+The passenger, driver and operator Flutter source now includes OpenStreetMap map screens. Driver location sharing is foreground-only and runs during boarding/in-progress while the trip screen remains open. Passenger tracking requires a confirmed booking; operator tracking is limited by the API to the operator's fleet. See `docs/live-tracking.md` for platform permissions, tile policy and limitations. Flutter builds and device tests have not been run in this environment.
+
+## Notifications
+
+The passenger inbox and authenticated FCM device registration are documented in `docs/notifications.md`. Apply Supabase migration `0008_notifications_and_devices` before deploying these endpoints. FCM delivery requires Firebase native app configuration and the backend-only `FIREBASE_SERVICE_ACCOUNT_JSON` secret; without it, the durable in-app inbox still works.
+
+
+### Safety incidents and trip reminders
+
+- Passengers with a confirmed/completed booking and assigned drivers can report trip incidents; only admins can view the global queue and acknowledge/resolve incidents.
+- Reminder rows are scheduled automatically when a booking is confirmed (24-hour and 2-hour lead times). A GitHub Actions cron workflow dispatches due reminders every 15 minutes.
+- Configure backend `REMINDER_JOB_SECRET` and GitHub repository secrets `ETHIO_BUS_API_BASE_URL` and `REMINDER_JOB_SECRET` before enabling the workflow. Keep the secret server-side only.
+- SOS/incident reporting is not emergency dispatch. The user interface must tell users to contact local emergency services directly for immediate danger or medical emergencies.
+
+
+## Mobile safety incident screens
+
+Passenger and driver apps include trip-linked incident reporting and personal report
+history. Operators can view incidents for their own fleet only; admins can acknowledge
+and resolve reports with a required resolution note. The feature depends on migration
+`20261205120000_0010_reminders_and_incidents`. The app forms currently do not capture
+GPS automatically, and Flutter Android builds/device tests have not been run.
+
+
+## Firebase notifications
+
+See [Firebase Cloud Messaging setup for all four apps](docs/firebase-all-apps.md) for Android configuration and verification steps.

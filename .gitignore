@@ -1,46 +1,23 @@
-# Environment and credentials
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-*.p12
-*.jks
-google-services.json
-GoogleService-Info.plist
-service-account*.json
-
-# Python
-__pycache__/
-*.py[cod]
 .venv/
-venv/
+__pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
-htmlcov/
-
-# Flutter / Dart
+*.py[cod]
 .dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
 .packages
-build/
 .pub-cache/
+build/
+coverage/
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+.firebase/
 .idea/
-*.iml
-
-# Node / tooling
-node_modules/
-.vercel/
-
-# OS / editor
-.DS_Store
-Thumbs.db
 .vscode/
-
-# Local databases and logs
-*.sqlite
-*.db
-*.log
+.DS_Store

@@ -1,0 +1,98 @@
+import json
+from datetime import datetime, timezone
+
+import pytest
+
+from app.tickets.service import build_signed_qr_payload, verify_signed_qr_payload
+
+
+SECRET = "local-test-secret-that-is-at-least-32-bytes-long"
+
+
+def test_signed_ticket_qr_payload_verifies():
+    payload = build_signed_qr_payload(
+        booking_id="booking-123",
+        public_ticket_code="ticket-code-456",
+        issued_at=datetime(2026, 12, 4, tzinfo=timezone.utc),
+        secret=SECRET,
+    )
+    assert verify_signed_qr_payload(payload, SECRET)
+
+
+def test_signed_ticket_qr_payload_rejects_tampering():
+    payload = build_signed_qr_payload(
+        booking_id="booking-123",
+        public_ticket_code="ticket-code-456",
+        issued_at=datetime(2026, 12, 4, tzinfo=timezone.utc),
+        secret=SECRET,
+    )
+    envelope = json.loads(payload)
+    envelope["claims"]["booking_id"] = "another-booking"
+    assert not verify_signed_qr_payload(json.dumps(envelope), SECRET)
+
+
+def test_ticket_signing_requires_strong_secret():
+    with pytest.raises(ValueError):
+        build_signed_qr_payload(
+            booking_id="booking-123",
+            public_ticket_code="ticket-code-456",
+            issued_at=datetime.now(timezone.utc),
+            secret="too-short",
+        )
+
+
+def test_ticket_verifier_fails_closed_without_strong_secret():
+    assert not verify_signed_qr_payload("{}", "too-short")
+
+
+def test_ticket_scan_endpoint_is_registered():
+    from app.api.v1.router import api_router
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in api_router.routes}
+    assert ("/tickets/scan", ("POST",)) in routes
+
+
+def test_signed_qr_rejects_wrong_signing_secret():
+    payload = build_signed_qr_payload(
+        booking_id="booking-123",
+        public_ticket_code="ticket-code-456",
+        issued_at=datetime(2026, 12, 4, tzinfo=timezone.utc),
+        secret=SECRET,
+    )
+    assert not verify_signed_qr_payload(payload, "different-secret-that-is-long-enough-123")
+
+
+def test_driver_and_operator_dashboard_routes_are_registered():
+    from app.api.v1.router import api_router
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in api_router.routes}
+    assert ("/crew/driver/trips", ("GET",)) in routes
+    assert ("/crew/operator/overview", ("GET",)) in routes
+
+
+def test_passenger_discovery_and_seat_routes_are_registered():
+    from app.api.v1.router import api_router
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in api_router.routes}
+    assert ("/transport/cities", ("GET",)) in routes
+    assert ("/bookings/trips/{trip_id}/seats", ("GET",)) in routes
+    assert ("/bookings/me", ("GET",)) in routes
+    assert ("/tickets/me", ("GET",)) in routes
+
+
+def test_driver_trip_operations_routes_are_registered():
+    from app.api.v1.router import api_router
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in api_router.routes}
+    assert ("/crew/driver/trips/{trip_id}/manifest", ("GET",)) in routes
+    assert ("/crew/driver/trips/{trip_id}/status", ("PATCH",)) in routes
+
+
+def test_driver_trip_status_change_rejects_invalid_status():
+    from pydantic import ValidationError
+    from app.api.v1.routes.crew import DriverTripStatusChange
+
+    # Pydantic validates shape; the endpoint's explicit allowlist rejects
+    # otherwise well-formed but unsupported transitions.
+    with pytest.raises(ValidationError):
+        DriverTripStatusChange(status="")

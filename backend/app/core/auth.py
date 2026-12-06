@@ -1,0 +1,166 @@
+from collections.abc import Callable
+from functools import lru_cache
+from typing import Any
+
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWKClient, PyJWTError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.db import get_session
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+@lru_cache(maxsize=1)
+def get_jwks_client() -> PyJWKClient:
+    if not settings.supabase_jwks_url:
+        raise RuntimeError("SUPABASE_JWKS_URL is not configured")
+    return PyJWKClient(settings.supabase_jwks_url, cache_jwk_set=True)
+
+
+def require_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    """Validate a Supabase access token; JWT role claims are not app roles."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Bearer access token required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not settings.supabase_issuer or not settings.supabase_jwks_url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication is not configured",
+        )
+
+    try:
+        signing_key = get_jwks_client().get_signing_key_from_jwt(credentials.credentials)
+        claims = jwt.decode(
+            credentials.credentials,
+            signing_key.key,
+            algorithms=["ES256", "RS256"],
+            audience=settings.supabase_audience,
+            issuer=settings.supabase_issuer,
+            options={"require": ["exp", "sub", "iat"]},
+        )
+        if not claims.get("sub"):
+            raise PyJWTError("Missing subject")
+        return claims
+    except Exception as exc:
+        # Do not disclose token contents, key-fetch details, or crypto errors.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+
+async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, Any]:
+    """Load authoritative profile state and roles from PostgreSQL.
+
+    The user ID comes only from the verified JWT subject. Queries are always
+    constrained by that ID, including when the backend connects with a
+    privileged server-side database role.
+    """
+    try:
+        profile_result = await session.execute(
+            text(
+                """
+                select id, full_name, phone_e164, preferred_language, status::text as status
+                from public.profiles
+                where id = :user_id
+                """
+            ),
+            {"user_id": user_id},
+        )
+        profile = profile_result.mappings().one_or_none()
+        if profile is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User profile is not initialized",
+            )
+
+        role_result = await session.execute(
+            text(
+                """
+                select role::text as role
+                from public.user_roles
+                where user_id = :user_id
+                order by role::text
+                """
+            ),
+            {"user_id": user_id},
+        )
+        roles = [row["role"] for row in role_result.mappings().all()]
+        return {
+            "user_id": str(profile["id"]),
+            "full_name": profile["full_name"],
+            "phone_e164": profile["phone_e164"],
+            "preferred_language": profile["preferred_language"],
+            "account_status": profile["status"],
+            "roles": roles,
+        }
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User authorization data is temporarily unavailable",
+        ) from exc
+
+
+async def require_current_user(
+    claims: dict[str, Any] = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return await load_user_context(session, claims["sub"])
+
+
+async def require_accessible_user(
+    user: dict[str, Any] = Depends(require_current_user),
+) -> dict[str, Any]:
+    """Allow pending users to browse; deny suspended/rejected accounts."""
+    if user["account_status"] in {"suspended", "rejected"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Account is {user['account_status']} and cannot access transport data",
+        )
+    return user
+
+
+async def require_active_user(
+    user: dict[str, Any] = Depends(require_current_user),
+) -> dict[str, Any]:
+    """Require approval for role-specific and state-changing operations."""
+    if user["account_status"] != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Account is {user['account_status']}; active account approval is required",
+        )
+    return user
+
+
+def require_roles(*allowed_roles: str) -> Callable[..., Any]:
+    """Build a dependency that enforces database-backed roles and active status."""
+    allowed = frozenset(allowed_roles)
+    if not allowed:
+        raise ValueError("At least one role must be provided")
+
+    async def role_dependency(
+        user: dict[str, Any] = Depends(require_active_user),
+    ) -> dict[str, Any]:
+        if not allowed.intersection(user["roles"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your account does not have permission for this operation",
+            )
+        return user
+
+    return role_dependency

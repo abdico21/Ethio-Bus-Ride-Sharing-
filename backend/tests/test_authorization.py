@@ -1,0 +1,110 @@
+import pytest
+from fastapi import HTTPException
+
+from app.core.auth import load_user_context, require_accessible_user, require_active_user, require_roles
+
+
+class FakeMappings:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def one_or_none(self):
+        return self.rows[0] if self.rows else None
+
+    def all(self):
+        return self.rows
+
+
+class FakeResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def mappings(self):
+        return FakeMappings(self._rows)
+
+
+class FakeSession:
+    def __init__(self, profile, roles):
+        self.profile = profile
+        self.roles = roles
+        self.calls = 0
+
+    async def execute(self, statement, params):
+        self.calls += 1
+        assert params["user_id"] == "user-123"
+        return FakeResult([self.profile] if self.calls == 1 else self.roles)
+
+
+@pytest.mark.asyncio
+async def test_load_user_context_uses_database_roles_and_status():
+    session = FakeSession(
+        {
+            "id": "user-123",
+            "full_name": "Test Passenger",
+            "phone_e164": None,
+            "preferred_language": "en",
+            "status": "active",
+        },
+        [{"role": "passenger"}],
+    )
+    result = await load_user_context(session, "user-123")
+    assert result["roles"] == ["passenger"]
+    assert result["account_status"] == "active"
+    assert session.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_pending_account_is_blocked():
+    with pytest.raises(HTTPException) as error:
+        await require_active_user(
+            {
+                "user_id": "user-123",
+                "account_status": "pending",
+                "roles": ["passenger"],
+            }
+        )
+    assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_role_dependency_blocks_wrong_role():
+    dependency = require_roles("admin")
+    with pytest.raises(HTTPException) as error:
+        await dependency(
+            {
+                "user_id": "user-123",
+                "account_status": "active",
+                "roles": ["passenger"],
+            }
+        )
+    assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_role_dependency_allows_matching_role():
+    dependency = require_roles("driver", "operator")
+    result = await dependency(
+        {
+            "user_id": "user-123",
+            "account_status": "active",
+            "roles": ["driver"],
+        }
+    )
+    assert result["roles"] == ["driver"]
+
+
+@pytest.mark.asyncio
+async def test_pending_account_can_browse_transport_data():
+    result = await require_accessible_user(
+        {"user_id": "user-123", "account_status": "pending", "roles": ["passenger"]}
+    )
+    assert result["account_status"] == "pending"
+
+
+@pytest.mark.asyncio
+async def test_suspended_account_cannot_browse_transport_data():
+    with pytest.raises(HTTPException) as error:
+        await require_accessible_user(
+            {"user_id": "user-123", "account_status": "suspended", "roles": ["passenger"]}
+        )
+    assert error.value.status_code == 403
