@@ -62,6 +62,7 @@ jobs:
                 ;;
             esac
           done < <(find /tmp/ethio-bus-source/project -type f -print0)
+          rm -rf /tmp/ethio-bus-source/project/.github/workflows
           cp -a /tmp/ethio-bus-source/project/. .
 
       - name: Normalize trailing whitespace in known source files
