@@ -1,0 +1,25 @@
+name: Dispatch scheduled trip reminders
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required secrets
+        env:
+          API_BASE_URL: ${{ secrets.ETHIO_BUS_API_BASE_URL }}
+          JOB_SECRET: ${{ secrets.REMINDER_JOB_SECRET }}
+        run: |
+          test -n "$API_BASE_URL" || { echo 'ETHIO_BUS_API_BASE_URL secret is missing'; exit 1; }
+          test -n "$JOB_SECRET" || { echo 'REMINDER_JOB_SECRET secret is missing'; exit 1; }
+      - name: Dispatch due reminders
+        env:
+          API_BASE_URL: ${{ secrets.ETHIO_BUS_API_BASE_URL }}
+          JOB_SECRET: ${{ secrets.REMINDER_JOB_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error             --request POST             --header "X-Job-Secret: ${JOB_SECRET}"             "${API_BASE_URL%/}/api/v1/internal/jobs/trip-reminders/dispatch"
