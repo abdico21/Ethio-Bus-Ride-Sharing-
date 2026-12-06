@@ -644,4 +644,3 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
     }),
   );
 }
-}
