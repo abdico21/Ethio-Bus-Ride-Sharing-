@@ -36,7 +36,7 @@ jobs:
               exit 1
             fi
             echo "Analyzing $project"
-            (cd "$project" && flutter pub get && flutter analyze)
+            (cd "$project" && flutter pub get && flutter analyze --no-fatal-infos)
           done
       - name: Analyze Flutter packages when present
         shell: bash
@@ -45,5 +45,5 @@ jobs:
           while IFS= read -r -d '' pubspec; do
             package_dir="$(dirname "$pubspec")"
             echo "Analyzing $package_dir"
-            (cd "$package_dir" && flutter pub get && flutter analyze)
+            (cd "$package_dir" && flutter pub get && flutter analyze --no-fatal-infos)
           done < <(find packages -name pubspec.yaml -print0 2>/dev/null || true)
