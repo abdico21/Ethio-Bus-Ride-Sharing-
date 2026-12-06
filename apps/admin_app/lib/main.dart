@@ -219,7 +219,7 @@ class _ActivityPageState extends State<ActivityPage> {
   late Future<List<dynamic>> future = widget.api.activity();
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => setState(() => future = widget.api.activity()));
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () async { final next = widget.api.activity(); setState(() => future = next); await next; });
     return RefreshIndicator(onRefresh: () async { final next = widget.api.activity(); setState(() => future = next); await next; }, child: ListView(padding: const EdgeInsets.all(12), children: [Text('Audit activity', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final a = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.history), title: Text(a['action'] ?? ''), subtitle: Text('${a['resource_type']} • ${a['resource_id'] ?? ''}\n${DateFormat.yMMMd().add_jm().format(DateTime.parse(a['created_at']).toLocal())}'), isThreeLine: true)); })]));
   });
 }
