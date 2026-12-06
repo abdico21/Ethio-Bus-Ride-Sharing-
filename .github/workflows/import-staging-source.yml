@@ -28,23 +28,20 @@ jobs:
 
       - name: Download and verify reviewed source archive
         env:
-          GH_TOKEN: \${{ github.token }}
-          RELEASE_TAG: \${{ inputs.release_tag || 'source-v4-uploaded' }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag || 'source-v4-uploaded' }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/ethio-bus-import
-          gh release download "$RELEASE_TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --pattern "ethio-bus-ride-sharing-v4-staging-reviewed*.zip" \
-            --dir /tmp/ethio-bus-import
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "ethio-bus-ride-sharing-v4-staging-reviewed*.zip" --dir /tmp/ethio-bus-import
           mapfile -t archives < <(find /tmp/ethio-bus-import -maxdepth 1 -type f -name 'ethio-bus-ride-sharing-v4-staging-reviewed*.zip' -print)
-          if [ "\${#archives[@]}" -ne 1 ]; then
-            echo "Expected exactly one reviewed source ZIP; found \${#archives[@]}."
-            printf '%s\n' "\${archives[@]}"
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "Expected exactly one reviewed source ZIP; found ${#archives[@]}."
+            printf '%s\\n' "${archives[@]}"
             exit 1
           fi
-          ARCHIVE="\${archives[0]}"
-          printf '%s  %s\n' "d3ed4efecea11778c69bae0a51f6d3c61bafa59250c041eb7a6ef10ef2c943fb" "$ARCHIVE" | sha256sum --check -
+          ARCHIVE="${archives[0]}"
+          printf '%s  %s\\n' "d3ed4efecea11778c69bae0a51f6d3c61bafa59250c041eb7a6ef10ef2c943fb" "$ARCHIVE" | sha256sum --check -
           echo "REVIEWED_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
           unzip -tq "$ARCHIVE"
 
@@ -54,14 +51,17 @@ jobs:
           mkdir -p /tmp/ethio-bus-source
           unzip -q "$REVIEWED_ARCHIVE" -d /tmp/ethio-bus-source
           test -d /tmp/ethio-bus-source/project
-          find /tmp/ethio-bus-source/project -type d \( -name .pytest_cache -o -name __pycache__ -o -name .dart_tool -o -name build \) -prune -exec rm -rf {} +
-          if find /tmp/ethio-bus-source/project -type f \( \
-            -name '.env' -o -name 'google-services.json' -o -iname '*service-account*.json' -o \
-            -name '*.pem' -o -name '*.p12' -o -name '*.jks' -o -name '*.keystore' \
-          \) | grep -q .; then
-            echo "Sensitive credential file detected; refusing import."
-            exit 1
-          fi
+          for cache in .pytest_cache __pycache__ .dart_tool build; do
+            find /tmp/ethio-bus-source/project -type d -name "$cache" -prune -exec rm -rf {} +
+          done
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              */.env|*/google-services.json|*service-account*.json|*.pem|*.p12|*.jks|*.keystore)
+                echo "Sensitive credential file detected: $file"
+                exit 1
+                ;;
+            esac
+          done < <(find /tmp/ethio-bus-source/project -type f -print0)
           cp -a /tmp/ethio-bus-source/project/. .
 
       - name: Commit source to staging
