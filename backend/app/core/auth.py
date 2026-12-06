@@ -65,7 +65,6 @@ def require_user(
             raise PyJWTError("Missing subject")
         return claims
     except Exception as exc:
-        # Do not disclose token contents, key-fetch details, or crypto errors.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token",
@@ -74,13 +73,30 @@ def require_user(
 
 
 async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, Any]:
-    """Load authoritative profile state and roles from PostgreSQL.
-
-    The user ID comes only from the verified JWT subject. Queries are always
-    constrained by that ID, including when the backend connects with a
-    privileged server-side database role.
-    """
+    """Load authoritative profile state and roles from PostgreSQL."""
     try:
+        identity = (
+            await session.execute(
+                text(
+                    """
+                    select current_database() as database_name,
+                           current_schema() as schema_name,
+                           current_user as database_user,
+                           to_regclass('public.profiles')::text as profiles_relation,
+                           to_regclass('public.user_roles')::text as user_roles_relation
+                    """
+                )
+            )
+        ).mappings().one()
+        logger.info(
+            "Authorization DB target: database=%s schema=%s db_user=%s profiles=%s user_roles=%s",
+            identity["database_name"],
+            identity["schema_name"],
+            identity["database_user"],
+            identity["profiles_relation"] or "MISSING",
+            identity["user_roles_relation"] or "MISSING",
+        )
+
         profile_result = await session.execute(
             text(
                 """
@@ -123,10 +139,12 @@ async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, An
     except SQLAlchemyError as exc:
         original = getattr(exc, "orig", None)
         sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+        safe_error = str(original or exc).replace("\n", " ")[:300]
         logger.error(
-            "Authorization database lookup failed; exception_type=%s sqlstate=%s",
+            "Authorization database lookup failed; exception_type=%s sqlstate=%s database_error=%s",
             type(exc).__name__,
             sqlstate or "unavailable",
+            safe_error,
         )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -144,7 +162,6 @@ async def require_current_user(
 async def require_accessible_user(
     user: dict[str, Any] = Depends(require_current_user),
 ) -> dict[str, Any]:
-    """Allow pending users to browse; deny suspended/rejected accounts."""
     if user["account_status"] in {"suspended", "rejected"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -156,7 +173,6 @@ async def require_accessible_user(
 async def require_active_user(
     user: dict[str, Any] = Depends(require_current_user),
 ) -> dict[str, Any]:
-    """Require approval for role-specific and state-changing operations."""
     if user["account_status"] != "active":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -166,7 +182,6 @@ async def require_active_user(
 
 
 def require_roles(*allowed_roles: str) -> Callable[..., Any]:
-    """Build a dependency that enforces database-backed roles and active status."""
     allowed = frozenset(allowed_roles)
     if not allowed:
         raise ValueError("At least one role must be provided")
