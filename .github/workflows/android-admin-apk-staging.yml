@@ -1,6 +1,12 @@
 name: Android Admin APK (staging)
 
 on:
+  push:
+    branches:
+      - staging
+    paths:
+      - 'apps/admin_app/**'
+      - '.github/workflows/android-admin-apk-staging.yml'
   workflow_dispatch:
 
 permissions:
@@ -63,9 +69,9 @@ jobs:
         env:
           CI: true
         run: |
-          flutter build apk --release \
-            --dart-define=API_BASE_URL="${API_BASE_URL}" \
-            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+          flutter build apk --release \\
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \\
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \\
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
 
       - name: Upload Admin APK
