@@ -216,6 +216,7 @@ class _TripsPageState extends State<TripsPage> {
 
 class ActivityPage extends StatefulWidget { const ActivityPage({super.key, required this.api}); final AdminApi api; @override State<ActivityPage> createState() => _ActivityPageState(); }
 class _ActivityPageState extends State<ActivityPage> {
+  // CI validation branch: exercises the staging refresh callback fix.
   late Future<List<dynamic>> future = widget.api.activity();
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
