@@ -37,11 +37,11 @@ jobs:
           mapfile -t archives < <(find /tmp/ethio-bus-import -maxdepth 1 -type f -name 'ethio-bus-ride-sharing-v4-staging-reviewed*.zip' -print)
           if [ "${#archives[@]}" -ne 1 ]; then
             echo "Expected exactly one reviewed source ZIP; found ${#archives[@]}."
-            printf '%s\\n' "${archives[@]}"
+            for archive in "${archives[@]}"; do echo "$archive"; done
             exit 1
           fi
           ARCHIVE="${archives[0]}"
-          printf '%s  %s\\n' "d3ed4efecea11778c69bae0a51f6d3c61bafa59250c041eb7a6ef10ef2c943fb" "$ARCHIVE" | sha256sum --check -
+          echo "d3ed4efecea11778c69bae0a51f6d3c61bafa59250c041eb7a6ef10ef2c943fb  $ARCHIVE" | sha256sum --check -
           echo "REVIEWED_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
           unzip -tq "$ARCHIVE"
 
