@@ -64,6 +64,22 @@ jobs:
           done < <(find /tmp/ethio-bus-source/project -type f -print0)
           cp -a /tmp/ethio-bus-source/project/. .
 
+      - name: Normalize trailing whitespace in known source files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in (
+              "backend/tests/test_incidents.py",
+              "supabase/migrations/20261204194602_0001_core_transport_schema.sql",
+          ):
+              path = Path(name)
+              if path.is_file():
+                  original = path.read_text(encoding="utf-8")
+                  normalized = original.rstrip() + "\n"
+                  if normalized != original:
+                      path.write_text(normalized, encoding="utf-8")
+          PY
+
       - name: Commit source to staging
         run: |
           set -euo pipefail
