@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from functools import lru_cache
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -17,9 +18,16 @@ def get_engine() -> AsyncEngine:
 
     DATABASE_URL must be stored as a server-side secret (for example, in the
     backend host's environment settings), never in a Flutter application.
+    Supabase and other providers commonly supply a plain postgresql:// URL.
+    This API uses SQLAlchemy's async engine, so normalize those URLs to the
+    asyncpg driver instead of allowing SQLAlchemy to select psycopg2.
     """
+    database_url = make_url(settings.database_url)
+    if database_url.drivername in {"postgres", "postgresql"}:
+        database_url = database_url.set(drivername="postgresql+asyncpg")
+
     return create_async_engine(
-        settings.database_url,
+        database_url,
         pool_pre_ping=True,
         pool_size=2,
         max_overflow=2,
