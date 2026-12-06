@@ -1,3 +1,4 @@
+# CI validation branch: rerun backend tests against current staging integration.
 from fastapi.testclient import TestClient
 
 from app.main import app
