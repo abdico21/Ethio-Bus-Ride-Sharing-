@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
@@ -13,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.db import get_session
 
+logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -34,7 +36,16 @@ def require_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not settings.supabase_issuer or not settings.supabase_jwks_url:
+    missing = [
+        name
+        for name, value in (
+            ("SUPABASE_ISSUER", settings.supabase_issuer),
+            ("SUPABASE_JWKS_URL", settings.supabase_jwks_url),
+        )
+        if not value.strip()
+    ]
+    if missing:
+        logger.error("Authentication configuration missing required variables: %s", ", ".join(missing))
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication is not configured",
@@ -110,6 +121,13 @@ async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, An
     except HTTPException:
         raise
     except SQLAlchemyError as exc:
+        original = getattr(exc, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+        logger.error(
+            "Authorization database lookup failed; exception_type=%s sqlstate=%s",
+            type(exc).__name__,
+            sqlstate or "unavailable",
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="User authorization data is temporarily unavailable",
