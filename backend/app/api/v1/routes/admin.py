@@ -276,3 +276,185 @@ async def set_route_active(
     await _audit(session, admin["user_id"], "route.active_changed", "route", str(route_id), {"active": active})
     await session.commit()
     return dict(row)
+
+
+# Admin-managed reference data and fleet registration. All writes are audited.
+class CityCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    region: str | None = Field(default=None, max_length=120)
+    country_code: str = Field(default="ET", min_length=2, max_length=2, pattern="^[A-Z]{2}$")
+
+
+class StationCreate(BaseModel):
+    city_id: int = Field(gt=0)
+    name: str = Field(min_length=2, max_length=160)
+    address: str | None = Field(default=None, max_length=300)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+class OperatorCreate(BaseModel):
+    owner_user_id: UUID
+    legal_name: str = Field(min_length=2, max_length=200)
+    display_name: str = Field(min_length=2, max_length=120)
+    registration_number: str | None = Field(default=None, max_length=100)
+
+
+class VehicleCreate(BaseModel):
+    operator_id: UUID
+    plate_number: str = Field(min_length=3, max_length=30)
+    vehicle_type: str = Field(min_length=2, max_length=80)
+    seat_capacity: int = Field(gt=0, le=100)
+
+
+class RouteCreate(BaseModel):
+    origin_station_id: UUID
+    destination_station_id: UUID
+    operator_id: UUID | None = None
+    distance_km: float | None = Field(default=None, gt=0, le=10000)
+
+
+@router.get("/cities")
+async def list_cities(
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        select id, name, region, country_code from public.cities
+        order by name, region nulls first
+    """))
+    return {"items": [dict(r) for r in result.mappings().all()]}
+
+
+@router.post("/cities", status_code=201)
+async def create_city(
+    city: CityCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        insert into public.cities (name, region, country_code)
+        values (:name, :region, :country_code)
+        on conflict (name, region, country_code) do nothing
+        returning id, name, region, country_code
+    """), city.model_dump())
+    row = result.mappings().one_or_none()
+    if row is None:
+        raise HTTPException(409, "This city and region already exist")
+    await _audit(session, admin["user_id"], "city.created", "city", str(row["id"]), {})
+    await session.commit()
+    return dict(row)
+
+
+@router.get("/stations")
+async def list_stations(
+    city_id: int | None = Query(default=None, gt=0),
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        select s.id, s.city_id, s.name, s.address, s.latitude, s.longitude,
+               c.name as city_name, c.region
+        from public.stations s join public.cities c on c.id = s.city_id
+        where (cast(:city_id as bigint) is null or s.city_id = cast(:city_id as bigint))
+        order by c.name, s.name
+    """), {"city_id": city_id})
+    return {"items": [dict(r) for r in result.mappings().all()]}
+
+
+@router.post("/stations", status_code=201)
+async def create_station(
+    station: StationCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    city = await session.execute(text("select id from public.cities where id = :id"), {"id": station.city_id})
+    if city.scalar_one_or_none() is None:
+        raise HTTPException(404, "City not found")
+    result = await session.execute(text("""
+        insert into public.stations (city_id, name, address, latitude, longitude)
+        values (:city_id, :name, :address, :latitude, :longitude)
+        returning id, city_id, name, address, latitude, longitude
+    """), station.model_dump())
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "station.created", "station", str(row["id"]), {"city_id": station.city_id})
+    await session.commit()
+    return dict(row)
+
+
+@router.post("/operators", status_code=201)
+async def create_operator(
+    operator: OperatorCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    owner = await session.execute(text("""
+        select p.id from public.profiles p
+        join public.user_roles ur on ur.user_id = p.id and ur.role = 'operator'
+        where p.id = :owner_id and p.status = 'active'
+    """), {"owner_id": str(operator.owner_user_id)})
+    if owner.scalar_one_or_none() is None:
+        raise HTTPException(422, "Owner must be an active user with the operator role")
+    result = await session.execute(text("""
+        insert into public.operators (owner_user_id, legal_name, display_name, registration_number)
+        values (:owner_user_id, :legal_name, :display_name, :registration_number)
+        returning id, owner_user_id, legal_name, display_name, registration_number, status::text as status
+    """), {**operator.model_dump(), "owner_user_id": str(operator.owner_user_id)})
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "operator.created", "operator", str(row["id"]), {})
+    await session.commit()
+    return dict(row)
+
+
+@router.post("/vehicles", status_code=201)
+async def create_vehicle(
+    vehicle: VehicleCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    owner = await session.execute(text("""
+        select owner_user_id from public.operators where id = :operator_id
+    """), {"operator_id": str(vehicle.operator_id)})
+    owner_id = owner.scalar_one_or_none()
+    if owner_id is None:
+        raise HTTPException(404, "Operator not found")
+    result = await session.execute(text("""
+        insert into public.vehicles
+            (operator_id, owner_user_id, plate_number, vehicle_type, seat_capacity)
+        values (:operator_id, :owner_user_id, :plate_number, :vehicle_type, :seat_capacity)
+        returning id, operator_id, owner_user_id, plate_number, vehicle_type, seat_capacity, status::text as status
+    """), {**vehicle.model_dump(), "operator_id": str(vehicle.operator_id), "owner_user_id": str(owner_id)})
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "vehicle.created", "vehicle", str(row["id"]), {})
+    await session.commit()
+    return dict(row)
+
+
+@router.post("/routes", status_code=201)
+async def create_route(
+    route: RouteCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    if route.origin_station_id == route.destination_station_id:
+        raise HTTPException(422, "Origin and destination stations must differ")
+    stations = await session.execute(text("""
+        select count(*) from public.stations
+        where id in (:origin_id, :destination_id)
+    """), {"origin_id": str(route.origin_station_id), "destination_id": str(route.destination_station_id)})
+    if stations.scalar_one() != 2:
+        raise HTTPException(404, "Origin or destination station not found")
+    if route.operator_id is not None:
+        operator = await session.execute(text("select id from public.operators where id = :id"), {"id": str(route.operator_id)})
+        if operator.scalar_one_or_none() is None:
+            raise HTTPException(404, "Operator not found")
+    result = await session.execute(text("""
+        insert into public.routes (operator_id, origin_station_id, destination_station_id, distance_km)
+        values (:operator_id, :origin_station_id, :destination_station_id, :distance_km)
+        returning id, operator_id, origin_station_id, destination_station_id, distance_km, active
+    """), {**route.model_dump(), "operator_id": str(route.operator_id) if route.operator_id else None,
+           "origin_station_id": str(route.origin_station_id), "destination_station_id": str(route.destination_station_id)})
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "route.created", "route", str(row["id"]), {})
+    await session.commit()
+    return dict(row)
