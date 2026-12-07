@@ -50,6 +50,14 @@ class AdminApi {
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> records(String resource) async { await auth(); final r = await dio.get('/admin/$resource'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> cities() async { await auth(); final r = await dio.get('/admin/cities'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> stations({int? cityId}) async { await auth(); final r = await dio.get('/admin/stations', queryParameters: {if (cityId != null) 'city_id': cityId}); return List<dynamic>.from(r.data['items']); }
+  Future<void> createCity({required int id, required String name, String? region, String countryCode = 'ET'}) async {
+    await auth(); await dio.post('/admin/cities', data: {'id': id, 'name': name, 'region': region, 'country_code': countryCode});
+  }
+  Future<void> createStation({required int cityId, required String name, String? address}) async {
+    await auth(); await dio.post('/admin/stations', data: {'city_id': cityId, 'name': name, 'address': address});
+  }
   Future<void> updateTrip(String id, String status) async { await auth(); await dio.patch('/admin/trips/$id/status', data: {'status': status, 'reason': 'Reviewed in Ethio Bus Admin App'}); }
   Future<void> setRouteActive(String id, bool active) async { await auth(); await dio.patch('/admin/routes/$id/active', queryParameters: {'active': active}); }
   Future<List<dynamic>> activity() async { await auth(); final r = await dio.get('/admin/activity'); return List<dynamic>.from(r.data['items']); }
@@ -193,13 +201,93 @@ class FleetPage extends StatefulWidget { const FleetPage({super.key, required th
 class _FleetPageState extends State<FleetPage> {
   String kind = 'operators'; late Future<List<dynamic>> future = widget.api.records(kind);
   Future<void> load(String value) async { setState(() { kind = value; future = widget.api.records(value); }); await future; }
-  @override Widget build(BuildContext context) => Column(children: [Padding(padding: const EdgeInsets.all(12), child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes'))], selected: {kind}, onSelectionChanged: (v) => load(v.first))), Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
-    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
-    final rows = snap.data ?? [];
-    return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\n${m['status']}' : '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}';
-      return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'))); } }) : null)); })]));
-  }))]);
+  @override Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [
+      Expanded(child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes'))], selected: {kind}, onSelectionChanged: (v) => load(v.first))),
+      const SizedBox(width: 8),
+      IconButton(tooltip: 'Manage cities and stations', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDataPage(api: widget.api))), icon: const Icon(Icons.location_city)),
+    ])),
+    Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
+      final rows = snap.data ?? [];
+      return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}';
+        return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'))); } }) : null));
+      })]));
+    })),
+  ]);
+}
+
+class ReferenceDataPage extends StatefulWidget {
+  const ReferenceDataPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<ReferenceDataPage> createState() => _ReferenceDataPageState();
+}
+class _ReferenceDataPageState extends State<ReferenceDataPage> {
+  late Future<List<dynamic>> citiesFuture = widget.api.cities();
+  late Future<List<dynamic>> stationsFuture = widget.api.stations();
+  Future<void> refresh() async {
+    final c = widget.api.cities(); final s = widget.api.stations();
+    setState(() { citiesFuture = c; stationsFuture = s; });
+    await Future.wait([c, s]);
+  }
+  Future<void> addCity() async {
+    final id = TextEditingController(); final name = TextEditingController();
+    final region = TextEditingController(); final country = TextEditingController(text: 'ET');
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Add city reference'), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: id, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Canonical city ID'), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? 'Enter a positive numeric ID' : null),
+        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'City name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a city name' : null),
+        TextFormField(controller: region, decoration: const InputDecoration(labelText: 'Region (optional)')),
+        TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: const InputDecoration(labelText: 'Country code')),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: const Text('Save city'))]));
+    if (accepted == true) {
+      try { await widget.api.createCity(id: int.parse(id.text), name: name.text.trim(), region: region.text.trim().isEmpty ? null : region.text.trim(), countryCode: country.text.trim().toUpperCase()); await refresh(); }
+      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not add city: $e'))); }
+    }
+    id.dispose(); name.dispose(); region.dispose(); country.dispose();
+  }
+  Future<void> addStation(List<dynamic> cities) async {
+    if (cities.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add a verified city first.'))); return; }
+    final name = TextEditingController(); final address = TextEditingController(); int? cityId = int.tryParse(cities.first['id'].toString());
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+      title: const Text('Add station'), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        DropdownButtonFormField<int>(value: cityId, decoration: const InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
+        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Station name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a station name' : null),
+        TextFormField(controller: address, decoration: const InputDecoration(labelText: 'Address (optional)')),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, cityId != null && formKey.currentState!.validate()), child: const Text('Save station'))])));
+    if (accepted == true && cityId != null) {
+      try { await widget.api.createStation(cityId: cityId!, name: name.text.trim(), address: address.text.trim().isEmpty ? null : address.text.trim()); await refresh(); }
+      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not add station: $e'))); }
+    }
+    name.dispose(); address.dispose();
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Cities and stations'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
+      Row(children: [Expanded(child: Text('City reference data', style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: const Text('Add city'))]),
+      FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+        if (snap.hasError) return Text('Could not load cities: ${snap.error}');
+        final items = snap.data ?? [];
+        if (items.isEmpty) return const Card(child: ListTile(title: Text('No cities yet'), subtitle: Text('Add only verified cities with their canonical reference IDs.')));
+        return Column(children: items.map((raw) { final c = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.location_city), title: Text(c['name'].toString()), subtitle: Text('ID ${c['id']} • ${c['region'] ?? 'Region not specified'} • ${c['country_code']}'))); }).toList());
+      }),
+      const Divider(height: 28),
+      Row(children: [Expanded(child: Text('Stations', style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: () async { final cities = await widget.api.cities(); if (mounted) await addStation(cities); }, icon: const Icon(Icons.add), label: const Text('Add station'))]),
+      FutureBuilder<List<dynamic>>(future: stationsFuture, builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+        if (snap.hasError) return Text('Could not load stations: ${snap.error}');
+        final items = snap.data ?? [];
+        if (items.isEmpty) return const Card(child: ListTile(title: Text('No stations yet'), subtitle: Text('Stations must belong to a city.')));
+        return Column(children: items.map((raw) { final s = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.pin_drop_outlined), title: Text(s['name'].toString()), subtitle: Text('${s['city_name']} • ${s['address'] ?? 'Address not provided'}'))); }).toList());
+      }),
+    ])),
+  );
 }
 
 class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final AdminApi api; @override State<TripsPage> createState() => _TripsPageState(); }
