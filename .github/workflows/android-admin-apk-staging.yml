@@ -1,24 +1,19 @@
-name: Android Admin APK (staging)
-
+name: Android Admin APK (staging v2)
 on:
   push:
-    branches:
-      - staging
+    branches: [staging]
     paths:
       - 'apps/admin_app/**'
       - '.github/workflows/android-admin-apk-staging.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: android-admin-apk-staging
+  group: android-admin-apk-staging-v2
   cancel-in-progress: false
-
 jobs:
   build-admin-apk:
-    name: Build staging Admin APK (separate package)
+    name: Build staging Admin APK v2 (unique package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -30,49 +25,39 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: staging
-
       - name: Validate staging app configuration
         shell: bash
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_ANON_KEY}" ]; then
-            echo "::error::Add the staging project's publishable/anon key as repository Actions secret ETHIO_BUS_SUPABASE_ANON_KEY."
+            echo "::error::Add staging secret ETHIO_BUS_SUPABASE_ANON_KEY."
             exit 1
           fi
-          case "${API_BASE_URL}" in
-            https://ethio-bus-api-staging-90so.onrender.com/api/v1) ;;
-            *) echo "::error::Unexpected API target; refusing to build."; exit 1 ;;
-          esac
-
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Generate Android platform files with isolated staging ID
+      - name: Generate Android platform files with unique staging v2 ID
         working-directory: apps/admin_app
         run: flutter create --platforms=android --org et.ethiobus.staging .
-
-      - name: Verify isolated Android application ID
+      - name: Verify unique Android application ID
         working-directory: apps/admin_app
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_admin"' android/app
-          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin"
-
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_admin_v2"' android/app
+          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v2"
       - name: Resolve Flutter dependencies
         working-directory: apps/admin_app
         run: flutter pub get
-
-      - name: Build release APK for staging
+      - name: Build release APK for staging v2
         working-directory: apps/admin_app
         env:
           CI: true
@@ -81,11 +66,10 @@ jobs:
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
-
-      - name: Upload Admin APK
+      - name: Upload Admin APK v2
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-admin-staging-separate-install-apk
+          name: ethio-bus-admin-staging-v2-unique-package
           path: apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
