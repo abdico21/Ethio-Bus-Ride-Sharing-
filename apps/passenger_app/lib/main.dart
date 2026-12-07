@@ -15,7 +15,7 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const brandGreen = Color(0xff0F6F3A);
-const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger://auth-callback';
+const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
 final GlobalKey<NavigatorState> passengerNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
