@@ -280,6 +280,8 @@ async def set_route_active(
 
 # Admin-managed reference data and fleet registration. All writes are audited.
 class CityCreate(BaseModel):
+    # City IDs are canonical reference-data IDs; the database does not generate them.
+    id: int = Field(gt=0)
     name: str = Field(min_length=2, max_length=120)
     region: str | None = Field(default=None, max_length=120)
     country_code: str = Field(default="ET", min_length=2, max_length=2, pattern="^[A-Z]{2}$")
@@ -332,15 +334,20 @@ async def create_city(
     admin: dict = Depends(require_roles("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
+    duplicate = await session.execute(text("""
+        select id from public.cities
+        where name = :name
+          and region is not distinct from :region
+          and country_code = :country_code
+    """), city.model_dump())
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(409, "This city and region already exist")
     result = await session.execute(text("""
-        insert into public.cities (name, region, country_code)
-        values (:name, :region, :country_code)
-        on conflict (name, region, country_code) do nothing
+        insert into public.cities (id, name, region, country_code)
+        values (:id, :name, :region, :country_code)
         returning id, name, region, country_code
     """), city.model_dump())
-    row = result.mappings().one_or_none()
-    if row is None:
-        raise HTTPException(409, "This city and region already exist")
+    row = result.mappings().one()
     await _audit(session, admin["user_id"], "city.created", "city", str(row["id"]), {})
     await session.commit()
     return dict(row)
