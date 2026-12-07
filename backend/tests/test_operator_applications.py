@@ -91,6 +91,7 @@ async def test_approval_creates_operator_role_and_audit_atomically():
         Result({"id": app_id, "applicant_user_id": applicant, "legal_name": "Wollo Association",
                 "display_name": "Wollo", "registration_number": None, "status": "pending"}),
         Result({"id": UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")}),
+        Result(),
         Result({"id": app_id, "status": "approved", "review_note": None, "reviewed_at": "now"}),
         Result(),
     ])
@@ -101,7 +102,7 @@ async def test_approval_creates_operator_role_and_audit_atomically():
     assert result["status"] == "approved"
     assert result["operator_id"] == "dddddddd-dddd-dddd-dddd-dddddddddddd"
     assert "insert into public.user_roles" in session.calls[2][0]
-    assert "insert into public.audit_logs" in session.calls[3][0]
+    assert "insert into public.audit_logs" in session.calls[4][0]
     assert session.commits == 1
 
 
