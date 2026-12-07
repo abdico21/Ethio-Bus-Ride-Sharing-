@@ -1,4 +1,4 @@
-name: Android Driver APK (staging v2)
+name: Android Driver APK (staging v3)
 
 on:
   pull_request:
@@ -49,13 +49,13 @@ jobs:
           cache: true
       - name: Generate isolated staging Android package
         working-directory: apps/driver_app
-        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_driver_v2 .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_driver_v3 .
       - name: Verify unique package ID
         working-directory: apps/driver_app
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_driver_v2"' android/app
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_driver_v3"' android/app
       - name: Resolve dependencies and analyze
         working-directory: apps/driver_app
         run: |
