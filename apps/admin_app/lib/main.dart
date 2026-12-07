@@ -322,12 +322,9 @@ class _FleetPageState extends State<FleetPage> {
       await load(kind);
     } catch (e) { message('Could not create $kind: $e'); }
   }
-
-    } catch (e) { message('Could not create $kind: $e'); }
-  }
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [
-      Expanded(child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes'))], selected: {kind}, onSelectionChanged: (v) => load(v.first))),
+      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes')), ButtonSegment(value: 'trips', label: Text('Trips'))], selected: {kind}, onSelectionChanged: (v) => load(v.first)))),
       IconButton(tooltip: 'Add record', onPressed: addRecord, icon: const Icon(Icons.add_circle_outline)),
       IconButton(tooltip: 'Manage cities and stations', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDataPage(api: widget.api))), icon: const Icon(Icons.location_city)),
     ])),
@@ -335,8 +332,8 @@ class _FleetPageState extends State<FleetPage> {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
       final rows = snap.data ?? [];
-      return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}';
-        return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { message('Update failed: $e'); } }) : null));
+      return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : kind == 'routes' ? '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}' : 'Departure: ${m['departure_at']} • Fare: ${m['fare_minor']} ${m['currency']}\\n${m['status']} • ${m['plate_number']} • Driver: ${m['driver_name']}';
+        return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : kind == 'routes' ? Icons.route : Icons.event), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { message('Update failed: $e'); } }) : null));
       })]));
     })),
   ]);
