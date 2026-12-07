@@ -215,6 +215,8 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
   String? message, error;
   final api = OperatorApi();
 
+  @override void initState() { super.initState(); email.text = Supabase.instance.client.auth.currentUser?.email ?? ''; }
+
   Future<void> createAccount() async {
     setState(() { creating = true; error = null; message = null; });
     try {
