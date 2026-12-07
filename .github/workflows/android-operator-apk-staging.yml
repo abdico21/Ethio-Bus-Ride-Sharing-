@@ -66,6 +66,25 @@ jobs:
         working-directory: apps/operator_app
         run: flutter create --platforms=android --org et.ethiobus.staging .
 
+      - name: Assign collision-free v2 Android application ID
+        working-directory: apps/operator_app
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
+          if len(files) != 1:
+              raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
+          path = files[0]
+          source = path.read_text()
+          source, count = re.subn(r'(applicationId\\s*=?\\s*)\"et\\.ethiobus\\.staging\\.ethio_bus_operator\"', r'\\1\"et.ethiobus.staging.ethio_bus_operator_v2\"', source, count=1)
+          if count != 1:
+              raise SystemExit('Could not safely replace the expected staging applicationId')
+          path.write_text(source)
+          print('Set applicationId to et.ethiobus.staging.ethio_bus_operator_v2')
+          PY
+
       - name: Configure Supabase email confirmation deep link
         run: python3 .github/scripts/patch_operator_auth.py
 
@@ -74,7 +93,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator"' android/app
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v2"' android/app
           grep -q 'et.ethiobus.staging.operator' android/app/src/main/AndroidManifest.xml
           echo "Verified isolated application ID and Supabase callback scheme."
 
