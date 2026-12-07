@@ -1,0 +1,91 @@
+name: Android Operator APK (staging)
+
+on:
+  push:
+    branches:
+      - staging
+    paths:
+      - 'apps/operator_app/**'
+      - '.github/workflows/android-operator-apk-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-operator-apk-staging
+  cancel-in-progress: false
+
+jobs:
+  build-operator-apk:
+    name: Build staging Operator APK (separate package)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check out staging source
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - name: Validate staging app configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error::Add the staging project's publishable/anon key as repository Actions secret ETHIO_BUS_SUPABASE_ANON_KEY."
+            exit 1
+          fi
+          case "${API_BASE_URL}" in
+            https://ethio-bus-api-staging-90so.onrender.com/api/v1) ;;
+            *) echo "::error::Unexpected API target; refusing to build." ; exit 1 ;;
+          esac
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files with isolated staging ID
+        working-directory: apps/operator_app
+        run: flutter create --platforms=android --org et.ethiobus.staging .
+
+      - name: Verify isolated Android application ID
+        working-directory: apps/operator_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator"' android/app
+          echo "Verified application ID: et.ethiobus.staging.ethio_bus_operator"
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/operator_app
+        run: flutter pub get
+
+      - name: Build release APK for staging
+        working-directory: apps/operator_app
+        env:
+          CI: true
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+
+      - name: Upload Operator APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethio-bus-operator-staging-separate-install-apk
+          path: apps/operator_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
