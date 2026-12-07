@@ -6,10 +6,34 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_active_user, require_roles
+from app.core.auth import require_active_user, require_roles, require_user
 from app.core.db import get_session
 
 router = APIRouter()
+
+
+async def require_verified_active_user(
+    user: dict = Depends(require_active_user),
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Require Supabase Auth to confirm the representative's email address.
+
+    Email confirmation is checked against auth.users, not inferred from the
+    presence of a JWT/session or an optional JWT claim.
+    """
+    result = await session.execute(text("""
+        select email, email_confirmed_at
+        from auth.users
+        where id = :user_id
+    """), {"user_id": user["user_id"]})
+    auth_user = result.mappings().one_or_none()
+    if auth_user is None or auth_user["email_confirmed_at"] is None:
+        raise HTTPException(403, "Verify your representative email address before submitting or viewing an association application.")
+    token_email = claims.get("email")
+    if token_email and auth_user["email"] and token_email.casefold() != auth_user["email"].casefold():
+        raise HTTPException(403, "The authenticated email does not match the confirmed account email.")
+    return {**user, "verified_email": auth_user["email"]}
 
 
 class OperatorApplicationCreate(BaseModel):
