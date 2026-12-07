@@ -5,10 +5,12 @@ on:
   push:
     paths:
       - "backend/**"
+      - "supabase/migrations/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "supabase/migrations/**"
       - ".github/workflows/backend-ci.yml"
 
 permissions:
