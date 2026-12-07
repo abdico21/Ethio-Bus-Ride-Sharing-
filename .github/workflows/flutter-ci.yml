@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/**"
       - "packages/**"
+      - "supabase/**"
       - ".github/workflows/flutter-ci.yml"
   push:
     paths:
