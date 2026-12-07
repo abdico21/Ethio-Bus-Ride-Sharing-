@@ -69,7 +69,7 @@ async def list_users(
                p.status::text as status, p.created_at,
                coalesce(array_agg(ur.role::text) filter (where ur.role is not null), '{}') as roles
         from public.profiles p left join public.user_roles ur on ur.user_id = p.id
-        where (:status is null or p.status::text = :status)
+        where (cast(:status as text) is null or p.status::text = cast(:status as text))
         group by p.id order by p.created_at desc limit :limit offset :offset
     """), {"status": status, "limit": limit, "offset": offset})
     return {"items": [dict(r) for r in result.mappings().all()], "limit": limit, "offset": offset}
@@ -183,7 +183,7 @@ async def list_operators(
         from public.operators o
         join public.profiles p on p.id = o.owner_user_id
         left join public.vehicles v on v.operator_id = o.id
-        where (:status is null or o.status::text = :status)
+        where (cast(:status as text) is null or o.status::text = cast(:status as text))
         group by o.id, p.id order by o.created_at desc limit :limit offset :offset
     """), {"status": status, "limit": limit, "offset": offset})
     return {"items": [dict(r) for r in result.mappings().all()], "limit": limit, "offset": offset}
@@ -204,7 +204,7 @@ async def list_vehicles(
         from public.vehicles v
         left join public.operators o on o.id = v.operator_id
         join public.profiles p on p.id = v.owner_user_id
-        where (:status is null or v.status::text = :status)
+        where (cast(:status as text) is null or v.status::text = cast(:status as text))
         order by v.created_at desc limit :limit offset :offset
     """), {"status": status, "limit": limit, "offset": offset})
     return {"items": [dict(r) for r in result.mappings().all()], "limit": limit, "offset": offset}
@@ -232,7 +232,7 @@ async def list_trips(
         left join public.operators o on o.id = v.operator_id
         join public.profiles d on d.id = t.driver_user_id
         left join public.bookings b on b.trip_id = t.id
-        where (:status is null or t.status::text = :status)
+        where (cast(:status as text) is null or t.status::text = cast(:status as text))
         group by t.id, v.id, o.id, d.id, os.id, ds.id
         order by t.departure_at desc limit :limit offset :offset
     """), {"status": status, "limit": limit, "offset": offset})
