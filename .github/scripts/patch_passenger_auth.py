@@ -28,7 +28,7 @@ if activity is None:
     raise SystemExit("Could not find Flutter MainActivity in AndroidManifest.xml.")
 
 configured = any(
-    item.get("scheme") == "et.ethiobus.staging.passenger"
+    item.get("scheme") == "et.ethiobus.staging.passenger.v3"
     and item.get("host") == "auth-callback"
     for item in activity.findall("intent-filter/data")
 )
@@ -38,7 +38,7 @@ if not configured:
     ET.SubElement(intent, "category", {f"{{{android_ns}}}name": "android.intent.category.DEFAULT"})
     ET.SubElement(intent, "category", {f"{{{android_ns}}}name": "android.intent.category.BROWSABLE"})
     ET.SubElement(intent, "data", {
-        f"{{{android_ns}}}scheme": "et.ethiobus.staging.passenger",
+        f"{{{android_ns}}}scheme": "et.ethiobus.staging.passenger.v3",
         f"{{{android_ns}}}host": "auth-callback",
     })
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
