@@ -15,6 +15,8 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const brandGreen = Color(0xff0F6F3A);
+const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger://auth-callback';
+final GlobalKey<NavigatorState> passengerNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,10 +82,46 @@ class ApiClient {
 
 }
 
-class PassengerApp extends StatelessWidget {
+class PassengerApp extends StatefulWidget {
   const PassengerApp({super.key});
   @override
+  State<PassengerApp> createState() => _PassengerAppState();
+}
+
+class _PassengerAppState extends State<PassengerApp> {
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (authState) {
+        final navigator = passengerNavigatorKey.currentState;
+        if (navigator == null) return;
+        if (authState.event == AuthChangeEvent.signedIn && authState.session != null) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const PassengerHome()),
+            (_) => false,
+          );
+        } else if (authState.event == AuthChangeEvent.signedOut) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const AuthPage()),
+            (_) => false,
+          );
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: passengerNavigatorKey,
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
@@ -98,12 +136,16 @@ class _AuthPageState extends State<AuthPage> {
     setState(() { busy = true; error = null; info = null; });
     try {
       if (createAccount) {
-        final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text);
+        final result = await Supabase.instance.client.auth.signUp(
+          email: email.text.trim(),
+          password: password.text,
+          emailRedirectTo: passengerAuthRedirectUrl,
+        );
         if (result.session == null) { setState(() => info = 'Account created. Check your email to confirm it, then sign in.'); return; }
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
       }
-      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const PassengerHome()));
+      // The root auth-state listener owns navigation after sign-in or confirmation.
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
@@ -137,7 +179,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api)];
-    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthPage())); }, icon: const Icon(Icons.logout))]),
+    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts')]),
     );
