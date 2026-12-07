@@ -5,11 +5,13 @@ on:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
+      - '.github/scripts/patch_passenger_auth.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
   push:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
+      - '.github/scripts/patch_passenger_auth.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
   workflow_dispatch:
 
@@ -50,12 +52,16 @@ jobs:
       - name: Generate isolated staging Android package
         working-directory: apps/passenger_app
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
-      - name: Verify unique package ID
+      - name: Configure passenger email confirmation deep link
+        run: python3 .github/scripts/patch_passenger_auth.py
+      - name: Verify unique package ID and auth callback
         working-directory: apps/passenger_app
         shell: bash
         run: |
           set -euo pipefail
           grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_passenger_v2"' android/app
+          grep -q 'et.ethiobus.staging.passenger' android/app/src/main/AndroidManifest.xml
+          echo "Verified passenger staging package and email callback."
       - name: Resolve dependencies and analyze
         working-directory: apps/passenger_app
         run: |
