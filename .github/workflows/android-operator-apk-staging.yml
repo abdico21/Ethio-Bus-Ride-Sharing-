@@ -1,124 +1,118 @@
-name: Android Operator APK (staging)
+name: Android Operator APK (staging v3)
 
 on:
   pull_request:
-    branches:
-      - staging
+    branches: [staging]
     paths:
       - 'apps/operator_app/**'
       - '.github/workflows/android-operator-apk-staging.yml'
       - '.github/scripts/patch_operator_auth.py'
+      - '.github/scripts/configure_android_signing.py'
   push:
-    branches:
-      - staging
+    branches: [staging]
     paths:
       - 'apps/operator_app/**'
       - '.github/workflows/android-operator-apk-staging.yml'
       - '.github/scripts/patch_operator_auth.py'
+      - '.github/scripts/configure_android_signing.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-operator-apk-staging
+  group: android-operator-apk-staging-v3
   cancel-in-progress: false
 
 jobs:
   build-operator-apk:
-    name: Build staging Operator APK (separate package)
+    name: Build Operator staging APK v3
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - name: Check out proposed source
+      - name: Check out source
         uses: actions/checkout@v4
-
-      - name: Validate staging app configuration
+      - name: Validate staging configuration and signing secrets
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_ANON_KEY}" ]; then
-            echo "::error::Add the staging project's publishable/anon key as repository Actions secret ETHIO_BUS_SUPABASE_ANON_KEY."
-            exit 1
-          fi
-          case "${API_BASE_URL}" in
-            https://ethio-bus-api-staging-90so.onrender.com/api/v1) ;;
-            *) echo "::error::Unexpected API target; refusing to build." ; exit 1 ;;
-          esac
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_BASE64}" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_PASSWORD}" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "${ANDROID_KEY_ALIAS}" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "${ANDROID_KEY_PASSWORD}" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Generate Android platform files with isolated staging ID
+      - name: Generate isolated staging Android package
         working-directory: apps/operator_app
-        run: flutter create --platforms=android --org et.ethiobus.staging .
-
-      - name: Assign collision-free v2 Android application ID
-        working-directory: apps/operator_app
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
-          if len(files) != 1:
-              raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
-          path = files[0]
-          source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v2"', source, count=1)
-          if count != 1:
-              raise SystemExit('Could not safely replace the expected staging applicationId')
-          path.write_text(source)
-          print('Set applicationId to et.ethiobus.staging.ethio_bus_operator_v2')
-          PY
-
-      - name: Configure Supabase email confirmation deep link
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_operator_v3 .
+      - name: Configure Operator email confirmation deep link
         run: python3 .github/scripts/patch_operator_auth.py
-
-      - name: Verify isolated Android application ID and callback
+      - name: Configure persistent staging Android signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ env.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ env.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p apps/operator_app/android/app
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > apps/operator_app/android/app/staging-upload-keystore.jks
+          chmod 600 apps/operator_app/android/app/staging-upload-keystore.jks
+          cat > apps/operator_app/android/key.properties <<EOF
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=staging-upload-keystore.jks
+          EOF
+          chmod 600 apps/operator_app/android/key.properties
+          python3 .github/scripts/configure_android_signing.py apps/operator_app
+      - name: Verify unique package ID and callback
         working-directory: apps/operator_app
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v2"' android/app
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v3"' android/app
           grep -q 'et.ethiobus.staging.operator' android/app/src/main/AndroidManifest.xml
-          echo "Verified isolated application ID and Supabase callback scheme."
-
-      - name: Resolve Flutter dependencies
+      - name: Resolve dependencies and analyze
         working-directory: apps/operator_app
-        run: flutter pub get
-
-      - name: Analyze patched Operator app source
+        run: |
+          flutter pub get
+          flutter analyze --no-pub --no-fatal-infos lib/main.dart
+      - name: Build staging release APK
         working-directory: apps/operator_app
-        run: flutter analyze --no-pub --no-fatal-infos lib/main.dart
-
-      - name: Build release APK for staging
-        working-directory: apps/operator_app
-        env:
-          CI: true
         run: |
           flutter build apk --release \
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
-
       - name: Upload Operator APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-operator-staging-email-confirmation-fix
+          name: ethio-bus-operator-staging-v3
           path: apps/operator_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Remove staging signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f apps/operator_app/android/app/staging-upload-keystore.jks
+          rm -f apps/operator_app/android/key.properties
