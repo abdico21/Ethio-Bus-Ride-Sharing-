@@ -13,6 +13,7 @@ const apiBaseUrl = String.fromEnvironment(
 );
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+final GlobalKey<NavigatorState> driverNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -137,10 +138,46 @@ class ApiClient {
 
 }
 
-class DriverApp extends StatelessWidget {
+class DriverApp extends StatefulWidget {
   const DriverApp({super.key});
   @override
+  State<DriverApp> createState() => _DriverAppState();
+}
+
+class _DriverAppState extends State<DriverApp> {
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (authState) {
+        final navigator = driverNavigatorKey.currentState;
+        if (navigator == null) return;
+        if (authState.event == AuthChangeEvent.signedIn && authState.session != null) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const DriverHomePage()),
+            (_) => false,
+          );
+        } else if (authState.event == AuthChangeEvent.signedOut) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const SignInPage()),
+            (_) => false,
+          );
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
+        navigatorKey: driverNavigatorKey,
         title: 'Ethio Bus Driver',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)),
@@ -170,11 +207,7 @@ class _SignInPageState extends State<SignInPage> {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email.text.trim(), password: password.text,
       );
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const DriverHomePage()),
-        );
-      }
+      // The root auth-state listener owns navigation after sign-in.
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -249,9 +282,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   Future<void> signOut() async {
     try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {}
     await Supabase.instance.client.auth.signOut();
-    if (mounted) Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const SignInPage()),
-    );
+    // The root auth-state listener owns navigation after sign-out.
   }
 
   @override
