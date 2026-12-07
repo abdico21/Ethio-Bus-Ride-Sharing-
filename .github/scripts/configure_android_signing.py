@@ -29,7 +29,7 @@ stagingKeystorePropertiesFile.inputStream().use { stagingKeystoreProperties.load
 
 """
     if "stagingKeystoreProperties" not in s:
-        s = insert_after_android_open(s, loader)
+        s = insert_before_android_open(s, loader)
     signing = """
     signingConfigs {
         create("stagingRelease") {
