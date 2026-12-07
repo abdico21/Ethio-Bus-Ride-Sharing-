@@ -16,6 +16,7 @@ const apiBaseUrl = String.fromEnvironment(
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const brandGreen = Color(0xff0F6F3A);
+const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -225,7 +226,11 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
   Future<void> createAccount() async {
     setState(() { creating = true; error = null; message = null; });
     try {
-      final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text);
+      final result = await Supabase.instance.client.auth.signUp(
+        email: email.text.trim(),
+        password: password.text,
+        emailRedirectTo: operatorAuthRedirectUrl,
+      );
       if (result.session == null) {
         setState(() => message = 'Account created. Verify your email, then sign in from the Operator sign-in screen and return here to submit your application.');
       } else {
