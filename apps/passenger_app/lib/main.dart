@@ -145,7 +145,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
       }
-      // The root auth-state listener owns navigation after sign-in or confirmation.
+      // The app-level auth listener owns navigation after sign-in or confirmation.
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
