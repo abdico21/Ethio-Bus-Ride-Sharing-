@@ -1,0 +1,77 @@
+name: Android Driver APK (staging v2)
+
+on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'apps/driver_app/**'
+      - '.github/workflows/android-driver-apk-staging.yml'
+  push:
+    branches: [staging]
+    paths:
+      - 'apps/driver_app/**'
+      - '.github/workflows/android-driver-apk-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-driver-apk-staging-v2
+  cancel-in-progress: false
+
+jobs:
+  build-driver-apk:
+    name: Build Driver staging APK v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate staging configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate isolated staging Android package
+        working-directory: apps/driver_app
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_driver_v2 .
+      - name: Verify unique package ID
+        working-directory: apps/driver_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_driver_v2"' android/app
+      - name: Resolve dependencies and analyze
+        working-directory: apps/driver_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+      - name: Build staging release APK
+        working-directory: apps/driver_app
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Upload Driver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethio-bus-driver-staging-v2
+          path: apps/driver_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
