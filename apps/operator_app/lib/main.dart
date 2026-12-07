@@ -17,6 +17,7 @@ const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const brandGreen = Color(0xff0F6F3A);
 const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
+final operatorNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,10 +120,50 @@ class OperatorApi {
 
 }
 
-class OperatorApp extends StatelessWidget {
+class OperatorApp extends StatefulWidget {
   const OperatorApp({super.key});
   @override
+  State<OperatorApp> createState() => _OperatorAppState();
+}
+
+class _OperatorAppState extends State<OperatorApp> {
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // Supabase Flutter exchanges the incoming confirmation deep link and emits
+    // an auth event. Rebuild the root navigation so a cold/warm app launch
+    // does not remain stranded on the sign-in screen.
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (authState) {
+        final navigator = operatorNavigatorKey.currentState;
+        if (navigator == null) return;
+        if (authState.event == AuthChangeEvent.signedIn &&
+            authState.session != null) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const OperatorHome()),
+            (_) => false,
+          );
+        } else if (authState.event == AuthChangeEvent.signedOut) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const OperatorSignIn()),
+            (_) => false,
+          );
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
+        navigatorKey: operatorNavigatorKey,
         title: 'Ethio Bus Operator',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -154,9 +195,7 @@ class _OperatorSignInState extends State<OperatorSignIn> {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email.text.trim(), password: password.text,
       );
-      if (mounted) Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => const OperatorHome()),
-      );
+      // The root auth-state listener navigates after Supabase emits signedIn.
     } catch (exception) {
       if (mounted) setState(() => error = exception.toString());
     } finally {
@@ -322,9 +361,7 @@ class _OperatorHomeState extends State<OperatorHome> {
   Future<void> signOut() async {
     try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {}
     await Supabase.instance.client.auth.signOut();
-    if (mounted) Navigator.pushAndRemoveUntil(
-      context, MaterialPageRoute(builder: (_) => const OperatorSignIn()), (_) => false,
-    );
+    // The root auth-state listener owns navigation after sign-out.
   }
 
   @override
