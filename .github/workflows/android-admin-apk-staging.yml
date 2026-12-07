@@ -46,13 +46,20 @@ jobs:
           cache: true
       - name: Generate Android platform files with unique staging v2 ID
         working-directory: apps/admin_app
-        run: flutter create --platforms=android --org et.ethiobus.staging .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v2 .
       - name: Verify unique Android application ID
         working-directory: apps/admin_app
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_admin_v2"' android/app
+          matches="$(grep -R --include='*.gradle' --include='*.gradle.kts' -E 'applicationId[[:space:]]*(=[[:space:]]*)?["'\'' ]et\.ethiobus\.staging\.ethio_bus_admin_v2["'\'']' android/app || true)"
+          if [ -z "$matches" ]; then
+            echo "::error::Expected unique application ID was not found in generated Gradle files."
+            find android/app -maxdepth 2 -type f -print
+            grep -R --include='*.gradle' --include='*.gradle.kts' -n 'applicationId\|namespace' android/app || true
+            exit 1
+          fi
+          printf '%s\n' "$matches"
           echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v2"
       - name: Resolve Flutter dependencies
         working-directory: apps/admin_app
