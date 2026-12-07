@@ -15,7 +15,7 @@ def insert_after_android_open(source, block):
     if idx < 0:
         raise SystemExit("Could not locate the generated android { block")
     pos = idx + len(marker)
-    return source[:pos] + "\\n" + block + source[pos:]
+    return source[:pos] + chr(10) + block + source[pos:]
 
 def insert_before_android_open(source, block):
     marker = "android {"
