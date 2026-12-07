@@ -8,6 +8,9 @@ class FakeMappings:
     def __init__(self, rows):
         self.rows = rows
 
+    def one(self):
+        return self.rows[0]
+
     def one_or_none(self):
         return self.rows[0] if self.rows else None
 
@@ -31,8 +34,17 @@ class FakeSession:
 
     async def execute(self, statement, params):
         self.calls += 1
+        sql = str(statement)
+        if "current_database()" in sql:
+            return FakeResult([{
+                "database_name": "test_db",
+                "schema_name": "public",
+                "database_user": "test_user",
+                "profiles_relation": "profiles",
+                "user_roles_relation": "user_roles",
+            }])
         assert params["user_id"] == "user-123"
-        return FakeResult([self.profile] if self.calls == 1 else self.roles)
+        return FakeResult([self.profile] if "from public.profiles" in sql else self.roles)
 
 
 @pytest.mark.asyncio
@@ -50,7 +62,7 @@ async def test_load_user_context_uses_database_roles_and_status():
     result = await load_user_context(session, "user-123")
     assert result["roles"] == ["passenger"]
     assert result["account_status"] == "active"
-    assert session.calls == 2
+    assert session.calls == 3
 
 
 @pytest.mark.asyncio
