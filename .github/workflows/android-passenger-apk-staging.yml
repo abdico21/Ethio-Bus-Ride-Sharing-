@@ -31,6 +31,10 @@ jobs:
       API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -39,6 +43,10 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_BASE64}" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_PASSWORD}" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "${ANDROID_KEY_ALIAS}" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "${ANDROID_KEY_PASSWORD}" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
           test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
           test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
       - uses: actions/setup-java@v4
@@ -52,6 +60,26 @@ jobs:
       - name: Generate isolated staging Android package
         working-directory: apps/passenger_app
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v3 .
+      - name: Configure persistent staging Android signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ env.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ env.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p apps/passenger_app/android/app
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > apps/passenger_app/android/app/staging-upload-keystore.jks
+          chmod 600 apps/passenger_app/android/app/staging-upload-keystore.jks
+          cat > apps/passenger_app/android/key.properties <<EOF
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=staging-upload-keystore.jks
+          EOF
+          chmod 600 apps/passenger_app/android/key.properties
+          python3 .github/scripts/configure_android_signing.py apps/passenger_app
       - name: Configure passenger email confirmation deep link
         run: python3 .github/scripts/patch_passenger_auth.py
       - name: Verify unique package ID and auth callback
@@ -81,3 +109,10 @@ jobs:
           path: apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Remove staging signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f apps/passenger_app/android/app/staging-upload-keystore.jks
+          rm -f apps/passenger_app/android/key.properties
