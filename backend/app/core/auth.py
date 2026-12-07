@@ -85,7 +85,8 @@ async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, An
                            to_regclass('public.profiles')::text as profiles_relation,
                            to_regclass('public.user_roles')::text as user_roles_relation
                     """
-                )
+                ),
+                {},
             )
         ).mappings().one()
         logger.info(
