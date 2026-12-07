@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -R 'applicationId "et.ethiobus.staging.ethio_bus_admin"' android/app/build.gradle
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_admin"' android/app
           echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin"
 
       - name: Resolve Flutter dependencies
