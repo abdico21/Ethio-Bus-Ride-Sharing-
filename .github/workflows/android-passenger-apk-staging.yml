@@ -1,4 +1,4 @@
-name: Android Passenger APK (staging v2)
+name: Android Passenger APK (staging v3)
 
 on:
   pull_request:
@@ -51,7 +51,7 @@ jobs:
           cache: true
       - name: Generate isolated staging Android package
         working-directory: apps/passenger_app
-        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v3 .
       - name: Configure passenger email confirmation deep link
         run: python3 .github/scripts/patch_passenger_auth.py
       - name: Verify unique package ID and auth callback
@@ -59,8 +59,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_passenger_v2"' android/app
-          grep -q 'et.ethiobus.staging.passenger' android/app/src/main/AndroidManifest.xml
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_passenger_v3"' android/app
+          grep -q 'et.ethiobus.staging.passenger.v3' android/app/src/main/AndroidManifest.xml
           echo "Verified passenger staging package and email callback."
       - name: Resolve dependencies and analyze
         working-directory: apps/passenger_app
