@@ -1,12 +1,20 @@
 name: Android Operator APK (staging)
 
 on:
+  pull_request:
+    branches:
+      - staging
+    paths:
+      - 'apps/operator_app/**'
+      - '.github/workflows/android-operator-apk-staging.yml'
+      - '.github/scripts/patch_operator_auth.py'
   push:
     branches:
       - staging
     paths:
       - 'apps/operator_app/**'
       - '.github/workflows/android-operator-apk-staging.yml'
+      - '.github/scripts/patch_operator_auth.py'
   workflow_dispatch:
 
 permissions:
@@ -26,10 +34,8 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out staging source
+      - name: Check out proposed source
         uses: actions/checkout@v4
-        with:
-          ref: staging
 
       - name: Validate staging app configuration
         shell: bash
@@ -60,17 +66,25 @@ jobs:
         working-directory: apps/operator_app
         run: flutter create --platforms=android --org et.ethiobus.staging .
 
-      - name: Verify isolated Android application ID
+      - name: Configure Supabase email confirmation deep link
+        run: python3 .github/scripts/patch_operator_auth.py
+
+      - name: Verify isolated Android application ID and callback
         working-directory: apps/operator_app
         shell: bash
         run: |
           set -euo pipefail
           grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator"' android/app
-          echo "Verified application ID: et.ethiobus.staging.ethio_bus_operator"
+          grep -q 'et.ethiobus.staging.operator' android/app/src/main/AndroidManifest.xml
+          echo "Verified isolated application ID and Supabase callback scheme."
 
       - name: Resolve Flutter dependencies
         working-directory: apps/operator_app
         run: flutter pub get
+
+      - name: Analyze patched Operator app source
+        working-directory: apps/operator_app
+        run: flutter analyze --no-pub --no-fatal-infos lib/main.dart
 
       - name: Build release APK for staging
         working-directory: apps/operator_app
@@ -85,7 +99,7 @@ jobs:
       - name: Upload Operator APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-operator-staging-separate-install-apk
+          name: ethio-bus-operator-staging-email-confirmation-fix
           path: apps/operator_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
