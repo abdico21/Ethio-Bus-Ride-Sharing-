@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 async def require_verified_active_user(
-    user: dict = Depends(require_verified_active_user),
+    user: dict = Depends(require_active_user),
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
