@@ -1,6 +1,13 @@
 name: Android Operator APK (staging)
 
 on:
+  pull_request:
+    branches:
+      - staging
+    paths:
+      - 'apps/operator_app/**'
+      - '.github/workflows/android-operator-apk-staging.yml'
+      - '.github/scripts/patch_operator_auth.py'
   push:
     branches:
       - staging
@@ -27,10 +34,8 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out staging source
+      - name: Check out proposed source
         uses: actions/checkout@v4
-        with:
-          ref: staging
 
       - name: Validate staging app configuration
         shell: bash
@@ -64,7 +69,7 @@ jobs:
       - name: Configure Supabase email confirmation deep link
         run: python3 .github/scripts/patch_operator_auth.py
 
-      - name: Verify isolated Android application ID
+      - name: Verify isolated Android application ID and callback
         working-directory: apps/operator_app
         shell: bash
         run: |
