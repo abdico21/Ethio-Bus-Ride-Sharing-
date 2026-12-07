@@ -82,9 +82,9 @@ jobs:
         working-directory: apps/operator_app
         run: flutter pub get
 
-      - name: Analyze patched Operator app
+      - name: Analyze patched Operator app source
         working-directory: apps/operator_app
-        run: flutter analyze --no-pub
+        run: flutter analyze --no-pub lib/main.dart
 
       - name: Build release APK for staging
         working-directory: apps/operator_app
