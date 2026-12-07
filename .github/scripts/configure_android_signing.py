@@ -16,6 +16,13 @@ def insert_after_android_open(source, block):
         raise SystemExit("Could not locate the generated android { block")
     return updated
 
+def insert_before_android_open(source, block):
+    pattern = r"(?m)^android[ \\t]*\\{"
+    updated, count = re.subn(pattern, lambda m: block + m.group(0), source, count=1)
+    if count != 1:
+        raise SystemExit("Could not locate the generated android { block")
+    return updated
+
 if kts.exists():
     p = kts
     s = p.read_text()
