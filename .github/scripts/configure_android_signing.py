@@ -10,18 +10,19 @@ kts = android / "app" / "build.gradle.kts"
 groovy = android / "app" / "build.gradle"
 
 def insert_after_android_open(source, block):
-    pattern = r"(?m)^android[ \t]*\{"
-    updated, count = re.subn(pattern, lambda m: m.group(0) + "\n" + block, source, count=1)
-    if count != 1:
+    marker = "android {"
+    idx = source.find(marker)
+    if idx < 0:
         raise SystemExit("Could not locate the generated android { block")
-    return updated
+    pos = idx + len(marker)
+    return source[:pos] + "\\n" + block + source[pos:]
 
 def insert_before_android_open(source, block):
-    pattern = r"(?m)^android[ \\t]*\\{"
-    updated, count = re.subn(pattern, lambda m: block + m.group(0), source, count=1)
-    if count != 1:
+    marker = "android {"
+    idx = source.find(marker)
+    if idx < 0:
         raise SystemExit("Could not locate the generated android { block")
-    return updated
+    return source[:idx] + block + source[idx:]
 
 if kts.exists():
     p = kts
