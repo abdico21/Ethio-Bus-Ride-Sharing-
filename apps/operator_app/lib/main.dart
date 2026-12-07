@@ -193,6 +193,11 @@ class _OperatorSignInState extends State<OperatorSignIn> {
                   onPressed: busy ? null : signIn,
                   child: Text(busy ? 'Signing in…' : 'Sign in'),
                 )),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())),
+                  icon: const Icon(Icons.business_outlined),
+                  label: const Text('Register a transport association'),
+                ),
               ]),
             ),
           ),
@@ -321,7 +326,7 @@ class _OperatorHomeState extends State<OperatorHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: const Text('Operator workspace'),
-          actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
             IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
