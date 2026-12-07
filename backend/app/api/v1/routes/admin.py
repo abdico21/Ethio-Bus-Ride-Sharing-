@@ -465,3 +465,80 @@ async def create_route(
     await _audit(session, admin["user_id"], "route.created", "route", str(row["id"]), {})
     await session.commit()
     return dict(row)
+
+
+# Trip scheduling requires verified reference records and an explicit seat map.
+from datetime import datetime
+
+class TripCreate(BaseModel):
+    route_id: UUID
+    vehicle_id: UUID
+    driver_user_id: UUID
+    departure_at: datetime
+    arrival_estimate_at: datetime | None = None
+    fare_minor: int = Field(ge=0)
+    currency: str = Field(default="ETB", min_length=3, max_length=3, pattern="^[A-Z]{3}$")
+    # Seat labels must be supplied from the vehicle's real seating plan.
+    seat_codes: list[str] = Field(min_length=1, max_length=100)
+
+
+@router.post("/trips", status_code=201)
+async def create_trip(
+    trip: TripCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    if trip.departure_at.tzinfo is None or trip.departure_at.utcoffset() is None:
+        raise HTTPException(422, "Departure time must include a timezone")
+    if trip.arrival_estimate_at is not None:
+        if trip.arrival_estimate_at.tzinfo is None or trip.arrival_estimate_at.utcoffset() is None:
+            raise HTTPException(422, "Arrival estimate must include a timezone")
+        if trip.arrival_estimate_at <= trip.departure_at:
+            raise HTTPException(422, "Arrival estimate must be after departure")
+    cleaned_codes = [code.strip() for code in trip.seat_codes]
+    if any(not code or len(code) > 20 for code in cleaned_codes):
+        raise HTTPException(422, "Seat codes must be 1–20 characters")
+    if len(set(cleaned_codes)) != len(cleaned_codes):
+        raise HTTPException(422, "Seat codes must be unique")
+
+    eligibility = await session.execute(text("""
+        select r.id as route_id, r.operator_id as route_operator_id,
+               v.id as vehicle_id, v.operator_id as vehicle_operator_id,
+               v.seat_capacity, d.id as driver_user_id
+        from public.routes r
+        join public.vehicles v on v.id = :vehicle_id
+        join public.profiles d on d.id = :driver_user_id
+        join public.user_roles ur on ur.user_id = d.id and ur.role = 'driver'
+        where r.id = :route_id
+          and r.active = true
+          and v.status = 'verified'
+          and d.status = 'active'
+          and (r.operator_id is null or r.operator_id = v.operator_id)
+    """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
+           "driver_user_id": str(trip.driver_user_id)})
+    eligible = eligibility.mappings().one_or_none()
+    if eligible is None:
+        raise HTTPException(422, "Trip requires an active route, verified vehicle assigned to its operator, and active driver-role user")
+    if len(cleaned_codes) != eligible["seat_capacity"]:
+        raise HTTPException(422, "Provide exactly one real seat code for every seat in the vehicle")
+
+    result = await session.execute(text("""
+        insert into public.bus_trips
+            (route_id, vehicle_id, driver_user_id, departure_at, arrival_estimate_at, fare_minor, currency)
+        values
+            (:route_id, :vehicle_id, :driver_user_id, :departure_at, :arrival_estimate_at, :fare_minor, :currency)
+        returning id, route_id, vehicle_id, driver_user_id, departure_at,
+                  arrival_estimate_at, fare_minor, currency, status::text as status
+    """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
+           "driver_user_id": str(trip.driver_user_id), "departure_at": trip.departure_at,
+           "arrival_estimate_at": trip.arrival_estimate_at, "fare_minor": trip.fare_minor,
+           "currency": trip.currency})
+    row = result.mappings().one()
+    for code in cleaned_codes:
+        await session.execute(text("""
+            insert into public.trip_seats (trip_id, seat_code) values (:trip_id, :seat_code)
+        """), {"trip_id": str(row["id"]), "seat_code": code})
+    await _audit(session, admin["user_id"], "trip.created", "bus_trip", str(row["id"]),
+                 {"seat_count": len(cleaned_codes), "vehicle_id": str(trip.vehicle_id)})
+    await session.commit()
+    return {**dict(row), "seat_count": len(cleaned_codes)}
