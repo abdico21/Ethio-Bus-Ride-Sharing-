@@ -59,6 +59,19 @@ class OperatorApi {
     dio.options.headers['Authorization'] = 'Bearer $token';
   }
 
+  Future<Map<String, dynamic>> submitOperatorApplication(Map<String, dynamic> data) async {
+    await _authorize();
+    final response = await dio.post('/operator-applications', data: data);
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>?> myOperatorApplication() async {
+    await _authorize();
+    final response = await dio.get('/operator-applications/mine');
+    final value = response.data['application'];
+    return value == null ? null : Map<String, dynamic>.from(value as Map);
+  }
+
   Future<List<dynamic>> notifications() async { await _authorize(); final r = await dio.get('/notifications', queryParameters: {'limit': 50}); return List<dynamic>.from(r.data['items']); }
   Future<void> markNotificationRead(String id) async { await _authorize(); await dio.patch('/notifications/$id/read'); }
   Future<void> registerDevice(String token) async { await _authorize(); await dio.post('/notifications/devices', data: {'token': token, 'platform': 'android', 'device_label': 'Ethio Bus operator'}); }
@@ -180,11 +193,101 @@ class _OperatorSignInState extends State<OperatorSignIn> {
                   onPressed: busy ? null : signIn,
                   child: Text(busy ? 'Signing in…' : 'Sign in'),
                 )),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())),
+                  icon: const Icon(Icons.business_outlined),
+                  label: const Text('Register a transport association'),
+                ),
               ]),
             ),
           ),
         ),
       );
+}
+
+
+class OperatorApplicationPage extends StatefulWidget {
+  const OperatorApplicationPage({super.key});
+  @override State<OperatorApplicationPage> createState() => _OperatorApplicationPageState();
+}
+
+class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
+  final formKey = GlobalKey<FormState>();
+  final email = TextEditingController(), password = TextEditingController();
+  final legal = TextEditingController(), display = TextEditingController();
+  final registration = TextEditingController(), phone = TextEditingController(), notes = TextEditingController();
+  bool creating = false, busy = false;
+  String? message, error;
+  final api = OperatorApi();
+
+  @override void initState() { super.initState(); email.text = Supabase.instance.client.auth.currentUser?.email ?? ''; }
+
+  Future<void> createAccount() async {
+    setState(() { creating = true; error = null; message = null; });
+    try {
+      final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text);
+      if (result.session == null) {
+        setState(() => message = 'Account created. Verify your email, then sign in from the Operator sign-in screen and return here to submit your application.');
+      } else {
+        setState(() => message = 'Account created. Complete the association details and submit below.');
+      }
+    } catch (e) { setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => creating = false); }
+  }
+
+  Future<void> submit() async {
+    if (!formKey.currentState!.validate()) return;
+    setState(() { busy = true; error = null; message = null; });
+    try {
+      final result = await api.submitOperatorApplication({
+        'legal_name': legal.text.trim(), 'display_name': display.text.trim(),
+        'registration_number': registration.text.trim().isEmpty ? null : registration.text.trim(),
+        'contact_phone': phone.text.trim(),
+        'contact_email': email.text.trim(),
+        'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
+      });
+      setState(() => message = 'Application submitted successfully. Reference: ${result['id']}. Status: pending administrator review.');
+    } catch (e) { setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Widget field(TextEditingController controller, String label, {bool required = true, TextInputType type = TextInputType.text, int lines = 1}) =>
+    Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
+      controller: controller, keyboardType: type, maxLines: lines,
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      validator: (value) => required && (value == null || value.trim().length < 2) ? 'Please enter $label' : null,
+    ));
+
+  @override void dispose() { email.dispose(); password.dispose(); legal.dispose(); display.dispose(); registration.dispose(); phone.dispose(); notes.dispose(); super.dispose(); }
+
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Association registration')),
+    body: Form(key: formKey, child: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Register your transport association', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 6),
+      const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
+      const SizedBox(height: 18),
+      if (Supabase.instance.client.auth.currentSession == null) ...[
+        field(email, 'Representative email', type: TextInputType.emailAddress),
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Account password', border: OutlineInputBorder()), validator: (v) => v == null || v.length < 8 ? 'Use at least 8 characters' : null)),
+        FilledButton(onPressed: creating ? null : () async { if (formKey.currentState!.validate()) await createAccount(); }, child: Text(creating ? 'Creating account…' : 'Create representative account')),
+        const SizedBox(height: 8),
+        const Text('If email verification is enabled, verify first, sign in, then reopen this form.'),
+      ] else ...[
+        field(email, 'Representative email', type: TextInputType.emailAddress),
+      ],
+      const Divider(height: 28),
+      field(legal, 'Association legal name'),
+      field(display, 'Association display name'),
+      field(registration, 'Registration number', required: false),
+      field(phone, 'Representative phone', type: TextInputType.phone),
+      field(notes, 'Additional information (optional)', required: false, lines: 3),
+      FilledButton.icon(onPressed: busy || Supabase.instance.client.auth.currentSession == null ? null : submit,
+        icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit application')),
+      if (message != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(message!, style: const TextStyle(color: brandGreen))),
+      if (error != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(error!, style: const TextStyle(color: Colors.red))),
+    ])),
+  );
 }
 
 class OperatorHome extends StatefulWidget {
@@ -223,7 +326,7 @@ class _OperatorHomeState extends State<OperatorHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: const Text('Operator workspace'),
-          actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
             IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
