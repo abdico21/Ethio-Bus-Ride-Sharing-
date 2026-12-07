@@ -58,6 +58,15 @@ class AdminApi {
   Future<void> createStation({required int cityId, required String name, String? address}) async {
     await auth(); await dio.post('/admin/stations', data: {'city_id': cityId, 'name': name, 'address': address});
   }
+  Future<void> createOperator({required String ownerUserId, required String legalName, required String displayName, String? registrationNumber}) async {
+    await auth(); await dio.post('/admin/operators', data: {'owner_user_id': ownerUserId, 'legal_name': legalName, 'display_name': displayName, 'registration_number': registrationNumber});
+  }
+  Future<void> createVehicle({required String operatorId, required String plateNumber, required String vehicleType, required int seatCapacity}) async {
+    await auth(); await dio.post('/admin/vehicles', data: {'operator_id': operatorId, 'plate_number': plateNumber, 'vehicle_type': vehicleType, 'seat_capacity': seatCapacity});
+  }
+  Future<void> createRoute({required String originStationId, required String destinationStationId, String? operatorId, double? distanceKm}) async {
+    await auth(); await dio.post('/admin/routes', data: {'origin_station_id': originStationId, 'destination_station_id': destinationStationId, 'operator_id': operatorId, 'distance_km': distanceKm});
+  }
   Future<void> updateTrip(String id, String status) async { await auth(); await dio.patch('/admin/trips/$id/status', data: {'status': status, 'reason': 'Reviewed in Ethio Bus Admin App'}); }
   Future<void> setRouteActive(String id, bool active) async { await auth(); await dio.patch('/admin/routes/$id/active', queryParameters: {'active': active}); }
   Future<List<dynamic>> activity() async { await auth(); final r = await dio.get('/admin/activity'); return List<dynamic>.from(r.data['items']); }
@@ -201,10 +210,71 @@ class FleetPage extends StatefulWidget { const FleetPage({super.key, required th
 class _FleetPageState extends State<FleetPage> {
   String kind = 'operators'; late Future<List<dynamic>> future = widget.api.records(kind);
   Future<void> load(String value) async { setState(() { kind = value; future = widget.api.records(value); }); await future; }
+  void message(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
+  Future<void> addRecord() async {
+    try {
+      if (kind == 'operators') {
+        final users = await widget.api.users();
+        final eligible = users.where((u) => u['status'] == 'active' && (u['roles'] as List? ?? []).contains('operator')).toList();
+        if (!mounted) return;
+        if (eligible.isEmpty) { message('No active users with the operator role. Complete verified operator onboarding first.'); return; }
+        final legal = TextEditingController(), display = TextEditingController(), reg = TextEditingController();
+        String? owner = eligible.first['id'].toString();
+        final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+          title: const Text('Register operator'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: owner, decoration: const InputDecoration(labelText: 'Active operator user'), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
+            TextField(controller: legal, decoration: const InputDecoration(labelText: 'Legal name')),
+            TextField(controller: display, decoration: const InputDecoration(labelText: 'Display name')),
+            TextField(controller: reg, decoration: const InputDecoration(labelText: 'Registration number (optional)')),
+          ])),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, owner != null && legal.text.trim().length >= 2 && display.text.trim().length >= 2), child: const Text('Create'))])));
+        if (ok == true && owner != null) { await widget.api.createOperator(ownerUserId: owner!, legalName: legal.text.trim(), displayName: display.text.trim(), registrationNumber: reg.text.trim().isEmpty ? null : reg.text.trim()); message('Operator registered.'); }
+        legal.dispose(); display.dispose(); reg.dispose();
+      } else if (kind == 'vehicles') {
+        final operators = await widget.api.records('operators');
+        if (!mounted) return;
+        if (operators.isEmpty) { message('Register an operator first.'); return; }
+        final plate = TextEditingController(), type = TextEditingController(), seats = TextEditingController();
+        String? operatorId = operators.first['id'].toString();
+        final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+          title: const Text('Register vehicle'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: operatorId, decoration: const InputDecoration(labelText: 'Operator'), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Plate number')),
+            TextField(controller: type, decoration: const InputDecoration(labelText: 'Vehicle type')),
+            TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Seat capacity')),
+          ])),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, operatorId != null && plate.text.trim().length >= 3 && type.text.trim().length >= 2 && (int.tryParse(seats.text) ?? 0) > 0), child: const Text('Create'))])));
+        if (ok == true && operatorId != null) { await widget.api.createVehicle(operatorId: operatorId!, plateNumber: plate.text.trim().toUpperCase(), vehicleType: type.text.trim(), seatCapacity: int.parse(seats.text)); message('Vehicle registered as pending verification.'); }
+        plate.dispose(); type.dispose(); seats.dispose();
+      } else {
+        final stations = await widget.api.stations();
+        final operators = await widget.api.records('operators');
+        if (!mounted) return;
+        if (stations.length < 2) { message('Add at least two verified stations before creating a route.'); return; }
+        final distance = TextEditingController();
+        String? origin = stations.first['id'].toString(), destination = stations[1]['id'].toString();
+        String? operatorId;
+        final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+          title: const Text('Create route'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: origin, decoration: const InputDecoration(labelText: 'Origin station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
+            DropdownButtonFormField<String>(value: destination, decoration: const InputDecoration(labelText: 'Destination station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
+            DropdownButtonFormField<String?>(value: operatorId, decoration: const InputDecoration(labelText: 'Operator (optional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Open route')), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Distance in km (optional)')),
+          ])),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
+        if (ok == true && origin != null && destination != null) { await widget.api.createRoute(originStationId: origin!, destinationStationId: destination!, operatorId: operatorId, distanceKm: distance.text.trim().isEmpty ? null : double.parse(distance.text)); message('Route created.'); }
+        distance.dispose();
+      }
+      await load(kind);
+    } catch (e) { message('Could not create $kind: $e'); }
+  }
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [
       Expanded(child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes'))], selected: {kind}, onSelectionChanged: (v) => load(v.first))),
-      const SizedBox(width: 8),
+      IconButton(tooltip: 'Add record', onPressed: addRecord, icon: const Icon(Icons.add_circle_outline)),
       IconButton(tooltip: 'Manage cities and stations', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDataPage(api: widget.api))), icon: const Icon(Icons.location_city)),
     ])),
     Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
@@ -212,7 +282,7 @@ class _FleetPageState extends State<FleetPage> {
       if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
       final rows = snap.data ?? [];
       return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}';
-        return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'))); } }) : null));
+        return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : Icons.route), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { message('Update failed: $e'); } }) : null));
       })]));
     })),
   ]);
