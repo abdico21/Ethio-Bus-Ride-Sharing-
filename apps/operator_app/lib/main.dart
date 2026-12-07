@@ -139,7 +139,8 @@ class _OperatorAppState extends State<OperatorApp> {
       (authState) {
         final navigator = operatorNavigatorKey.currentState;
         if (navigator == null) return;
-        if (authState.session != null) {
+        if (authState.event == AuthChangeEvent.signedIn &&
+            authState.session != null) {
           navigator.pushAndRemoveUntil(
             MaterialPageRoute<void>(builder: (_) => const OperatorHome()),
             (_) => false,
@@ -360,9 +361,7 @@ class _OperatorHomeState extends State<OperatorHome> {
   Future<void> signOut() async {
     try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {}
     await Supabase.instance.client.auth.signOut();
-    if (mounted) Navigator.pushAndRemoveUntil(
-      context, MaterialPageRoute(builder: (_) => const OperatorSignIn()), (_) => false,
-    );
+    // The root auth-state listener owns navigation after sign-out.
   }
 
   @override
