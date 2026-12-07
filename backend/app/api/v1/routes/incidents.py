@@ -119,7 +119,7 @@ async def list_incidents(
                i.category, i.severity, i.description, i.latitude, i.longitude,
                i.status, i.resolution_note, i.created_at, i.updated_at
         from public.trip_incidents i join public.profiles p on p.id = i.reporter_user_id
-        where (:status is null or i.status = :status)
+        where (cast(:status as text) is null or i.status::text = cast(:status as text))
         order by case i.severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end,
                  i.created_at desc limit :limit offset :offset
     """), {"status": status, "limit": limit, "offset": offset})
@@ -249,7 +249,7 @@ async def operator_incidents(
         join public.stations ds on ds.id = r.destination_station_id
         join public.cities destination_city on destination_city.id = ds.city_id
         where op.owner_user_id = :user_id
-          and (:status is null or i.status = :status)
+          and (cast(:status as text) is null or i.status::text = cast(:status as text))
         order by case i.severity when 'critical' then 0 when 'high' then 1
                  when 'medium' then 2 else 3 end, i.created_at desc
         limit :limit
