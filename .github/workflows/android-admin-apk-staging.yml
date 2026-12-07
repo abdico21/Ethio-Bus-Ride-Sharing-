@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-admin-apk:
-    name: Build staging Admin APK
+    name: Build staging Admin APK (separate package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -56,9 +56,17 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android platform files
+      - name: Generate Android platform files with isolated staging ID
         working-directory: apps/admin_app
-        run: flutter create --platforms=android --org et.ethiobus .
+        run: flutter create --platforms=android --org et.ethiobus.staging .
+
+      - name: Verify isolated Android application ID
+        working-directory: apps/admin_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R 'applicationId "et.ethiobus.staging.ethio_bus_admin"' android/app/build.gradle
+          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin"
 
       - name: Resolve Flutter dependencies
         working-directory: apps/admin_app
@@ -77,7 +85,7 @@ jobs:
       - name: Upload Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-admin-staging-apk
+          name: ethio-bus-admin-staging-separate-install-apk
           path: apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
