@@ -207,7 +207,7 @@ class _SignInPageState extends State<SignInPage> {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email.text.trim(), password: password.text,
       );
-      // The root auth-state listener owns navigation after sign-in.
+      // The app-level auth listener owns navigation after sign-in.
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -282,7 +282,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   Future<void> signOut() async {
     try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {}
     await Supabase.instance.client.auth.signOut();
-    // The root auth-state listener owns navigation after sign-out.
+    // The app-level auth listener owns navigation after sign-out.
   }
 
   @override
