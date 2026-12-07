@@ -118,3 +118,33 @@ async def test_already_reviewed_application_cannot_be_reviewed_twice():
     assert error.value.status_code == 409
     assert len(session.calls) == 1
     assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_unverified_email_cannot_submit_or_view_application():
+    session = Session([Result({"email": "rep@example.com", "email_confirmed_at": None})])
+    with pytest.raises(HTTPException) as error:
+        await route.require_verified_active_user(
+            {"user_id": "11111111-1111-1111-1111-111111111111"},
+            {"email": "rep@example.com"}, session
+        )
+    assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_confirmed_email_allows_application_dependency():
+    session = Session([Result({"email": "rep@example.com", "email_confirmed_at": "2026-12-07T12:00:00Z"})])
+    user = {"user_id": "11111111-1111-1111-1111-111111111111", "account_status": "active"}
+    result = await route.require_verified_active_user(user, {"email": "rep@example.com"}, session)
+    assert result["verified_email"] == "rep@example.com"
+
+
+@pytest.mark.asyncio
+async def test_confirmed_email_must_match_authenticated_token_email():
+    session = Session([Result({"email": "rep@example.com", "email_confirmed_at": "2026-12-07T12:00:00Z"})])
+    with pytest.raises(HTTPException) as error:
+        await route.require_verified_active_user(
+            {"user_id": "11111111-1111-1111-1111-111111111111"},
+            {"email": "other@example.com"}, session
+        )
+    assert error.value.status_code == 403
