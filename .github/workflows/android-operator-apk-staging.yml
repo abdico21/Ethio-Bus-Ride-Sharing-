@@ -78,7 +78,7 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\\s*=?\\s*)\"et\\.ethiobus\\.staging\\.ethio_bus_operator\"', r'\\1\"et.ethiobus.staging.ethio_bus_operator_v2\"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v2"', source, count=1)
           if count != 1:
               raise SystemExit('Could not safely replace the expected staging applicationId')
           path.write_text(source)
