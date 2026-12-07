@@ -1,82 +1,113 @@
-name: Android Admin APK (staging v2)
+name: Android Admin APK (staging v3)
+
 on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'apps/admin_app/**'
+      - '.github/workflows/android-admin-apk-staging.yml'
+      - '.github/scripts/configure_android_signing.py'
   push:
     branches: [staging]
     paths:
       - 'apps/admin_app/**'
       - '.github/workflows/android-admin-apk-staging.yml'
+      - '.github/scripts/configure_android_signing.py'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
-  group: android-admin-apk-staging-v2
+  group: android-admin-apk-staging-v3
   cancel-in-progress: false
+
 jobs:
   build-admin-apk:
-    name: Build staging Admin APK v2 (unique package)
+    name: Build Admin staging APK v3
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - name: Check out staging source
+      - name: Check out source
         uses: actions/checkout@v4
-        with:
-          ref: staging
-      - name: Validate staging app configuration
+      - name: Validate staging configuration and signing secrets
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_ANON_KEY}" ]; then
-            echo "::error::Add staging secret ETHIO_BUS_SUPABASE_ANON_KEY."
-            exit 1
-          fi
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_BASE64}" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "${ANDROID_KEYSTORE_PASSWORD}" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "${ANDROID_KEY_ALIAS}" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "${ANDROID_KEY_PASSWORD}" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
           test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Generate Android platform files with unique staging v2 ID
+      - name: Generate isolated staging Android package
         working-directory: apps/admin_app
-        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v2 .
-      - name: Verify unique Android application ID
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v3 .
+      - name: Configure persistent staging Android signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ env.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ env.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p apps/admin_app/android/app
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > apps/admin_app/android/app/staging-upload-keystore.jks
+          chmod 600 apps/admin_app/android/app/staging-upload-keystore.jks
+          cat > apps/admin_app/android/key.properties <<EOF
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=staging-upload-keystore.jks
+          EOF
+          chmod 600 apps/admin_app/android/key.properties
+          python3 .github/scripts/configure_android_signing.py apps/admin_app
+      - name: Verify unique staging package ID
         working-directory: apps/admin_app
         shell: bash
         run: |
           set -euo pipefail
-          matches="$(grep -R --include='*.gradle' --include='*.gradle.kts' -E 'applicationId[[:space:]]*(=[[:space:]]*)?["'\'' ]et\.ethiobus\.staging\.ethio_bus_admin_v2["'\'']' android/app || true)"
-          if [ -z "$matches" ]; then
-            echo "::error::Expected unique application ID was not found in generated Gradle files."
-            find android/app -maxdepth 2 -type f -print
-            grep -R --include='*.gradle' --include='*.gradle.kts' -n 'applicationId\|namespace' android/app || true
-            exit 1
-          fi
-          printf '%s\n' "$matches"
-          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v2"
-      - name: Resolve Flutter dependencies
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_admin_v3"' android/app
+      - name: Resolve dependencies and analyze
         working-directory: apps/admin_app
-        run: flutter pub get
-      - name: Build release APK for staging v2
+        run: |
+          flutter pub get
+          flutter analyze --no-pub --no-fatal-infos lib/main.dart
+      - name: Build staging release APK
         working-directory: apps/admin_app
-        env:
-          CI: true
         run: |
           flutter build apk --release \
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
-      - name: Upload Admin APK v2
+      - name: Upload Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-admin-staging-v2-unique-package
+          name: ethio-bus-admin-staging-v3
           path: apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Remove staging signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f apps/admin_app/android/app/staging-upload-keystore.jks
+          rm -f apps/admin_app/android/key.properties
