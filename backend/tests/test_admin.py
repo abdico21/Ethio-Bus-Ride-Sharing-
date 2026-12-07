@@ -88,3 +88,58 @@ async def test_route_activation_is_audited_and_committed():
     assert result["active"] is False
     assert "audit_logs" in session.calls[1][0]
     assert session.calls[2][0] == "COMMIT"
+
+
+@pytest.mark.asyncio
+async def test_trip_create_rejects_naive_departure_time_before_database_write():
+    session = FakeSession()
+    payload = admin.TripCreate(
+        route_id=UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        vehicle_id=UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+        driver_user_id=UUID("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+        departure_at=__import__("datetime").datetime(2027, 1, 1, 10, 0),
+        fare_minor=10000,
+        seat_codes=["1"],
+    )
+    with pytest.raises(HTTPException) as error:
+        await admin.create_trip(payload, {"user_id": "dddddddd-dddd-dddd-dddd-dddddddddddd"}, session)
+    assert error.value.status_code == 422
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test_trip_create_rejects_duplicate_seat_codes():
+    from datetime import datetime, timezone
+    session = FakeSession()
+    payload = admin.TripCreate(
+        route_id=UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        vehicle_id=UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+        driver_user_id=UUID("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+        departure_at=datetime(2027, 1, 1, 10, 0, tzinfo=timezone.utc),
+        fare_minor=10000,
+        seat_codes=["A1", " A1 "],
+    )
+    with pytest.raises(HTTPException) as error:
+        await admin.create_trip(payload, {"user_id": "dddddddd-dddd-dddd-dddd-dddddddddddd"}, session)
+    assert error.value.status_code == 422
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test_trip_create_requires_eligible_route_vehicle_and_driver():
+    from datetime import datetime, timezone
+    session = FakeSession()
+    payload = admin.TripCreate(
+        route_id=UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        vehicle_id=UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+        driver_user_id=UUID("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+        departure_at=datetime(2027, 1, 1, 10, 0, tzinfo=timezone.utc),
+        fare_minor=10000,
+        seat_codes=["A1"],
+    )
+    with pytest.raises(HTTPException) as error:
+        await admin.create_trip(payload, {"user_id": "dddddddd-dddd-dddd-dddd-dddddddddddd"}, session)
+    assert error.value.status_code == 422
+    assert len(session.calls) == 1
+    assert "v.status = 'verified'" in session.calls[0][0]
+    assert "ur.role = 'driver'" in session.calls[0][0]
