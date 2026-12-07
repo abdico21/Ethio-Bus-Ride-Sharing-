@@ -53,7 +53,7 @@ class ApplicationReview(BaseModel):
 @router.post("", status_code=201)
 async def submit_application(
     application: OperatorApplicationCreate,
-    user: dict = Depends(require_active_user),
+    user: dict = Depends(require_verified_active_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     existing = await session.execute(text("""
@@ -79,7 +79,7 @@ async def submit_application(
 
 @router.get("/mine")
 async def my_application(
-    user: dict = Depends(require_active_user),
+    user: dict = Depends(require_verified_active_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     result = await session.execute(text("""
