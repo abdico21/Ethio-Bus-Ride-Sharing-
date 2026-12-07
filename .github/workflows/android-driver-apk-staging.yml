@@ -17,12 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-driver-apk-staging-v2
+  group: android-driver-apk-staging-v3
   cancel-in-progress: false
 
 jobs:
   build-driver-apk:
-    name: Build Driver staging APK v2
+    name: Build Driver staging APK v3
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -71,7 +71,7 @@ jobs:
       - name: Upload Driver APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-driver-staging-v2
+          name: ethio-bus-driver-staging-v3
           path: apps/driver_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
