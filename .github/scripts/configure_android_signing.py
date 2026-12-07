@@ -9,6 +9,13 @@ android = app / "android"
 kts = android / "app" / "build.gradle.kts"
 groovy = android / "app" / "build.gradle"
 
+def insert_after_android_open(source, block):
+    pattern = r"(?m)^android[ \t]*\{"
+    updated, count = re.subn(pattern, lambda m: m.group(0) + "\n" + block, source, count=1)
+    if count != 1:
+        raise SystemExit("Could not locate the generated android { block")
+    return updated
+
 if kts.exists():
     p = kts
     s = p.read_text()
@@ -22,7 +29,7 @@ stagingKeystorePropertiesFile.inputStream().use { stagingKeystoreProperties.load
 
 """
     if "stagingKeystoreProperties" not in s:
-        s = re.sub(r"(?m)^android\\s*\\{", loader + "android {", s, count=1)
+        s = insert_after_android_open(s, loader)
     signing = """
     signingConfigs {
         create("stagingRelease") {
@@ -35,11 +42,23 @@ stagingKeystorePropertiesFile.inputStream().use { stagingKeystoreProperties.load
 
 """
     if 'create("stagingRelease")' not in s:
-        s = re.sub(r"(?m)^android\\s*\\{", "android {\n" + signing, s, count=1)
-    s, n = re.subn(r"(?m)^([ \\t]*)signingConfig\\s*=\\s*signingConfigs\\.getByName\\(\\"debug\\"\\)", r'\\1signingConfig = signingConfigs.getByName("stagingRelease")', s, count=1)
-    if n == 0:
-        s = re.sub(r"(?m)^([ \\t]*)release\\s*\\{", r'\\1release {\n\\1    signingConfig = signingConfigs.getByName("stagingRelease")', s, count=1)
+        s = insert_after_android_open(s, signing)
+    if 'signingConfig = signingConfigs.getByName("stagingRelease")' not in s:
+        s, count = re.subn(
+            r'(?m)^([ \t]*)signingConfig[ \t]*=[ \t]*signingConfigs\.getByName\("debug"\)',
+            r'\1signingConfig = signingConfigs.getByName("stagingRelease")',
+            s, count=1
+        )
+        if count == 0:
+            s, count = re.subn(
+                r"(?m)^([ \t]*)release[ \t]*\{",
+                r'\1release {' + "\n" + r'\1    signingConfig = signingConfigs.getByName("stagingRelease")',
+                s, count=1
+            )
+        if count == 0:
+            raise SystemExit("Could not find the release buildType to attach staging signing")
     p.write_text(s)
+
 elif groovy.exists():
     p = groovy
     s = p.read_text()
@@ -66,10 +85,21 @@ stagingKeystoreProperties.load(new FileInputStream(stagingKeystorePropertiesFile
 
 """
     if "stagingRelease" not in s:
-        s = re.sub(r"(?m)^android\\s*\\{", "android {\n" + signing, s, count=1)
-    s, n = re.subn(r"(?m)^([ \\t]*)signingConfig\\s+signingConfigs\\.debug", r"\\1signingConfig signingConfigs.stagingRelease", s, count=1)
-    if n == 0:
-        s = re.sub(r"(?m)^([ \\t]*)release\\s*\\{", r"\\1release {\n\\1    signingConfig signingConfigs.stagingRelease", s, count=1)
+        s = insert_after_android_open(s, signing)
+    if "signingConfig signingConfigs.stagingRelease" not in s:
+        s, count = re.subn(
+            r"(?m)^([ \t]*)signingConfig[ \t]+signingConfigs\.debug",
+            r"\1signingConfig signingConfigs.stagingRelease",
+            s, count=1
+        )
+        if count == 0:
+            s, count = re.subn(
+                r"(?m)^([ \t]*)release[ \t]*\{",
+                r"\1release {" + "\n" + r"\1    signingConfig signingConfigs.stagingRelease",
+                s, count=1
+            )
+        if count == 0:
+            raise SystemExit("Could not find the release buildType to attach staging signing")
     p.write_text(s)
 else:
     raise SystemExit(f"No generated Android app Gradle file found under {android / 'app'}")
