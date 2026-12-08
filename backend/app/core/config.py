@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     firebase_service_account_json: str = ""
     # Shared secret for scheduled internal jobs; never expose to mobile clients.
     reminder_job_secret: str = ""
+    # Manual bank transfers remain disabled until both the feature flag and verified receiving details are configured.
+    bank_transfer_submissions_enabled: bool = False
+    bank_transfer_bank_name: str = ""
+    bank_transfer_account_name: str = ""
+    bank_transfer_account_number: str = ""
 
     @field_validator("cors_origins", mode="before")
     @classmethod
