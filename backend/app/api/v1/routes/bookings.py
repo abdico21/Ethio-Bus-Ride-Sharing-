@@ -74,7 +74,16 @@ async def list_trip_seats(
                        select 1 from public.bookings b
                        where b.trip_id = s.trip_id and b.seat_id = s.id
                          and (b.status = 'confirmed' or
-                              (b.status = 'pending' and b.created_at >= now() - interval '10 minutes'))
+                              (b.status = 'pending' and (
+                                b.created_at >= now() - interval '10 minutes'
+                                or exists (
+                                  select 1 from public.payments p
+                                  where p.booking_id = b.id
+                                    and p.status::text = 'pending'
+                                    and p.provider = 'bank_transfer'
+                                    and p.expires_at > now()
+                                )
+                              )))
                    ) as available
             from public.trip_seats s
             where s.trip_id = :trip_id and s.active = true
@@ -122,6 +131,48 @@ async def create_booking(
             await session.rollback()
             raise HTTPException(status_code=409, detail="This trip is not available for booking")
 
+        # Close expired manual-transfer submissions before releasing their seats.
+        await session.execute(
+            text(
+                """
+                update public.bank_transfer_submissions s
+                set status = 'rejected',
+                    review_note = 'Transfer review window expired; submit a new booking.',
+                    reviewed_at = now(),
+                    updated_at = now()
+                from public.payments p
+                where p.id = s.payment_id
+                  and p.provider = 'bank_transfer'
+                  and p.status::text = 'pending'
+                  and p.expires_at <= now()
+                  and s.status = 'pending'
+                  and s.booking_id in (
+                    select id from public.bookings
+                    where trip_id = :trip_id and seat_id = :seat_id
+                      and status = 'pending'
+                  )
+                """
+            ),
+            {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
+        )
+        await session.execute(
+            text(
+                """
+                update public.payments p
+                set status = 'failed', updated_at = now()
+                where p.provider = 'bank_transfer'
+                  and p.status::text = 'pending'
+                  and p.expires_at <= now()
+                  and p.booking_id in (
+                    select id from public.bookings
+                    where trip_id = :trip_id and seat_id = :seat_id
+                      and status = 'pending'
+                  )
+                """
+            ),
+            {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
+        )
+
         # Expire stale pending holds for this seat while holding its row lock.
         await session.execute(
             text(
@@ -131,6 +182,13 @@ async def create_booking(
                 where trip_id = :trip_id and seat_id = :seat_id
                   and status = 'pending'
                   and created_at < now() - interval '10 minutes'
+                  and not exists (
+                    select 1 from public.payments p
+                    where p.booking_id = public.bookings.id
+                      and p.status::text = 'pending'
+                      and p.provider = 'bank_transfer'
+                      and p.expires_at > now()
+                  )
                 """
             ),
             {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
@@ -200,7 +258,15 @@ async def list_my_bookings(
             select b.id, b.trip_id, b.seat_id, b.status::text as status,
                    b.amount_minor, b.currency, b.created_at,
                    t.departure_at, ts.seat_code,
-                   (b.status = 'pending' and b.created_at < now() - interval '10 minutes') as hold_expired
+                   (b.status = 'pending'
+                     and b.created_at < now() - interval '10 minutes'
+                     and not exists (
+                       select 1 from public.payments p
+                       where p.booking_id = b.id
+                         and p.status::text = 'pending'
+                         and p.provider = 'bank_transfer'
+                         and p.expires_at > now()
+                     )) as hold_expired
             from public.bookings b
             left join public.bus_trips t on t.id = b.trip_id
             left join public.trip_seats ts on ts.id = b.seat_id
@@ -283,7 +349,10 @@ async def cancel_my_booking(
                 select exists (
                     select 1 from public.payments p
                     where p.booking_id = :booking_id
-                      and p.status::text in ('initiated', 'pending', 'succeeded')
+                      and (
+                        p.status::text in ('initiated', 'succeeded')
+                        or (p.status::text = 'pending' and (p.expires_at is null or p.expires_at > now()))
+                      )
                 )
                 """
             ),

@@ -27,3 +27,33 @@ def test_registry_has_no_implicit_or_mock_provider():
     registry = PaymentProviderRegistry()
     assert registry.get("telebirr") is None
     assert registry.configured_names() == ()
+
+
+@pytest.mark.parametrize(
+    ("booking_status", "age_seconds", "payment_expired", "expected"),
+    [
+        ("pending", 120, False, False),
+        ("pending", 601, False, True),
+        ("pending", 120, True, True),
+        ("cancelled", 120, False, True),
+        (None, 120, False, True),
+        ("pending", None, False, True),
+    ],
+)
+def test_late_or_expired_payment_success_requires_reconciliation(
+    booking_status, age_seconds, payment_expired, expected
+):
+    from datetime import datetime, timedelta, timezone
+
+    from app.payments.router import _payment_success_requires_reconciliation
+
+    now = datetime.now(timezone.utc)
+    created_at = now - timedelta(seconds=age_seconds) if age_seconds is not None else None
+    expires_at = now - timedelta(seconds=1) if payment_expired else now + timedelta(minutes=5)
+
+    assert _payment_success_requires_reconciliation(
+        booking_status=booking_status,
+        booking_created_at=created_at,
+        payment_expires_at=expires_at,
+        now=now,
+    ) is expected

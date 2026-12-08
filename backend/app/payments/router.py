@@ -22,6 +22,22 @@ from app.core.config import settings
 from app.tickets.service import issue_ticket_for_confirmed_booking
 
 
+def _payment_success_requires_reconciliation(
+    *,
+    booking_status: str | None,
+    booking_created_at: datetime | None,
+    payment_expires_at: datetime | None,
+    now: datetime,
+) -> bool:
+    """Quarantine callbacks received after expiry when provider time is unavailable."""
+    return (
+        booking_status != "pending"
+        or booking_created_at is None
+        or (now - booking_created_at).total_seconds() > 600
+        or (payment_expires_at is not None and payment_expires_at <= now)
+    )
+
+
 class PaymentCreateBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: str
@@ -171,10 +187,10 @@ def create_payment_router(
             payment_result = await db.execute(text("""
                 insert into public.payments
                   (booking_id, payer_user_id, provider, provider_reference, status,
-                   amount_minor, currency, idempotency_key, updated_at)
+                   amount_minor, currency, idempotency_key, expires_at, updated_at)
                 values
                   (:booking_id, :payer_id, 'bank_transfer', :reference, 'pending',
-                   :amount, :currency, :idem, now())
+                   :amount, :currency, :idem, now() + interval '24 hours', now())
                 returning id::text as id
             """), {"booking_id": str(body.booking_id), "payer_id": str(payer_id),
                    "reference": body.transfer_reference.strip(), "amount": booking["amount_minor"],
@@ -183,9 +199,9 @@ def create_payment_router(
             submission = await db.execute(text("""
                 insert into public.bank_transfer_submissions
                   (payment_id, booking_id, payer_user_id, operator_id, transfer_reference,
-                   sender_name, sender_account_last4, declared_amount_minor, currency)
+                   sender_name, sender_account_last4, declared_amount_minor, currency, expires_at)
                 values (:payment_id, :booking_id, :payer_id, :operator_id, :reference,
-                        :sender_name, :last4, :amount, :currency)
+                        :sender_name, :last4, :amount, :currency, now() + interval '24 hours')
                 returning id::text as id, status, created_at
             """), {"payment_id": payment_id, "booking_id": str(body.booking_id),
                    "payer_id": str(payer_id), "operator_id": booking["operator_id"],
@@ -313,7 +329,7 @@ def create_payment_router(
             result = await db.execute(text("""
                 select s.id::text as id, s.payment_id::text as payment_id,
                        s.booking_id::text as booking_id, s.status as submission_status,
-                       s.declared_amount_minor, s.currency,
+                       s.declared_amount_minor, s.currency, s.expires_at,
                        pay.status::text as payment_status, pay.amount_minor as payment_amount,
                        pay.currency as payment_currency,
                        b.status::text as booking_status, b.created_at,
@@ -336,8 +352,8 @@ def create_payment_router(
             if body.decision == "approved":
                 if row["declared_amount_minor"] != row["payment_amount"] or row["currency"] != row["payment_currency"]:
                     raise HTTPException(409, "Submitted transfer amount does not match the booking")
-                if row["booking_status"] != "pending" or row["created_at"] is None or (datetime.now(timezone.utc) - row["created_at"]).total_seconds() > 600:
-                    raise HTTPException(409, "Booking hold expired; do not confirm this transfer as a ticket")
+                if row["booking_status"] != "pending" or row["expires_at"] is None or row["expires_at"] <= datetime.now(timezone.utc):
+                    raise HTTPException(409, "Bank-transfer review window expired; do not confirm this transfer as a ticket")
                 if row["trip_status"] not in {"scheduled", "boarding"} or row["departure_at"] <= datetime.now(timezone.utc):
                     raise HTTPException(409, "Trip is no longer accepting payment")
                 await db.execute(text("""
@@ -655,7 +671,7 @@ def create_payment_router(
             payment_result = await db.execute(
                 text("""
                     select id::text as id, booking_id::text as booking_id,
-                           amount_minor, currency, status::text as status
+                           amount_minor, currency, status::text as status, expires_at
                     from public.payments
                     where provider = :provider and provider_reference = :reference
                     for update
@@ -699,9 +715,11 @@ def create_payment_router(
                 """),
                 {"payment_id": payment["id"]},
             )
-            late_success = (
-                not booking or booking["status"] != "pending" or booking["created_at"] is None
-                or (datetime.now(timezone.utc) - booking["created_at"]).total_seconds() > 600
+            late_success = _payment_success_requires_reconciliation(
+                booking_status=booking["status"] if booking else None,
+                booking_created_at=booking["created_at"] if booking else None,
+                payment_expires_at=payment["expires_at"],
+                now=datetime.now(timezone.utc),
             )
             if not late_success:
                 await db.execute(
