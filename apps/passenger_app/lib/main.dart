@@ -259,7 +259,7 @@ class _BookingsPageState extends State<BookingsPage> {
           return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [Icon(Icons.account_balance_wallet_outlined, color: brandGreen), SizedBox(width: 8), Text('Payment options', style: TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
-            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? 'Setup required'), trailing: const Chip(label: Text('Disabled')))),
+            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? 'Setup required'), trailing: Chip(label: Text(method['enabled'] == true ? 'Available' : 'Disabled')))),
             const Text('No payment can be started from this screen. Never transfer money to an account supplied in chat or outside the official app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
           ])));
         }),
