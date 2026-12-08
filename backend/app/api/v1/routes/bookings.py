@@ -131,6 +131,48 @@ async def create_booking(
             await session.rollback()
             raise HTTPException(status_code=409, detail="This trip is not available for booking")
 
+        # Close expired manual-transfer submissions before releasing their seats.
+        await session.execute(
+            text(
+                """
+                update public.bank_transfer_submissions s
+                set status = 'rejected',
+                    review_note = 'Transfer review window expired; submit a new booking.',
+                    reviewed_at = now(),
+                    updated_at = now()
+                from public.payments p
+                where p.id = s.payment_id
+                  and p.provider = 'bank_transfer'
+                  and p.status::text = 'pending'
+                  and p.expires_at <= now()
+                  and s.status = 'pending'
+                  and s.booking_id in (
+                    select id from public.bookings
+                    where trip_id = :trip_id and seat_id = :seat_id
+                      and status = 'pending'
+                  )
+                """
+            ),
+            {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
+        )
+        await session.execute(
+            text(
+                """
+                update public.payments p
+                set status = 'failed', updated_at = now()
+                where p.provider = 'bank_transfer'
+                  and p.status::text = 'pending'
+                  and p.expires_at <= now()
+                  and p.booking_id in (
+                    select id from public.bookings
+                    where trip_id = :trip_id and seat_id = :seat_id
+                      and status = 'pending'
+                  )
+                """
+            ),
+            {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
+        )
+
         # Expire stale pending holds for this seat while holding its row lock.
         await session.execute(
             text(
