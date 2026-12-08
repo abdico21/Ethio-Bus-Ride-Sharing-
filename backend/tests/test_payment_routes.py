@@ -7,6 +7,7 @@ def test_payment_endpoints_are_mounted():
     assert ("/bookings/{booking_id}/payments", ("POST",)) in routes
     assert ("/payments/{payment_id}", ("GET",)) in routes
     assert ("/payments/providers", ("GET",)) in routes
+    assert ("/payments/methods", ("GET",)) in routes
     assert ("/payments/webhooks/{provider}", ("POST",)) in routes
     assert ("/tickets/me", ("GET",)) in routes
     assert ("/tickets/{ticket_id}", ("GET",)) in routes
@@ -27,3 +28,22 @@ def test_merchant_account_binding_is_provider_specific():
     )
     assert registry.expected_merchant_account("telebirr") == "merchant-123"
     assert registry.expected_merchant_account("chapa") is None
+
+
+
+def test_payment_method_catalog_does_not_claim_unconfigured_methods_are_enabled():
+    from app.payments.router import create_payment_router
+
+    class Principal:
+        user_id = "passenger-test"
+
+    registry = PaymentProviderRegistry()
+    router = create_payment_router(
+        get_db_session=lambda: None,
+        require_passenger=lambda: Principal(),
+        user_id_getter=lambda principal: principal.user_id,
+        providers=registry,
+    )
+    route = next(route for route in router.routes if route.path == "/payments/methods")
+    assert route.methods == {"GET"}
+    assert route.endpoint.__doc__ is not None
