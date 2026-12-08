@@ -118,6 +118,20 @@ class OperatorApi {
     await dio.patch('/incidents/$incidentId/acknowledge');
   }
 
+  Future<List<dynamic>> bankTransfers({String status = 'pending'}) async {
+    await _authorize();
+    final response = await dio.get('/payments/operator/bank-transfers', queryParameters: {'status': status});
+    return List<dynamic>.from(response.data['items']);
+  }
+
+  Future<void> reviewBankTransfer(String id, String decision, String note) async {
+    await _authorize();
+    await dio.patch('/payments/operator/bank-transfers/$id', data: {
+      'decision': decision,
+      'review_note': note,
+    });
+  }
+
 }
 
 class OperatorApp extends StatefulWidget {
@@ -370,6 +384,7 @@ class _OperatorHomeState extends State<OperatorHome> {
           title: const Text('Operator workspace'),
           actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
+            IconButton(tooltip: 'Bank transfer review', icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
             IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
             IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
           ],
@@ -743,6 +758,97 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
   );
 }
 
+
+class OperatorBankTransfersPage extends StatefulWidget {
+  const OperatorBankTransfersPage({super.key, required this.api});
+  final OperatorApi api;
+  @override State<OperatorBankTransfersPage> createState() => _OperatorBankTransfersPageState();
+}
+class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
+  late Future<List<dynamic>> future = widget.api.bankTransfers();
+  bool busy = false;
+  Future<void> refresh() async {
+    final next = widget.api.bankTransfers();
+    setState(() => future = next);
+    await next;
+  }
+  Future<void> review(Map<String, dynamic> item, String decision) async {
+    final note = TextEditingController();
+    final entered = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: Text(decision == 'approved' ? 'Confirm bank deposit' : 'Reject transfer'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(decision == 'approved'
+          ? 'Approve only after matching the reference and exact amount against the official receiving bank statement. This confirms the booking and issues its QR ticket.'
+          : 'Explain why this transfer could not be verified. The booking will not be confirmed.'),
+        const SizedBox(height: 12),
+        TextField(controller: note, minLines: 2, maxLines: 4, maxLength: 1000,
+          decoration: const InputDecoration(labelText: 'Review note (required)', border: OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(onPressed: () {
+          if (note.text.trim().length < 5) return;
+          Navigator.pop(context, note.text.trim());
+        }, child: Text(decision == 'approved' ? 'Verify and issue ticket' : 'Reject transfer')),
+      ],
+    ));
+    if (entered == null || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.reviewBankTransfer(item['id'].toString(), decision, entered);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(decision == 'approved'
+        ? 'Transfer verified. Booking confirmed and ticket issued.'
+        : 'Transfer rejected. Booking was not confirmed.')));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Bank transfer review'), actions: [
+      IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
+    ]),
+    body: Column(children: [
+      const MaterialBanner(
+        content: Text('Verify every transfer against your official bank statement. A screenshot or passenger message alone is not proof of settlement.'),
+        actions: [SizedBox.shrink()],
+      ),
+      Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load transfer queue: ${snapshot.error}')));
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No bank transfers are awaiting review.')));
+        return RefreshIndicator(onRefresh: refresh, child: ListView.builder(
+          padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
+            final item = Map<String, dynamic>.from(items[index] as Map);
+            final amount = ((item['declared_amount_minor'] as num) / 100).toStringAsFixed(2);
+            final departure = item['departure_at'] == null ? 'Departure unavailable' : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(item['departure_at']).toLocal());
+            return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.account_balance, color: brandGreen),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${item['origin_city']} → ${item['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                Chip(label: Text(item['status'].toString())),
+              ]),
+              Text('Passenger: ${item['passenger_name'] ?? 'Passenger'}'),
+              Text('Seat ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
+              Text('Transfer reference: ${item['transfer_reference']}'),
+              Text('Sender: ${item['sender_name']} • account ending ${item['sender_account_last4']}'),
+              Text('Submitted: ${item['created_at']}'),
+              Text('Departure: $departure'),
+              if (item['booking_status'] != null) Text('Booking status: ${item['booking_status']}'),
+              if (item['review_note'] != null) Text('Review note: ${item['review_note']}'),
+              if (item['status'] == 'pending') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+                OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: const Text('Reject')),
+                FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: const Text('Verify deposit')),
+              ]),
+            ])));
+          },
+        ));
+      })),
+    ]),
+  );
+}
 
 class OperatorIncidentsPage extends StatefulWidget {
   const OperatorIncidentsPage({super.key, required this.api});
