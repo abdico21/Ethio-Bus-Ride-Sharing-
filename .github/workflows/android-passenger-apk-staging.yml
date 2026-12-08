@@ -73,7 +73,8 @@ jobs:
           mkdir -p "$(dirname "$KEYSTORE")"
 
           echo "CHECK 1/5: Decode staging keystore"
-          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"; then
+          BASE64_CLEAN="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if ! printf '%s' "$BASE64_CLEAN" | base64 --decode > "$KEYSTORE"; then
             echo "::error::CHECK 1 failed: ANDROID_KEYSTORE_BASE64 is not valid Base64."
             exit 1
           fi
