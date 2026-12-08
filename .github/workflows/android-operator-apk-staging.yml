@@ -103,6 +103,19 @@ jobs:
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Verify APK signature and staging certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="apps/operator_app/build/app/outputs/flutter-apk/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "${APKSIGNER}" || { echo "::error::Android apksigner was not found"; exit 1; }
+          "${APKSIGNER}" verify --verbose --print-certs "${APK}" | tee /tmp/apk-signature.txt
+          ACTUAL="$(awk -F': ' '/Signer #1 certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2)}' /tmp/apk-signature.txt)"
+          EXPECTED="ca80eeec dac1c7e184ce042d9fb5f420d59f1694b652f4c3f72c4bfa928d13e6"
+          EXPECTED="$(echo "${EXPECTED}" | tr -d ' ')"
+          test "${ACTUAL}" = "${EXPECTED}" || { echo "::error::APK certificate fingerprint does not match the approved staging key"; exit 1; }
+          echo "Verified APK signature and approved staging certificate fingerprint."
       - name: Upload Operator APK
         uses: actions/upload-artifact@v4
         with:
