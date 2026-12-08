@@ -9,6 +9,7 @@ def test_payment_endpoints_are_mounted():
     assert ("/payments/providers", ("GET",)) in routes
     assert ("/payments/methods", ("GET",)) in routes
     assert ("/payments/bank-transfer-submissions", ("POST",)) in routes
+    assert ("/payments/bank-transfer-submissions/{submission_id}/proof", ("POST",)) in routes
     assert ("/payments/operator/bank-transfers", ("GET",)) in routes
     assert ("/payments/operator/bank-transfers/{submission_id}", ("PATCH",)) in routes
     assert ("/payments/webhooks/{provider}", ("POST",)) in routes
