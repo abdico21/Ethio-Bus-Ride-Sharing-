@@ -60,16 +60,15 @@ stagingKeystorePropertiesFile.inputStream().use { stagingKeystoreProperties.load
 
     assignment = 'signingConfig = signingConfigs.getByName("stagingRelease")'
     if assignment not in s:
-        # Replace the generated release signing assignment regardless of whether
-        # it points at debug or a stale JKS-based release config.
+        # Replace any existing release signing assignment, including stale JKS configs.
         s, count = re.subn(
-            r"(?m)^([ \\t]*)signingConfig[ \\t]*=.*$",
-            r"\\1" + assignment,
+            r"(?m)^([ \t]*)signingConfig[ \t]*=.*$",
+            r"\1" + assignment,
             s,
             count=1,
         )
         if count == 0:
-            release_open = r'(?m)^([ \\t]*)(?:release|getByName\("release"\)|create\("release"\))[ \\t]*\\{'
+            release_open = r'(?m)^([ \t]*)(?:release|getByName\("release"\)|create\("release"\))[ \t]*\{'
             s, count = re.subn(
                 release_open,
                 lambda m: m.group(0) + "\n" + m.group(1) + "    " + assignment,
@@ -122,13 +121,13 @@ stagingKeystoreProperties.load(new FileInputStream(stagingKeystorePropertiesFile
     assignment = "signingConfig signingConfigs.stagingRelease"
     if assignment not in s:
         s, count = re.subn(
-            r"(?m)^([ \\t]*)signingConfig[ \\t]+.*$",
-            r"\\1" + assignment,
+            r"(?m)^([ \t]*)signingConfig[ \t]+.*$",
+            r"\1" + assignment,
             s,
             count=1,
         )
         if count == 0:
-            release_open = r"(?m)^([ \\t]*)(?:release|getByName\(['\"]release['\"]\)|create\(['\"]release['\"]\))[ \\t]*\\{"
+            release_open = r"(?m)^([ \t]*)(?:release|getByName\(['\"]release['\"]\)|create\(['\"]release['\"]\))[ \t]*\{"
             s, count = re.subn(
                 release_open,
                 lambda m: m.group(0) + "\n" + m.group(1) + "    " + assignment,
