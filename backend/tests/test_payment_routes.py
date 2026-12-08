@@ -31,19 +31,25 @@ def test_merchant_account_binding_is_provider_specific():
 
 
 
-def test_payment_method_catalog_does_not_claim_unconfigured_methods_are_enabled():
+def test_payment_method_catalog_keeps_all_unconfigured_methods_disabled():
+    import asyncio
+
     from app.payments.router import create_payment_router
 
     class Principal:
         user_id = "passenger-test"
 
-    registry = PaymentProviderRegistry()
     router = create_payment_router(
         get_db_session=lambda: None,
         require_passenger=lambda: Principal(),
         user_id_getter=lambda principal: principal.user_id,
-        providers=registry,
+        providers=PaymentProviderRegistry(),
     )
     route = next(route for route in router.routes if route.path == "/payments/methods")
-    assert route.methods == {"GET"}
-    assert route.endpoint.__doc__ is not None
+    result = asyncio.run(route.endpoint(Principal()))
+
+    methods = {item["code"]: item for item in result["items"]}
+    assert set(methods) == {"bank_transfer", "telebirr", "chapa", "awash_bank_pro", "cbe_birr"}
+    assert all(item["enabled"] is False for item in methods.values())
+    assert result["payments_enabled"] is False
+    assert result["live_payments_enabled"] is False
