@@ -108,8 +108,14 @@ def create_payment_router(
         ]
         return {
             "items": methods,
-            "payments_enabled": bool(registry.configured_names()),
+            "payments_enabled": bool(registry.configured_names()) or bank_transfer_ready,
             "live_payments_enabled": False,
+            "bank_transfer_instructions": ({
+                "bank_name": settings.bank_transfer_bank_name,
+                "account_name": settings.bank_transfer_account_name,
+                "account_number": settings.bank_transfer_account_number,
+                "currency": "ETB",
+            } if bank_transfer_ready else None),
         }
 
     @router.post("/payments/bank-transfer-submissions", status_code=status.HTTP_201_CREATED)
