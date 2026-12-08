@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -81,6 +82,10 @@ class ApiClient {
       'sender_account_last4': accountLast4,
     }, options: Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(r.data);
+  }
+  Future<void> attachBankTransferProof(String submissionId, String objectPath) async {
+    await authorize();
+    await dio.post('/payments/bank-transfer-submissions/$submissionId/proof', data: {'object_path': objectPath});
   }
   Future<List<dynamic>> tickets() async { await authorize(); final r = await dio.get('/tickets/me'); return r.data['items'] as List<dynamic>; }
   Future<Map<String, dynamic>> tracking(String bookingId) async { await authorize(); final r = await dio.get('/crew/passenger/bookings/$bookingId/tracking'); return Map<String, dynamic>.from(r.data); }
@@ -325,9 +330,18 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   final reference = TextEditingController();
   final senderName = TextEditingController();
   final last4 = TextEditingController();
-  bool busy = false;
-  String? error;
-  @override void dispose() { reference.dispose(); senderName.dispose(); last4.dispose(); super.dispose(); }
+  final picker = ImagePicker();
+  bool busy = false, proofBusy = false, proofAttached = false, objectUploaded = false;
+  String? error, submissionId, operatorId, pendingObjectPath;
+  XFile? selectedProof;
+
+  @override void dispose() {
+    reference.dispose();
+    senderName.dispose();
+    last4.dispose();
+    super.dispose();
+  }
+
   Future<void> submit() async {
     if (reference.text.trim().length < 6 || senderName.text.trim().length < 2 ||
         !RegExp(r'^[0-9]{4}$').hasMatch(last4.text.trim())) {
@@ -337,23 +351,83 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
     setState(() { busy = true; error = null; });
     try {
       final result = await widget.api.submitBankTransfer(
-        bookingId: widget.booking['id'].toString(), reference: reference.text.trim(),
-        senderName: senderName.text.trim(), accountLast4: last4.text.trim(),
+        bookingId: widget.booking['id'].toString(),
+        reference: reference.text.trim(),
+        senderName: senderName.text.trim(),
+        accountLast4: last4.text.trim(),
         idempotencyKey: const Uuid().v4(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Transfer submitted for operator review. Status: ${result['status']}. Your ticket is not issued until the deposit is verified.'),
+      setState(() {
+        submissionId = result['id']?.toString();
+        operatorId = result['operator_id']?.toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Transfer submitted. Attach a payment receipt if available; the operator must still verify the bank statement.'),
       ));
-      Navigator.pop(context);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  Future<void> chooseProof() async {
+    try {
+      final file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 78,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (file == null || !mounted) return;
+      final ext = file.name.split('.').last.toLowerCase();
+      if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
+        setState(() => error = 'Choose a JPG, PNG, or WebP image.');
+        return;
+      }
+      setState(() { selectedProof = file; error = null; pendingObjectPath = null; objectUploaded = false; });
+    } catch (e) {
+      if (mounted) setState(() => error = 'Could not select image: $e');
+    }
+  }
+
+  Future<void> uploadProof() async {
+    final file = selectedProof;
+    final submission = submissionId;
+    final operator = operatorId;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (file == null || submission == null || operator == null || userId == null) return;
+    setState(() { proofBusy = true; error = null; });
+    try {
+      final ext = file.name.split('.').last.toLowerCase();
+      final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+      final objectPath = pendingObjectPath ?? '$userId/$operator/${widget.booking['id']}/${const Uuid().v4()}.$ext';
+      pendingObjectPath = objectPath;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) throw Exception('Image must be 5 MB or smaller.');
+      if (!objectUploaded) {
+        await Supabase.instance.client.storage.from('bank-transfer-proofs').uploadBinary(
+          objectPath,
+          bytes,
+          fileOptions: FileOptions(contentType: mime, upsert: false),
+        );
+        objectUploaded = true;
+      }
+      await widget.api.attachBankTransferProof(submission, objectPath);
+      if (!mounted) return;
+      setState(() => proofAttached = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Private payment proof uploaded successfully.')));
+    } catch (e) {
+      if (mounted) setState(() => error = 'Proof upload failed: $e');
+    } finally {
+      if (mounted) setState(() => proofBusy = false);
+    }
+  }
+
   @override Widget build(BuildContext context) {
     final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
+    final submitted = submissionId != null;
     return Scaffold(
       appBar: AppBar(title: const Text('Bank transfer')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -367,16 +441,42 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         ]))),
         const SizedBox(height: 10),
         const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
-        const SizedBox(height: 16),
-        TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
+        if (!submitted) ...[
+          const SizedBox(height: 16),
+          TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
+          const SizedBox(height: 12),
+          TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
+          const SizedBox(height: 12),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
+          FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit transfer details')),
+        ] else ...[
+          const SizedBox(height: 16),
+          const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.check_circle_outline, color: brandGreen),
+            title: Text('Transfer submitted for review'),
+            subtitle: Text('Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.'),
+          ),
+          if (proofAttached)
+            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.verified, color: brandGreen), title: Text('Private proof image attached'))
+          else ...[
+            OutlinedButton.icon(
+              onPressed: proofBusy ? null : chooseProof,
+              icon: const Icon(Icons.image_outlined),
+              label: Text(selectedProof == null ? 'Choose payment receipt image' : 'Change selected image'),
+            ),
+            if (selectedProof != null) Text('Selected: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
+            FilledButton.icon(
+              onPressed: proofBusy || selectedProof == null ? null : uploadProof,
+              icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
+              label: Text(proofBusy ? 'Uploading privately…' : 'Upload proof image'),
+            ),
+          ],
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+        ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-        FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit for verification')),
         const SizedBox(height: 10),
-        const Text('Submitting these details does not confirm payment. Your booking remains pending until an operator verifies the deposit. QR tickets are issued only after verification.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        const Text('Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes.', style: TextStyle(fontSize: 12, color: Colors.black54)),
       ]),
     );
   }
