@@ -74,7 +74,16 @@ async def list_trip_seats(
                        select 1 from public.bookings b
                        where b.trip_id = s.trip_id and b.seat_id = s.id
                          and (b.status = 'confirmed' or
-                              (b.status = 'pending' and b.created_at >= now() - interval '10 minutes'))
+                              (b.status = 'pending' and (
+                                b.created_at >= now() - interval '10 minutes'
+                                or exists (
+                                  select 1 from public.payments p
+                                  where p.booking_id = b.id
+                                    and p.status::text = 'pending'
+                                    and p.provider = 'bank_transfer'
+                                    and p.expires_at > now()
+                                )
+                              )))
                    ) as available
             from public.trip_seats s
             where s.trip_id = :trip_id and s.active = true
@@ -131,6 +140,13 @@ async def create_booking(
                 where trip_id = :trip_id and seat_id = :seat_id
                   and status = 'pending'
                   and created_at < now() - interval '10 minutes'
+                  and not exists (
+                    select 1 from public.payments p
+                    where p.booking_id = public.bookings.id
+                      and p.status::text = 'pending'
+                      and p.provider = 'bank_transfer'
+                      and p.expires_at > now()
+                  )
                 """
             ),
             {"trip_id": payload.trip_id, "seat_id": payload.seat_id},
