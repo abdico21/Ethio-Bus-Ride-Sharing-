@@ -76,49 +76,47 @@ jobs:
           KEYSTORE="apps/operator_app/android/app/staging-upload-keystore.jks"
           mkdir -p "$(dirname "$KEYSTORE")"
 
-          echo "CHECK 1/4: Decode staging keystore"
-          if ! printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "$KEYSTORE"; then
-            echo "::error::Keystore Base64 could not be decoded. Recheck ANDROID_KEYSTORE_BASE64 in GitHub Actions secrets."
+          echo "CHECK 1/5: Decode staging keystore"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"; then
+            echo "::error::CHECK 1 failed: ANDROID_KEYSTORE_BASE64 is not valid Base64."
             exit 1
           fi
           chmod 600 "$KEYSTORE"
-          if ! test -s "$KEYSTORE"; then
-            echo "::error::Decoded keystore is empty."
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::CHECK 1 failed: decoded keystore is empty."
             exit 1
           fi
 
-          echo "CHECK 2/4: Open keystore and resolve alias"
-          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "${ANDROID_KEY_ALIAS}" >/tmp/ethio-keytool-list.log 2>&1; then
-            if grep -Eqi 'password was incorrect|keystore was tampered|failed to decrypt' /tmp/ethio-keytool-list.log; then
-              echo "::error::Keystore opened unsuccessfully: ANDROID_KEYSTORE_PASSWORD does not unlock this keystore."
-            elif grep -Eqi 'alias .* does not exist|does not contain alias|alias name .* not found' /tmp/ethio-keytool-list.log; then
-              echo "::error::Keystore opened, but ANDROID_KEY_ALIAS does not exist in it."
-            elif grep -Eqi 'invalid keystore format|not a valid keystore|unrecognized keystore format' /tmp/ethio-keytool-list.log; then
-              echo "::error::Decoded file is not a valid Java keystore. Recheck ANDROID_KEYSTORE_BASE64."
-            else
-              echo "::error::Keystore listing failed for an unclassified reason. Check the staging keystore file, store password, alias, and JDK keytool compatibility."
-            fi
+          echo "CHECK 2/5: Verify keystore password"
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+            echo "::error::CHECK 2 failed: ANDROID_KEYSTORE_PASSWORD does not unlock the decoded keystore, or the file is not a valid Java keystore."
             exit 1
           fi
 
-          echo "CHECK 3/4: Unlock private signing key"
+          echo "CHECK 3/5: Verify key alias"
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::CHECK 3 failed: ANDROID_KEY_ALIAS was not found in the keystore."
+            exit 1
+          fi
+
+          echo "CHECK 4/5: Unlock private signing key"
           TMP_CSR="$(mktemp)"
-          if ! keytool -certreq -alias "${ANDROID_KEY_ALIAS}" -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass "${ANDROID_KEY_PASSWORD}" -file "$TMP_CSR" >/tmp/ethio-keytool-certreq.log 2>&1; then
+          if ! keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass "$ANDROID_KEY_PASSWORD" -file "$TMP_CSR" >/dev/null 2>&1; then
             rm -f "$TMP_CSR"
-            echo "::error::Keystore and alias are valid, but ANDROID_KEY_PASSWORD cannot unlock the private key."
+            echo "::error::CHECK 4 failed: ANDROID_KEY_PASSWORD cannot unlock the private key."
             exit 1
           fi
           rm -f "$TMP_CSR"
 
-          echo "CHECK 4/4: Configure Gradle signing"
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
-            "$ANDROID_KEYSTORE_PASSWORD" \
-            "$ANDROID_KEY_PASSWORD" \
-            "$ANDROID_KEY_ALIAS" \
-            "staging-upload-keystore.jks" > apps/operator_app/android/key.properties
-          chmod 600 apps/operator_app/android/key.properties
-          python3 .github/scripts/configure_android_signing.py apps/operator_app
-          echo "SUCCESS: Staging keystore and Gradle signing configuration verified."
+          echo "CHECK 5/5: Configure Gradle signing"
+          printf '%s\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.jks" > "apps/operator_app/android/key.properties"
+          chmod 600 "apps/operator_app/android/key.properties"
+          if ! python3 .github/scripts/configure_android_signing.py "apps/operator_app"; then
+            echo "::error::CHECK 5 failed: Gradle signing configuration could not be applied."
+            exit 1
+          fi
+          echo "SUCCESS: Staging keystore, alias, private key, and Gradle signing are valid."
+
       - name: Verify unique package ID and callback
         working-directory: apps/operator_app
         shell: bash
