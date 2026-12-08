@@ -37,6 +37,59 @@ def create_payment_router(
     router = APIRouter(tags=["payments"])
     registry = providers or PaymentProviderRegistry()
 
+    @router.get("/payments/methods")
+    async def list_payment_methods(
+        principal: Any = Depends(require_passenger),
+    ) -> dict[str, Any]:
+        """List supported payment choices without implying that checkout is enabled.
+
+        Real-money processing remains disabled until a provider is configured.
+        Bank transfer also requires verified receiving-account details and an
+        operator reconciliation workflow before it can be offered to passengers.
+        """
+        methods = [
+            {
+                "code": "bank_transfer",
+                "name": "Bank transfer",
+                "enabled": False,
+                "availability": "setup_required",
+                "note": "Receiving account and manual reconciliation workflow are not configured.",
+            },
+            {
+                "code": "telebirr",
+                "name": "Telebirr",
+                "enabled": False,
+                "availability": "merchant_setup_required",
+                "note": "Official merchant onboarding and test credentials are required.",
+            },
+            {
+                "code": "chapa",
+                "name": "Chapa",
+                "enabled": False,
+                "availability": "merchant_setup_required",
+                "note": "Merchant credentials and verified webhook configuration are required.",
+            },
+            {
+                "code": "awash_bank_pro",
+                "name": "Awash Bank Pro",
+                "enabled": False,
+                "availability": "integration_review_required",
+                "note": "Official merchant API documentation and test access are required.",
+            },
+            {
+                "code": "cbe_birr",
+                "name": "CBE Birr / Wallet",
+                "enabled": False,
+                "availability": "integration_review_required",
+                "note": "Official merchant API documentation and test access are required.",
+            },
+        ]
+        return {
+            "items": methods,
+            "payments_enabled": bool(registry.configured_names()),
+            "live_payments_enabled": False,
+        }
+
     @router.get("/payments/providers")
     async def list_payment_providers(
         principal: Any = Depends(require_passenger),
