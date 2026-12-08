@@ -804,6 +804,40 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
     } finally { if (mounted) setState(() => busy = false); }
   }
+  Future<void> viewProof(String objectPath) async {
+    setState(() => busy = true);
+    try {
+      final bytes = await Supabase.instance.client.storage
+          .from('bank-transfer-proofs')
+          .download(objectPath);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Private payment proof', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Flexible(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
+                const SizedBox(height: 8),
+                TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open private proof image: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Bank transfer review'), actions: [
       IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
@@ -836,6 +870,14 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
               Text('Sender: ${item['sender_name']} • account ending ${item['sender_account_last4']}'),
               Text('Submitted: ${item['created_at']}'),
               Text('Departure: $departure'),
+              if (item['proof_object_path'] != null)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()),
+                  icon: const Icon(Icons.image_search_outlined),
+                  label: const Text('View private proof image'),
+                )
+              else
+                const Text('No receipt image attached', style: TextStyle(fontSize: 12, color: Colors.black54)),
               if (item['booking_status'] != null) Text('Booking status: ${item['booking_status']}'),
               if (item['review_note'] != null) Text('Review note: ${item['review_note']}'),
               if (item['status'] == 'pending') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
