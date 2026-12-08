@@ -216,7 +216,15 @@ async def list_my_bookings(
             select b.id, b.trip_id, b.seat_id, b.status::text as status,
                    b.amount_minor, b.currency, b.created_at,
                    t.departure_at, ts.seat_code,
-                   (b.status = 'pending' and b.created_at < now() - interval '10 minutes') as hold_expired
+                   (b.status = 'pending'
+                     and b.created_at < now() - interval '10 minutes'
+                     and not exists (
+                       select 1 from public.payments p
+                       where p.booking_id = b.id
+                         and p.status::text = 'pending'
+                         and p.provider = 'bank_transfer'
+                         and p.expires_at > now()
+                     )) as hold_expired
             from public.bookings b
             left join public.bus_trips t on t.id = b.trip_id
             left join public.trip_seats ts on ts.id = b.seat_id
@@ -299,7 +307,10 @@ async def cancel_my_booking(
                 select exists (
                     select 1 from public.payments p
                     where p.booking_id = :booking_id
-                      and p.status::text in ('initiated', 'pending', 'succeeded')
+                      and (
+                        p.status::text in ('initiated', 'succeeded')
+                        or (p.status::text = 'pending' and (p.expires_at is null or p.expires_at > now()))
+                      )
                 )
                 """
             ),
