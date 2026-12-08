@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,15 +27,37 @@ class PaymentCreateBody(BaseModel):
     provider: str
 
 
+class BankTransferSubmissionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    booking_id: UUID
+    transfer_reference: str = Field(min_length=6, max_length=100, pattern=r"^[A-Za-z0-9._/-]+$")
+    sender_name: str = Field(min_length=2, max_length=120)
+    sender_account_last4: str = Field(pattern=r"^[0-9]{4}$")
+
+
+class BankTransferDecisionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str = Field(pattern=r"^(approved|rejected)$")
+    review_note: str = Field(min_length=5, max_length=1000)
+
+
 def create_payment_router(
     *,
     get_db_session: Callable[..., Any],
     require_passenger: Callable[..., Any],
     user_id_getter: Callable[[Any], str],
+    require_operator: Callable[..., Any] | None = None,
     providers: PaymentProviderRegistry | None = None,
 ) -> APIRouter:
     router = APIRouter(tags=["payments"])
     registry = providers or PaymentProviderRegistry()
+    operator_dependency = require_operator or require_passenger
+    bank_transfer_ready = bool(
+        settings.bank_transfer_submissions_enabled
+        and settings.bank_transfer_bank_name.strip()
+        and settings.bank_transfer_account_name.strip()
+        and settings.bank_transfer_account_number.strip()
+    )
 
     @router.get("/payments/methods")
     async def list_payment_methods(
@@ -51,9 +73,9 @@ def create_payment_router(
             {
                 "code": "bank_transfer",
                 "name": "Bank transfer",
-                "enabled": False,
-                "availability": "setup_required",
-                "note": "Receiving account and manual reconciliation workflow are not configured.",
+                "enabled": bank_transfer_ready,
+                "availability": "manual_review_enabled" if bank_transfer_ready else "setup_required",
+                "note": "Operator verifies each transfer against the receiving bank statement." if bank_transfer_ready else "Receiving account details and the manual review workflow are not configured.",
             },
             {
                 "code": "telebirr",
@@ -89,6 +111,201 @@ def create_payment_router(
             "payments_enabled": bool(registry.configured_names()),
             "live_payments_enabled": False,
         }
+
+    @router.post("/payments/bank-transfer-submissions", status_code=status.HTTP_201_CREATED)
+    async def submit_bank_transfer(
+        body: BankTransferSubmissionBody,
+        idempotency_key: str = Header(alias="Idempotency-Key"),
+        principal: Any = Depends(require_passenger),
+        db: AsyncSession = Depends(get_db_session),
+    ) -> dict[str, Any]:
+        if not bank_transfer_ready:
+            raise HTTPException(503, {"code": "bank_transfer_not_configured"})
+        try:
+            idem = validate_idempotency_key(idempotency_key)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        payer_id = user_id_getter(principal)
+        try:
+            result = await db.execute(text("""
+                select b.id::text as booking_id, b.passenger_user_id::text as payer_id,
+                       b.status::text as booking_status, b.amount_minor, b.currency,
+                       b.created_at, t.id::text as trip_id, t.status::text as trip_status,
+                       t.departure_at, op.id::text as operator_id
+                from public.bookings b
+                join public.bus_trips t on t.id = b.trip_id
+                join public.vehicles v on v.id = t.vehicle_id
+                join public.operators op on op.id = v.operator_id
+                where b.id = :booking_id
+                for update of b
+            """), {"booking_id": str(body.booking_id)})
+            booking = result.mappings().first()
+            if not booking:
+                raise HTTPException(404, "Booking not found")
+            if booking["payer_id"] != str(payer_id):
+                raise HTTPException(403, "Booking does not belong to this passenger")
+            if booking["booking_status"] != "pending":
+                raise HTTPException(409, "Booking is not awaiting payment")
+            if booking["created_at"] is None or (datetime.now(timezone.utc) - booking["created_at"]).total_seconds() > 600:
+                raise HTTPException(409, "Booking hold has expired")
+            if booking["trip_status"] not in {"scheduled", "boarding"} or booking["departure_at"] <= datetime.now(timezone.utc):
+                raise HTTPException(409, "Trip is not accepting payment")
+            existing = await db.execute(text("""
+                select id::text as id, status from public.bank_transfer_submissions
+                where booking_id = :booking_id and payer_user_id = :payer_id
+                for update
+            """), {"booking_id": str(body.booking_id), "payer_id": str(payer_id)})
+            if existing.first():
+                raise HTTPException(409, "A bank transfer submission already exists for this booking")
+            payment_result = await db.execute(text("""
+                insert into public.payments
+                  (booking_id, payer_user_id, provider, provider_reference, status,
+                   amount_minor, currency, idempotency_key, updated_at)
+                values
+                  (:booking_id, :payer_id, 'bank_transfer', :reference, 'pending',
+                   :amount, :currency, :idem, now())
+                returning id::text as id
+            """), {"booking_id": str(body.booking_id), "payer_id": str(payer_id),
+                   "reference": body.transfer_reference.strip(), "amount": booking["amount_minor"],
+                   "currency": booking["currency"], "idem": idem})
+            payment_id = payment_result.mappings().one()["id"]
+            submission = await db.execute(text("""
+                insert into public.bank_transfer_submissions
+                  (payment_id, booking_id, payer_user_id, operator_id, transfer_reference,
+                   sender_name, sender_account_last4, declared_amount_minor, currency)
+                values (:payment_id, :booking_id, :payer_id, :operator_id, :reference,
+                        :sender_name, :last4, :amount, :currency)
+                returning id::text as id, status, created_at
+            """), {"payment_id": payment_id, "booking_id": str(body.booking_id),
+                   "payer_id": str(payer_id), "operator_id": booking["operator_id"],
+                   "reference": body.transfer_reference.strip(), "sender_name": body.sender_name.strip(),
+                   "last4": body.sender_account_last4, "amount": booking["amount_minor"],
+                   "currency": booking["currency"]})
+            row = submission.mappings().one()
+            await db.commit()
+            return {"id": row["id"], "payment_id": payment_id, "booking_id": str(body.booking_id),
+                    "status": row["status"], "amount_minor": int(booking["amount_minor"]),
+                    "currency": str(booking["currency"]), "created_at": row["created_at"]}
+        except HTTPException:
+            await db.rollback()
+            raise
+        except Exception as exc:
+            await db.rollback()
+            raise HTTPException(503, "Unable to submit bank transfer for review") from exc
+
+    @router.get("/payments/operator/bank-transfers")
+    async def list_operator_bank_transfers(
+        principal: Any = Depends(operator_dependency),
+        db: AsyncSession = Depends(get_db_session),
+        status_filter: str = Query(default="pending", alias="status", pattern=r"^(pending|approved|rejected|all)$"),
+        limit: int = Query(default=50, ge=1, le=100),
+    ) -> dict[str, Any]:
+        operator_id = user_id_getter(principal)
+        result = await db.execute(text("""
+            select s.id::text as id, s.booking_id::text as booking_id,
+                   s.transfer_reference, s.sender_name, s.sender_account_last4,
+                   s.declared_amount_minor, s.currency, s.status, s.review_note,
+                   s.created_at, s.reviewed_at, p.full_name as passenger_name,
+                   b.status::text as booking_status, t.departure_at,
+                   origin_city.name as origin_city, destination_city.name as destination_city,
+                   ts.seat_code
+            from public.bank_transfer_submissions s
+            join public.payments pay on pay.id = s.payment_id
+            join public.bookings b on b.id = s.booking_id
+            join public.bus_trips t on t.id = b.trip_id
+            join public.vehicles v on v.id = t.vehicle_id
+            join public.operators op on op.id = v.operator_id
+            join public.profiles p on p.id = s.payer_user_id
+            left join public.trip_seats ts on ts.id = b.seat_id
+            join public.routes r on r.id = t.route_id
+            join public.stations os on os.id = r.origin_station_id
+            join public.cities origin_city on origin_city.id = os.city_id
+            join public.stations ds on ds.id = r.destination_station_id
+            join public.cities destination_city on destination_city.id = ds.city_id
+            where op.owner_user_id = :operator_id
+              and (:status_filter = 'all' or s.status = :status_filter)
+            order by case s.status when 'pending' then 0 else 1 end, s.created_at desc
+            limit :limit
+        """), {"operator_id": str(operator_id), "status_filter": status_filter, "limit": limit})
+        return {"items": [dict(row) for row in result.mappings().all()]}
+
+    @router.patch("/payments/operator/bank-transfers/{submission_id}")
+    async def review_operator_bank_transfer(
+        submission_id: UUID,
+        body: BankTransferDecisionBody,
+        principal: Any = Depends(operator_dependency),
+        db: AsyncSession = Depends(get_db_session),
+    ) -> dict[str, Any]:
+        operator_id = user_id_getter(principal)
+        try:
+            result = await db.execute(text("""
+                select s.id::text as id, s.payment_id::text as payment_id,
+                       s.booking_id::text as booking_id, s.status as submission_status,
+                       s.declared_amount_minor, s.currency,
+                       pay.status::text as payment_status, pay.amount_minor as payment_amount,
+                       pay.currency as payment_currency,
+                       b.status::text as booking_status, b.created_at,
+                       t.status::text as trip_status, t.departure_at,
+                       op.owner_user_id::text as operator_owner
+                from public.bank_transfer_submissions s
+                join public.payments pay on pay.id = s.payment_id
+                join public.bookings b on b.id = s.booking_id
+                join public.bus_trips t on t.id = b.trip_id
+                join public.vehicles v on v.id = t.vehicle_id
+                join public.operators op on op.id = v.operator_id
+                where s.id = :id
+                for update of s, pay, b
+            """), {"id": str(submission_id)})
+            row = result.mappings().first()
+            if not row or row["operator_owner"] != str(operator_id):
+                raise HTTPException(404, "Bank transfer submission not found for your operator")
+            if row["submission_status"] != "pending" or row["payment_status"] != "pending":
+                raise HTTPException(409, "This bank transfer has already been reviewed")
+            if body.decision == "approved":
+                if row["declared_amount_minor"] != row["payment_amount"] or row["currency"] != row["payment_currency"]:
+                    raise HTTPException(409, "Submitted transfer amount does not match the booking")
+                if row["booking_status"] != "pending" or row["created_at"] is None or (datetime.now(timezone.utc) - row["created_at"]).total_seconds() > 600:
+                    raise HTTPException(409, "Booking hold expired; do not confirm this transfer as a ticket")
+                if row["trip_status"] not in {"scheduled", "boarding"} or row["departure_at"] <= datetime.now(timezone.utc):
+                    raise HTTPException(409, "Trip is no longer accepting payment")
+                await db.execute(text("""
+                    update public.payments set status = 'succeeded', updated_at = now()
+                    where id = :payment_id and status::text = 'pending'
+                """), {"payment_id": row["payment_id"]})
+                await db.execute(text("""
+                    update public.bookings set status = 'confirmed', updated_at = now()
+                    where id = :booking_id and status::text = 'pending'
+                """), {"booking_id": row["booking_id"]})
+                await issue_ticket_for_confirmed_booking(
+                    db, booking_id=row["booking_id"], signing_secret=settings.ticket_signing_secret
+                )
+            else:
+                await db.execute(text("""
+                    update public.payments set status = 'failed', updated_at = now()
+                    where id = :payment_id and status::text = 'pending'
+                """), {"payment_id": row["payment_id"]})
+            await db.execute(text("""
+                update public.bank_transfer_submissions
+                set status = :decision, review_note = :note, reviewed_by = :reviewer,
+                    reviewed_at = now(), updated_at = now()
+                where id = :id and status = 'pending'
+            """), {"decision": body.decision, "note": body.review_note.strip(),
+                   "reviewer": str(operator_id), "id": str(submission_id)})
+            await db.execute(text("""
+                insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
+                values (:actor, 'bank_transfer.reviewed', 'bank_transfer_submission', :id,
+                        jsonb_build_object('decision', :decision, 'review_note', :note))
+            """), {"actor": str(operator_id), "id": str(submission_id),
+                   "decision": body.decision, "note": body.review_note.strip()})
+            await db.commit()
+            return {"id": str(submission_id), "status": body.decision,
+                    "ticket_issued": body.decision == "approved"}
+        except HTTPException:
+            await db.rollback()
+            raise
+        except Exception as exc:
+            await db.rollback()
+            raise HTTPException(503, "Unable to review bank transfer") from exc
 
     @router.get("/payments/providers")
     async def list_payment_providers(
