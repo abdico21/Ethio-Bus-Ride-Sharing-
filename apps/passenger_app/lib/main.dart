@@ -321,80 +321,65 @@ class PassengerBankTransferPage extends StatefulWidget {
   final Map<String, dynamic> instructions;
   @override State<PassengerBankTransferPage> createState() => _PassengerBankTransferPageState();
 }
-
 class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   final reference = TextEditingController();
   final senderName = TextEditingController();
   final last4 = TextEditingController();
   bool busy = false;
   String? error;
-
-  @override
-  void dispose() {
-    reference.dispose();
-    senderName.dispose();
-    last4.dispose();
-    super.dispose();
-  }
-
+  @override void dispose() { reference.dispose(); senderName.dispose(); last4.dispose(); super.dispose(); }
   Future<void> submit() async {
-    if (reference.text.trim().length < 6 ||
-        senderName.text.trim().length < 2 ||
-        !RegExp(r'^[0-9]{4}$'class BookingChatPage extends StatefulWidget {
-  const BookingChatPage({super.key, required this.api, required this.bookingId});
-  final ApiClient api;
-  final String bookingId;
-  @override State<BookingChatPage> createState() => _BookingChatPageState();
-}
-
-class _BookingChatPageState extends State<BookingChatPage> {
-  final composer = TextEditingController();
-  late Future<List<dynamic>> future = widget.api.messages(widget.bookingId);
-  Timer? refreshTimer;
-  bool sending = false;
-  final currentUserId = Supabase.instance.client.auth.currentUser?.id;
-
-  @override void initState() {
-    super.initState();
-    refreshTimer = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (mounted && !sending) setState(() => future = widget.api.messages(widget.bookingId));
-    });
-  }
-  @override void dispose() { refreshTimer?.cancel(); composer.dispose(); super.dispose(); }
-  Future<void> refresh() async { final next = widget.api.messages(widget.bookingId); setState(() => future = next); await next; }
-  Future<void> send() async {
-    final body = composer.text.trim();
-    if (body.isEmpty || sending) return;
-    setState(() => sending = true);
+    if (reference.text.trim().length < 6 || senderName.text.trim().length < 2 ||
+        !RegExp(r'^[0-9]{4}$').hasMatch(last4.text.trim())) {
+      setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
+      return;
+    }
+    setState(() { busy = true; error = null; });
     try {
-      await widget.api.sendMessage(widget.bookingId, body);
-      composer.clear();
-      if (mounted) setState(() => future = widget.api.messages(widget.bookingId));
+      final result = await widget.api.submitBankTransfer(
+        bookingId: widget.booking['id'].toString(), reference: reference.text.trim(),
+        senderName: senderName.text.trim(), accountLast4: last4.text.trim(),
+        idempotencyKey: const Uuid().v4(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Transfer submitted for operator review. Status: ${result['status']}. Your ticket is not issued until the deposit is verified.'),
+      ));
+      Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Message not sent: $e')));
-    } finally { if (mounted) setState(() => sending = false); }
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Message driver')),
-    body: Column(children: [
-      const MaterialBanner(content: Text('Use this chat for trip coordination. Do not share passwords, payment codes or sensitive personal information.'), actions: [SizedBox.shrink()]),
-      Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Chat unavailable: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
-        final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No messages yet. Send a message to the assigned driver.'));
-        return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
-          final m = Map<String, dynamic>.from(raw); final mine = m['sender_user_id'] == currentUserId;
-          return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
-            constraints: const BoxConstraints(maxWidth: 320), margin: const EdgeInsets.symmetric(vertical: 5), padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: mine ? const Color(0xffE2F3E8) : Colors.white, borderRadius: BorderRadius.circular(14)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (!mine) Text(m['sender_name'] ?? 'Driver', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text(m['body'] ?? ''), Text(m['created_at']?.toString() ?? '', style: const TextStyle(fontSize: 10, color: Colors.black54))]),
-          ));
-        }).toList()));
-      })),
-      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
-    ]),
-  );
+  @override Widget build(BuildContext context) {
+    final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bank transfer')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Official receiving account', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
+          Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
+          SelectableText('Account number: ${widget.instructions['account_number'] ?? 'Not configured'}'),
+          Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ]))),
+        const SizedBox(height: 10),
+        const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
+        const SizedBox(height: 16),
+        TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
+        if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
+        FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit for verification')),
+        const SizedBox(height: 10),
+        const Text('Submitting these details does not confirm payment. Your booking remains pending until an operator verifies the deposit. QR tickets are issued only after verification.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ]),
+    );
+  }
 }
 
 class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
@@ -471,4 +456,194 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
   );
 }
 
+
+class IncidentReportPage extends StatefulWidget {
+  const IncidentReportPage({super.key, required this.api, required this.tripId});
+  final dynamic api;
+  final String tripId;
+  @override State<IncidentReportPage> createState() => _IncidentReportPageState();
+}
+class _IncidentReportPageState extends State<IncidentReportPage> {
+  final description = TextEditingController();
+  String category = 'safety', severity = 'high';
+  bool sending = false, attachLocation = true, locating = false;
+  String? error;
+  @override void dispose() { description.dispose(); super.dispose(); }
+  Future<Position?> _currentPosition() async {
+    if (!attachLocation) return null;
+    setState(() => locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('Location services are turned off. You can submit without GPS.');
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('Location permission was not granted. You can submit without GPS.');
+      return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+    } finally { if (mounted) setState(() => locating = false); }
+  }
+  Future<void> submit() async {
+    if (description.text.trim().length < 5) { setState(() => error = 'Describe the issue in at least 5 characters.'); return; }
+    setState(() { sending = true; error = null; });
+    try {
+      Position? position;
+      try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
+      await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident report submitted to the safety team.')));
+      Navigator.pop(context);
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => sending = false); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Report a safety incident'), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: const Text('My reports'))]),
+    body: ListView(padding: const EdgeInsets.all(16), children: [
+      Text('Trip: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Incident type', border: OutlineInputBorder()),
+        items: const [DropdownMenuItem(value:'medical',child:Text('Medical emergency')),DropdownMenuItem(value:'accident',child:Text('Accident')),DropdownMenuItem(value:'safety',child:Text('Safety concern')),DropdownMenuItem(value:'vehicle_breakdown',child:Text('Vehicle breakdown')),DropdownMenuItem(value:'road_hazard',child:Text('Road hazard')),DropdownMenuItem(value:'other',child:Text('Other'))],
+        onChanged: (v) => setState(() => category = v ?? category)),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: severity, decoration: const InputDecoration(labelText: 'Severity', border: OutlineInputBorder()),
+        items: const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'critical',child:Text('Critical'))],
+        onChanged: (v) => setState(() => severity = v ?? severity)),
+      const SizedBox(height: 8),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: const Text('Attach current GPS location'), subtitle: Text(locating ? 'Getting location…' : 'Optional; only attached to this incident report')),
+      const SizedBox(height: 8),
+      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Describe the incident and where it occurred.', border: OutlineInputBorder())),
+      if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
+      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? 'Submitting…' : 'Submit incident report')),
+      const SizedBox(height: 10),
+      const Text('If anyone is in immediate danger, contact local emergency services directly. This app report is not an emergency dispatch service.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+    ]),
+  );
+}
+
+
+class MyIncidentsPage extends StatefulWidget {
+  const MyIncidentsPage({super.key, required this.api});
+  final dynamic api;
+  @override State<MyIncidentsPage> createState() => _MyIncidentsPageState();
+}
+class _MyIncidentsPageState extends State<MyIncidentsPage> {
+  late Future<List<dynamic>> future = widget.api.myIncidents();
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('My incident reports'), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return const Center(child: Text('You have not submitted any incident reports.'));
+      return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
+        final item = Map<String,dynamic>.from(items[i]);
+        return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
+          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\nStatus: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+      });
+    }),
+  );
+}
+).hasMatch(last4.text.trim())) {
+      setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
+      return;
+    }
+    setState(() { busy = true; error = null; });
+    try {
+      final result = await widget.api.submitBankTransfer(
+        bookingId: widget.booking['id'].toString(),
+        reference: reference.text.trim(),
+        senderName: senderName.text.trim(),
+        accountLast4: last4.text.trim(),
+        idempotencyKey: const Uuid().v4(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Transfer submitted for operator review. Status: ${result['status']}. Your ticket is not issued until the deposit is verified.')));
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  @override Widget build(BuildContext context) {
+    final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bank transfer')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Official receiving account', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
+          Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
+          SelectableText('Account number: ${widget.instructions['account_number'] ?? 'Not configured'}'),
+          Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ]))),
+        const SizedBox(height: 10),
+        const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
+        const SizedBox(height: 16),
+        TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
+        if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
+        FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit for verification')),
+        const SizedBox(height: 10),
+        const Text('Submitting these details does not confirm payment. Your booking remains pending until an operator verifies the deposit. QR tickets are issued only after verification.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ]),
+    );
+  }
+}
+
+class BookingChatPage extends StatefulWidget {
+  const BookingChatPage({super.key, required this.api, required this.bookingId});
+  final ApiClient api;
+  final String bookingId;
+  @override State<BookingChatPage> createState() => _BookingChatPageState();
+}
+
+class _BookingChatPageState extends State<BookingChatPage> {
+  final composer = TextEditingController();
+  late Future<List<dynamic>> future = widget.api.messages(widget.bookingId);
+  Timer? refreshTimer;
+  bool sending = false;
+  final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+
+  @override void initState() {
+    super.initState();
+    refreshTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted && !sending) setState(() => future = widget.api.messages(widget.bookingId));
+    });
+  }
+  @override void dispose() { refreshTimer?.cancel(); composer.dispose(); super.dispose(); }
+  Future<void> refresh() async { final next = widget.api.messages(widget.bookingId); setState(() => future = next); await next; }
+  Future<void> send() async {
+    final body = composer.text.trim();
+    if (body.isEmpty || sending) return;
+    setState(() => sending = true);
+    try {
+      await widget.api.sendMessage(widget.bookingId, body);
+      composer.clear();
+      if (mounted) setState(() => future = widget.api.messages(widget.bookingId));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Message not sent: $e')));
+    } finally { if (mounted) setState(() => sending = false); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Message driver')),
+    body: Column(children: [
+      const MaterialBanner(content: Text('Use this chat for trip coordination. Do not share passwords, payment codes or sensitive personal information.'), actions: [SizedBox.shrink()]),
+      Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Chat unavailable: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) return const Center(child: Text('No messages yet. Send a message to the assigned driver.'));
+        return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
+          final m = Map<String, dynamic>.from(raw); final mine = m['sender_user_id'] == currentUserId;
+          return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
+            constraints: const BoxConstraints(maxWidth: 320), margin: const EdgeInsets.symmetric(vertical: 5), padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: mine ? const Color(0xffE2F3E8) : Colors.white, borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (!mine) Text(m['sender_name'] ?? 'Driver', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text(m['body'] ?? ''), Text(m['created_at']?.toString() ?? '', style: const TextStyle(fontSize: 10, color: Colors.black54))]),
+          ));
+        }).toList()));
+      })),
+      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
+    ]),
+  );
+}
 
