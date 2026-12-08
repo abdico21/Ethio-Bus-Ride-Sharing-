@@ -79,6 +79,16 @@ jobs:
           storeFile=staging-upload-keystore.jks
           EOF
           chmod 600 apps/admin_app/android/key.properties
+          test -s "apps/admin_app/android/app/staging-upload-keystore.jks" || { echo "::error::Staging keystore file is empty"; exit 1; }
+          keytool -list -keystore "apps/admin_app/android/app/staging-upload-keystore.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "${ANDROID_KEY_ALIAS}" >/dev/null
+          TMP_CSR="$(mktemp)"
+          if ! keytool -certreq -alias "${ANDROID_KEY_ALIAS}" -keystore "apps/admin_app/android/app/staging-upload-keystore.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -file "${TMP_CSR}" >/dev/null 2>&1; then
+            rm -f "${TMP_CSR}"
+            echo "::error::Staging keystore opens, but the configured alias/private-key password cannot unlock its signing key. Check the v3 GitHub secrets; do not paste them into chat."
+            exit 1
+          fi
+          rm -f "${TMP_CSR}"
+          echo "Verified staging keystore, alias, and private-key access."
           python3 .github/scripts/configure_android_signing.py apps/admin_app
       - name: Verify unique staging package ID
         working-directory: apps/admin_app
