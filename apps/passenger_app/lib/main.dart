@@ -65,6 +65,7 @@ class ApiClient {
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<List<dynamic>> paymentProviders() async { await authorize(); final r = await dio.get('/payments/providers'); return r.data['items'] as List<dynamic>; }
+  Future<Map<String, dynamic>> paymentMethods() async { await authorize(); final r = await dio.get('/payments/methods'); return Map<String, dynamic>.from(r.data); }
   Future<List<dynamic>> tickets() async { await authorize(); final r = await dio.get('/tickets/me'); return r.data['items'] as List<dynamic>; }
   Future<Map<String, dynamic>> tracking(String bookingId) async { await authorize(); final r = await dio.get('/crew/passenger/bookings/$bookingId/tracking'); return Map<String, dynamic>.from(r.data); }
   Future<void> reportIncident(String tripId, String category, String severity, String description, {double? latitude, double? longitude}) async {
@@ -199,11 +200,12 @@ class BookingsPage extends StatefulWidget { const BookingsPage({super.key, requi
 class _BookingsPageState extends State<BookingsPage> {
   late Future<List<dynamic>> future = widget.api.bookings();
   late Future<List<dynamic>> providersFuture = widget.api.paymentProviders();
+  late Future<Map<String, dynamic>> methodsFuture = widget.api.paymentMethods();
   late Future<List<dynamic>> remindersFuture = widget.api.tripReminders();
   final Set<String> cancelling = {};
 
   Future<void> refresh() async {
-    setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); remindersFuture = widget.api.tripReminders(); });
+    setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); });
     await future;
   }
 
@@ -234,6 +236,18 @@ class _BookingsPageState extends State<BookingsPage> {
       final items = snapshot.data ?? [];
       if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('Your bookings will appear here.'))]));
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [
+        FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodSnapshot) {
+          if (methodSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.lock_outline, color: Colors.orange), title: Text('Payment methods unavailable'), subtitle: Text('Refresh to check setup status.')));
+          if (!methodSnapshot.hasData) return const LinearProgressIndicator();
+          final data = methodSnapshot.data!;
+          final methods = (data['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+          return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [Icon(Icons.account_balance_wallet_outlined, color: brandGreen), SizedBox(width: 8), Text('Payment options', style: TextStyle(fontWeight: FontWeight.bold))]),
+            const SizedBox(height: 6),
+            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? 'Setup required'), trailing: const Chip(label: Text('Disabled')))),
+            const Text('No payment can be started from this screen. Never transfer money to an account supplied in chat or outside the official app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          ])));
+        }),
         FutureBuilder<List<dynamic>>(future: providersFuture, builder: (context, providerSnapshot) {
           if (providerSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Payment availability could not be checked'), subtitle: Text('Refresh this page before attempting payment.')));
           if (!providerSnapshot.hasData) return const LinearProgressIndicator();
