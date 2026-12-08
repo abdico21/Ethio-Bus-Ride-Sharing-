@@ -234,7 +234,6 @@ class _BookingsPageState extends State<BookingsPage> {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load bookings: ${snapshot.error}'), const SizedBox(height: 12), OutlinedButton(onPressed: () => setState(() => future = widget.api.bookings()), child: const Text('Try again'))])));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('Your bookings will appear here.'))]));
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [
         FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodSnapshot) {
           if (methodSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.lock_outline, color: Colors.orange), title: Text('Payment methods unavailable'), subtitle: Text('Refresh to check setup status.')));
@@ -264,6 +263,7 @@ class _BookingsPageState extends State<BookingsPage> {
             ...reminders.map((raw) { final r = Map<String,dynamic>.from(raw); final sent = r['sent_at'] != null; final kind = r['reminder_kind'] == '24_hours' ? '24-hour reminder' : '2-hour reminder'; final when = DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(r['scheduled_for']).toLocal()); return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(sent ? Icons.check_circle_outline : Icons.schedule, color: sent ? brandGreen : Colors.orange), title: Text(kind), subtitle: Text('${r['origin_city'] ?? 'Origin'} → ${r['destination_city'] ?? 'Destination'}\n$when'), trailing: Text(sent ? 'Sent' : 'Scheduled', style: const TextStyle(fontSize: 11))); }),
           ])));
         }),
+        if (items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Your bookings will appear here.'))),
         ...items.map((e) {
           final b = Map<String, dynamic>.from(e);
           final expired = b['hold_expired'] == true;
