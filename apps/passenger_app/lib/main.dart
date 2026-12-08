@@ -540,56 +540,6 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
     }),
   );
 }
-).hasMatch(last4.text.trim())) {
-      setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
-      return;
-    }
-    setState(() { busy = true; error = null; });
-    try {
-      final result = await widget.api.submitBankTransfer(
-        bookingId: widget.booking['id'].toString(),
-        reference: reference.text.trim(),
-        senderName: senderName.text.trim(),
-        accountLast4: last4.text.trim(),
-        idempotencyKey: const Uuid().v4(),
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Transfer submitted for operator review. Status: ${result['status']}. Your ticket is not issued until the deposit is verified.')));
-      Navigator.pop(context);
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-    } finally { if (mounted) setState(() => busy = false); }
-  }
-  @override Widget build(BuildContext context) {
-    final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Bank transfer')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Official receiving account', style: TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
-          Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
-          SelectableText('Account number: ${widget.instructions['account_number'] ?? 'Not configured'}'),
-          Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
-        ]))),
-        const SizedBox(height: 10),
-        const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
-        const SizedBox(height: 16),
-        TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
-        if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-        FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit for verification')),
-        const SizedBox(height: 10),
-        const Text('Submitting these details does not confirm payment. Your booking remains pending until an operator verifies the deposit. QR tickets are issued only after verification.', style: TextStyle(fontSize: 12, color: Colors.black54)),
-      ]),
-    );
-  }
-}
-
 class BookingChatPage extends StatefulWidget {
   const BookingChatPage({super.key, required this.api, required this.bookingId});
   final ApiClient api;
