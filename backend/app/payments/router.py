@@ -22,6 +22,22 @@ from app.core.config import settings
 from app.tickets.service import issue_ticket_for_confirmed_booking
 
 
+def _payment_success_requires_reconciliation(
+    *,
+    booking_status: str | None,
+    booking_created_at: datetime | None,
+    payment_expires_at: datetime | None,
+    now: datetime,
+) -> bool:
+    """Quarantine callbacks received after expiry when provider time is unavailable."""
+    return (
+        booking_status != "pending"
+        or booking_created_at is None
+        or (now - booking_created_at).total_seconds() > 600
+        or (payment_expires_at is not None and payment_expires_at <= now)
+    )
+
+
 class PaymentCreateBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: str
@@ -655,7 +671,7 @@ def create_payment_router(
             payment_result = await db.execute(
                 text("""
                     select id::text as id, booking_id::text as booking_id,
-                           amount_minor, currency, status::text as status
+                           amount_minor, currency, status::text as status, expires_at
                     from public.payments
                     where provider = :provider and provider_reference = :reference
                     for update
@@ -699,9 +715,11 @@ def create_payment_router(
                 """),
                 {"payment_id": payment["id"]},
             )
-            late_success = (
-                not booking or booking["status"] != "pending" or booking["created_at"] is None
-                or (datetime.now(timezone.utc) - booking["created_at"]).total_seconds() > 600
+            late_success = _payment_success_requires_reconciliation(
+                booking_status=booking["status"] if booking else None,
+                booking_created_at=booking["created_at"] if booking else None,
+                payment_expires_at=payment["expires_at"],
+                now=datetime.now(timezone.utc),
             )
             if not late_success:
                 await db.execute(
