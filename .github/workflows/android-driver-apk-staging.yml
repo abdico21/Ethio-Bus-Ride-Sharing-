@@ -67,7 +67,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          KEYSTORE="apps/driver_app/android/app/staging-upload-keystore.jks"
+          KEYSTORE="apps/driver_app/android/app/staging-upload-keystore.p12"
           mkdir -p "$(dirname "$KEYSTORE")"
 
           echo "CHECK 1/5: Decode staging keystore"
@@ -82,20 +82,20 @@ jobs:
           fi
 
           echo "CHECK 2/5: Verify keystore password"
-          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+          if ! keytool -list -storetype PKCS12 -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
             echo "::error::CHECK 2 failed: ANDROID_KEYSTORE_PASSWORD does not unlock the decoded keystore, or the file is not a valid Java keystore."
             exit 1
           fi
 
           echo "CHECK 3/5: Verify key alias"
-          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+          if ! keytool -list -storetype PKCS12 -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
             echo "::error::CHECK 3 failed: ANDROID_KEY_ALIAS was not found in the keystore."
             exit 1
           fi
 
           echo "CHECK 4/5: Unlock private signing key"
           TMP_CSR="$(mktemp)"
-          if ! keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass "$ANDROID_KEY_PASSWORD" -file "$TMP_CSR" >/dev/null 2>&1; then
+          if ! keytool -certreq -storetype PKCS12 -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass "$ANDROID_KEY_PASSWORD" -file "$TMP_CSR" >/dev/null 2>&1; then
             rm -f "$TMP_CSR"
             echo "::error::CHECK 4 failed: ANDROID_KEY_PASSWORD cannot unlock the private key."
             exit 1
@@ -103,7 +103,7 @@ jobs:
           rm -f "$TMP_CSR"
 
           echo "CHECK 5/5: Configure Gradle signing"
-          printf '%s\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.jks" > "apps/driver_app/android/key.properties"
+          printf '%s\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.p12" > "apps/driver_app/android/key.properties"
           chmod 600 "apps/driver_app/android/key.properties"
           if ! python3 .github/scripts/configure_android_signing.py "apps/driver_app"; then
             echo "::error::CHECK 5 failed: Gradle signing configuration could not be applied."
@@ -129,6 +129,18 @@ jobs:
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Verify APK signature and staging certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="apps/driver_app/build/app/outputs/flutter-apk/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "${APKSIGNER}" || { echo "::error::Android apksigner was not found"; exit 1; }
+          "${APKSIGNER}" verify --verbose --print-certs "${APK}" | tee /tmp/apk-signature.txt
+          ACTUAL="$(awk -F': ' '/Signer #1 certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2)}' /tmp/apk-signature.txt)"
+          EXPECTED="d842d62efb60dcffe08a7f417e64455cee03a4f18a7c8c6fde74ef8b70bc3fad"
+          test "${ACTUAL}" = "${EXPECTED}" || { echo "::error::APK certificate fingerprint does not match the approved staging key"; exit 1; }
+          echo "Verified APK signature and approved staging certificate fingerprint."
       - name: Upload Driver APK
         uses: actions/upload-artifact@v4
         with:
@@ -141,5 +153,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f apps/driver_app/android/app/staging-upload-keystore.jks
+          rm -f apps/driver_app/android/app/staging-upload-keystore.p12
           rm -f apps/driver_app/android/key.properties
