@@ -35,6 +35,11 @@ class BankTransferSubmissionBody(BaseModel):
     sender_account_last4: str = Field(pattern=r"^[0-9]{4}$")
 
 
+class BankTransferProofBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    object_path: str = Field(min_length=1, max_length=500)
+
+
 class BankTransferDecisionBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     decision: str = Field(pattern=r"^(approved|rejected)$")
@@ -190,7 +195,7 @@ def create_payment_router(
             row = submission.mappings().one()
             await db.commit()
             return {"id": row["id"], "payment_id": payment_id, "booking_id": str(body.booking_id),
-                    "status": row["status"], "amount_minor": int(booking["amount_minor"]),
+                    "status": row["status"], "operator_id": booking["operator_id"], "amount_minor": int(booking["amount_minor"]),
                     "currency": str(booking["currency"]), "created_at": row["created_at"]}
         except HTTPException:
             await db.rollback()
@@ -198,6 +203,67 @@ def create_payment_router(
         except Exception as exc:
             await db.rollback()
             raise HTTPException(503, "Unable to submit bank transfer for review") from exc
+
+    @router.post("/payments/bank-transfer-submissions/{submission_id}/proof")
+    async def attach_bank_transfer_proof(
+        submission_id: UUID,
+        body: BankTransferProofBody,
+        principal: Any = Depends(require_passenger),
+        db: AsyncSession = Depends(get_db_session),
+    ) -> dict[str, Any]:
+        payer_id = str(user_id_getter(principal))
+        try:
+            result = await db.execute(text("""
+                select id::text as id, booking_id::text as booking_id,
+                       operator_id::text as operator_id, status, proof_object_path
+                from public.bank_transfer_submissions
+                where id = :id and payer_user_id = :payer_id
+                for update
+            """), {"id": str(submission_id), "payer_id": payer_id})
+            row = result.mappings().first()
+            if not row:
+                raise HTTPException(404, "Bank transfer submission not found")
+            if row["status"] != "pending":
+                raise HTTPException(409, "Proof can only be attached to a pending transfer")
+
+            parts = body.object_path.split("/")
+            if len(parts) != 4 or parts[:3] != [payer_id, row["operator_id"], row["booking_id"]]:
+                raise HTTPException(422, "Proof object path does not match this booking")
+            filename = parts[3]
+            if "." not in filename:
+                raise HTTPException(422, "Proof filename must include an image extension")
+            file_id, extension = filename.rsplit(".", 1)
+            if extension.lower() not in {"jpg", "jpeg", "png", "webp"}:
+                raise HTTPException(422, "Unsupported proof image type")
+            try:
+                UUID(file_id)
+            except ValueError as exc:
+                raise HTTPException(422, "Proof filename must use a UUID") from exc
+
+            if row["proof_object_path"] and row["proof_object_path"] != body.object_path:
+                raise HTTPException(409, "A proof image is already attached to this transfer")
+            exists = await db.execute(text("""
+                select exists (
+                  select 1 from storage.objects
+                  where bucket_id = 'bank-transfer-proofs' and name = :object_path
+                )
+            """), {"object_path": body.object_path})
+            if not exists.scalar():
+                raise HTTPException(404, "Uploaded proof image was not found in private storage")
+
+            await db.execute(text("""
+                update public.bank_transfer_submissions
+                set proof_object_path = :object_path, updated_at = now()
+                where id = :id and payer_user_id = :payer_id
+            """), {"object_path": body.object_path, "id": str(submission_id), "payer_id": payer_id})
+            await db.commit()
+            return {"id": str(submission_id), "proof_attached": True}
+        except HTTPException:
+            await db.rollback()
+            raise
+        except Exception as exc:
+            await db.rollback()
+            raise HTTPException(503, "Unable to attach proof image") from exc
 
     @router.get("/payments/operator/bank-transfers")
     async def list_operator_bank_transfers(
@@ -211,7 +277,7 @@ def create_payment_router(
             select s.id::text as id, s.booking_id::text as booking_id,
                    s.transfer_reference, s.sender_name, s.sender_account_last4,
                    s.declared_amount_minor, s.currency, s.status, s.review_note,
-                   s.created_at, s.reviewed_at, p.full_name as passenger_name,
+                   s.created_at, s.reviewed_at, s.proof_object_path, p.full_name as passenger_name,
                    b.status::text as booking_status, t.departure_at,
                    origin_city.name as origin_city, destination_city.name as destination_city,
                    ts.seat_code
