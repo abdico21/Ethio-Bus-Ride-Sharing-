@@ -49,7 +49,7 @@ stagingKeystorePropertiesFile.inputStream().use { stagingKeystoreProperties.load
             keyAlias = stagingKeystoreProperties["keyAlias"] as String
             keyPassword = stagingKeystoreProperties["keyPassword"] as String
             storeFile = file(stagingKeystoreProperties["storeFile"] as String)
-            storeType = "JKS"
+            storeType = "PKCS12"
             storePassword = stagingKeystoreProperties["storePassword"] as String
         }
     }
@@ -108,7 +108,7 @@ stagingKeystoreProperties.load(new FileInputStream(stagingKeystorePropertiesFile
             keyAlias stagingKeystoreProperties['keyAlias']
             keyPassword stagingKeystoreProperties['keyPassword']
             storeFile file(stagingKeystoreProperties['storeFile'])
-            storeType 'JKS'
+            storeType 'PKCS12'
             storePassword stagingKeystoreProperties['storePassword']
         }
     }
