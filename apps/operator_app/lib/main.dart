@@ -821,7 +821,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
               children: [
                 const Text('Private payment proof', style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
-                Flexible(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
+                SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
                 const SizedBox(height: 8),
                 TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
               ],
