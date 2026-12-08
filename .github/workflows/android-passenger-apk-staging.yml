@@ -70,9 +70,10 @@ jobs:
         run: |
           set -euo pipefail
           KEYSTORE="apps/passenger_app/android/app/staging-upload-keystore.jks"
-          mkdir -p apps/passenger_app/android/app
-          echo "CHECK 1/4: Decode staging keystore"
-          if ! printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "$KEYSTORE"; then
+          mkdir -p "$(dirname "$KEYSTORE")"
+
+          echo "CHECK 1/5: Decode staging keystore"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"; then
             echo "::error::CHECK 1 failed: ANDROID_KEYSTORE_BASE64 is not valid Base64."
             exit 1
           fi
@@ -81,27 +82,36 @@ jobs:
             echo "::error::CHECK 1 failed: decoded keystore is empty."
             exit 1
           fi
-          printf '%s\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.jks" > apps/passenger_app/android/key.properties
-          chmod 600 apps/passenger_app/android/key.properties
-          echo "CHECK 2/4: Open keystore and resolve alias"
-          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::CHECK 2 failed: keystore password, keystore format, or alias is incorrect."
+
+          echo "CHECK 2/5: Verify keystore password"
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+            echo "::error::CHECK 2 failed: ANDROID_KEYSTORE_PASSWORD does not unlock the decoded keystore, or the file is not a valid Java keystore."
             exit 1
           fi
-          echo "CHECK 3/4: Unlock private signing key"
+
+          echo "CHECK 3/5: Verify key alias"
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::CHECK 3 failed: ANDROID_KEY_ALIAS was not found in the keystore."
+            exit 1
+          fi
+
+          echo "CHECK 4/5: Unlock private signing key"
           TMP_CSR="$(mktemp)"
           if ! keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass "$ANDROID_KEY_PASSWORD" -file "$TMP_CSR" >/dev/null 2>&1; then
             rm -f "$TMP_CSR"
-            echo "::error::CHECK 3 failed: private-key password does not unlock the key for this alias."
+            echo "::error::CHECK 4 failed: ANDROID_KEY_PASSWORD cannot unlock the private key."
             exit 1
           fi
           rm -f "$TMP_CSR"
-          echo "CHECK 4/4: Configure Gradle signing"
-          if ! python3 .github/scripts/configure_android_signing.py apps/passenger_app; then
-            echo "::error::CHECK 4 failed: Gradle signing configuration could not be applied."
+
+          echo "CHECK 5/5: Configure Gradle signing"
+          printf '%s\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.jks" > "apps/passenger_app/android/key.properties"
+          chmod 600 "apps/passenger_app/android/key.properties"
+          if ! python3 .github/scripts/configure_android_signing.py "apps/passenger_app"; then
+            echo "::error::CHECK 5 failed: Gradle signing configuration could not be applied."
             exit 1
           fi
-          echo "Verified staging keystore, alias, private-key access, and Gradle signing."
+          echo "SUCCESS: Staging keystore, alias, private key, and Gradle signing are valid."
 
       - name: Configure passenger email confirmation deep link
         run: python3 .github/scripts/patch_passenger_auth.py
