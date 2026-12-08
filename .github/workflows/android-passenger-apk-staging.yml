@@ -81,11 +81,7 @@ jobs:
             echo "::error::CHECK 1 failed: decoded keystore is empty."
             exit 1
           fi
-          printf 'storePassword=%s\\nkeyPassword=%s\\nkeyAlias=%s\\nstoreFile=%s\\n' \\
-            "$ANDROID_KEYSTORE_PASSWORD" \\
-            "$ANDROID_KEY_PASSWORD" \\
-            "$ANDROID_KEY_ALIAS" \\
-            "staging-upload-keystore.jks" > apps/passenger_app/android/key.properties
+          printf '%s\\n' "storePassword=$ANDROID_KEYSTORE_PASSWORD" "keyPassword=$ANDROID_KEY_PASSWORD" "keyAlias=$ANDROID_KEY_ALIAS" "storeFile=staging-upload-keystore.jks" > apps/passenger_app/android/key.properties
           chmod 600 apps/passenger_app/android/key.properties
           echo "CHECK 2/4: Open keystore and resolve alias"
           if ! keytool -list -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
