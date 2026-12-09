@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_active_user, require_roles, require_user
@@ -61,18 +62,26 @@ async def submit_driver_application(
     """), {"user_id": user["user_id"]})
     if existing.mappings().one_or_none():
         raise HTTPException(409, "You already have a driver application. Check its status or contact support.")
-    result = await session.execute(text("""
-        insert into public.driver_applications
-          (applicant_user_id, license_number, license_class, license_expiry_date,
-           experience_years, contact_phone, notes)
-        values (:user_id, :license_number, :license_class, :license_expiry_date,
-                :experience_years, :contact_phone, :notes)
-        returning id, license_number, license_class, license_expiry_date,
-                  experience_years, contact_phone, notes, status, created_at
-    """), {"user_id": user["user_id"], **application.model_dump()})
-    row = dict(result.mappings().one())
-    await session.commit()
-    return row
+    try:
+        result = await session.execute(text("""
+            insert into public.driver_applications
+              (applicant_user_id, license_number, license_class, license_expiry_date,
+               experience_years, contact_phone, notes)
+            values (:user_id, :license_number, :license_class, :license_expiry_date,
+                    :experience_years, :contact_phone, :notes)
+            returning id, license_number, license_class, license_expiry_date,
+                      experience_years, contact_phone, notes, status, created_at
+        """), {"user_id": user["user_id"], **application.model_dump()})
+        row = dict(result.mappings().one())
+        await session.commit()
+        return row
+    except IntegrityError as exc:
+        await session.rollback()
+        original = getattr(exc, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+        if sqlstate == "23505":
+            raise HTTPException(409, "A driver application or this licence number is already registered.") from exc
+        raise
 
 
 @router.get("/mine")
