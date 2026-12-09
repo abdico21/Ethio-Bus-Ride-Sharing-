@@ -1,4 +1,4 @@
-name: Android Admin APK (staging v2)
+name: Android Admin APK (staging v3)
 # Staging signing diagnostic refresh: 2026-12-09
 on:
   push:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-admin-apk-staging-v2
+  group: android-admin-apk-staging-v3
   cancel-in-progress: false
 jobs:
   build-admin-apk:
@@ -47,15 +47,15 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate Android platform files with unique staging v2 ID
+      - name: Generate Android platform files with unique staging v3 ID
         working-directory: apps/admin_app
-        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v2 .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v3 .
       - name: Verify unique Android application ID
         working-directory: apps/admin_app
         shell: bash
         run: |
           set -euo pipefail
-          matches="$(grep -R --include='*.gradle' --include='*.gradle.kts' -E 'applicationId[[:space:]]*(=[[:space:]]*)?["'\'' ]et\.ethiobus\.staging\.ethio_bus_admin_v2["'\'']' android/app || true)"
+          matches="$(grep -R --include='*.gradle' --include='*.gradle.kts' -E 'applicationId[[:space:]]*(=[[:space:]]*)?["'\'' ]et\.ethiobus\.staging\.ethio_bus_admin_v3["'\'']' android/app || true)"
           if [ -z "$matches" ]; then
             echo "::error::Expected unique application ID was not found in generated Gradle files."
             find android/app -maxdepth 2 -type f -print
@@ -63,7 +63,7 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$matches"
-          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v2"
+          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v3"
       - name: Resolve Flutter dependencies
         working-directory: apps/admin_app
         run: flutter pub get
@@ -73,7 +73,7 @@ jobs:
       - name: Run Admin widget and unit tests
         working-directory: apps/admin_app
         run: flutter test --no-pub
-      - name: Build release APK for staging v2
+      - name: Build release APK for staging v3
         working-directory: apps/admin_app
         env:
           CI: true
@@ -93,7 +93,7 @@ jobs:
       - name: Upload Admin APK v2
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-admin-staging-v2-unique-package
+          name: ethio-bus-admin-staging-v3-unique-package
           path: apps/admin_app/build/app/outputs/flutter-apk/app-release-signed.apk
           if-no-files-found: error
           retention-days: 14
