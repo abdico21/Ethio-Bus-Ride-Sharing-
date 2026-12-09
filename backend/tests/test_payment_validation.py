@@ -57,3 +57,20 @@ def test_late_or_expired_payment_success_requires_reconciliation(
         payment_expires_at=expires_at,
         now=now,
     ) is expected
+
+
+@pytest.mark.parametrize("payment_status", ["initiated", "pending"])
+def test_open_payment_states_can_be_confirmed(payment_status):
+    from app.payments.router import _payment_state_can_be_confirmed
+
+    assert _payment_state_can_be_confirmed(payment_status) is True
+
+
+@pytest.mark.parametrize(
+    "payment_status",
+    ["succeeded", "failed", "cancelled", "refunded", "expired", "unknown"],
+)
+def test_terminal_or_unknown_payment_states_cannot_be_confirmed(payment_status):
+    from app.payments.router import _payment_state_can_be_confirmed
+
+    assert _payment_state_can_be_confirmed(payment_status) is False
