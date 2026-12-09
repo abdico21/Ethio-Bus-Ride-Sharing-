@@ -156,11 +156,22 @@ async def change_trip_status(
         raise HTTPException(404, "Trip not found")
 
     current_status = current["status"]
-    if current_status in {"completed", "cancelled"} and change.status != current_status:
+    transitions = {
+        "draft": {"scheduled", "cancelled"},
+        "scheduled": {"boarding", "in_progress", "completed", "cancelled"},
+        "boarding": {"in_progress", "completed", "cancelled"},
+        "in_progress": {"completed", "cancelled"},
+        "completed": set(),
+        "cancelled": set(),
+    }
+    if change.status == current_status:
+        await session.commit()
+        return {"id": str(trip_id), "status": current_status}
+    if change.status not in transitions.get(current_status, set()):
         await session.rollback()
-        raise HTTPException(409, "Completed or cancelled trips cannot be reopened or changed.")
+        raise HTTPException(409, f"Invalid trip status transition: {current_status} to {change.status}.")
 
-    if change.status == "cancelled" and current_status != "cancelled":
+    if change.status == "cancelled":
         active_result = await session.execute(text("""
             select count(*)::int as active_count
             from public.bookings
@@ -173,10 +184,6 @@ async def change_trip_status(
                 409,
                 "Trip has active passenger bookings. Complete the passenger cancellation and payment-refund review workflow before cancelling it.",
             )
-
-    if change.status == current_status:
-        await session.commit()
-        return {"id": str(trip_id), "status": current_status}
 
     result = await session.execute(text("""
         update public.bus_trips set status = cast(:status as public.trip_status)
