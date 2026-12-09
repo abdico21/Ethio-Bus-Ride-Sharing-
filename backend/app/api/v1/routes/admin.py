@@ -125,12 +125,35 @@ async def change_vehicle_status(
 ) -> dict[str, Any]:
     if change.status not in {"verified", "rejected", "inactive", "pending"}:
         raise HTTPException(422, "Invalid vehicle status")
+    current_result = await session.execute(text("""
+        select id::text as id, plate_number, status::text as status
+        from public.vehicles where id = :id for update
+    """), {"id": str(vehicle_id)})
+    current = current_result.mappings().one_or_none()
+    if current is None:
+        await session.rollback()
+        raise HTTPException(404, "Vehicle not found")
+    if current["status"] == change.status:
+        await session.commit()
+        return dict(current)
+    if change.status != "verified":
+        active_result = await session.execute(text("""
+            select count(*)::int
+            from public.bus_trips
+            where vehicle_id = :id and status in ('scheduled', 'boarding', 'in_progress')
+        """), {"id": str(vehicle_id)})
+        if int(active_result.scalar_one()):
+            await session.rollback()
+            raise HTTPException(409, "Vehicle is assigned to an active trip. Cancel or complete the trip before changing its status.")
+
     result = await session.execute(text("""
         update public.vehicles set status = cast(:status as public.vehicle_status)
         where id = :id returning id, plate_number, status::text as status
     """), {"id": str(vehicle_id), "status": change.status})
     row = result.mappings().one_or_none()
-    if row is None: raise HTTPException(404, "Vehicle not found")
+    if row is None:
+        await session.rollback()
+        raise HTTPException(404, "Vehicle not found")
     await _audit(session, admin["user_id"], "vehicle.status_changed", "vehicle", str(vehicle_id), {"status": change.status, "reason": change.reason})
     await session.commit()
     return dict(row)
@@ -330,12 +353,34 @@ async def set_route_active(
     admin: dict = Depends(require_roles("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
+    current_result = await session.execute(text("""
+        select id::text as id, active
+        from public.routes where id = :id for update
+    """), {"id": str(route_id)})
+    current = current_result.mappings().one_or_none()
+    if current is None:
+        await session.rollback()
+        raise HTTPException(404, "Route not found")
+    if bool(current["active"]) == active:
+        await session.commit()
+        return dict(current)
+    if not active:
+        active_result = await session.execute(text("""
+            select count(*)::int
+            from public.bus_trips
+            where route_id = :id and status in ('scheduled', 'boarding', 'in_progress')
+        """), {"id": str(route_id)})
+        if int(active_result.scalar_one()):
+            await session.rollback()
+            raise HTTPException(409, "Route has active trips. Cancel or complete those trips before deactivating the route.")
+
     result = await session.execute(text("""
         update public.routes set active = :active where id = :id
         returning id, active
     """), {"id": str(route_id), "active": active})
     row = result.mappings().one_or_none()
     if row is None:
+        await session.rollback()
         raise HTTPException(404, "Route not found")
     await _audit(session, admin["user_id"], "route.active_changed", "route", str(route_id), {"active": active})
     await session.commit()
