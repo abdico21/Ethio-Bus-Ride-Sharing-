@@ -65,6 +65,9 @@ async def test_trip_cancellation_is_blocked_when_active_bookings_exist():
 
     assert error.value.status_code == 409
     assert not any("update public.bus_trips" in sql for sql, _ in session.calls)
+    count_query = next(sql for sql, _ in session.calls if "select count(*)::int as active_count" in sql)
+    assert "p.status = 'succeeded'" in count_query
+    assert "p.expires_at" in count_query
     assert session.rollbacks == 1
     assert session.commits == 0
 
@@ -91,6 +94,24 @@ async def test_trip_cancellation_succeeds_when_no_active_bookings_exist():
 async def test_completed_trip_cannot_be_reopened():
     trip_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     session = TripStatusSession(status="completed", active_count=0)
+
+    with pytest.raises(HTTPException) as error:
+        await admin.change_trip_status(
+            trip_id,
+            admin.StatusChange(status="scheduled"),
+            {"user_id": "admin-test"},
+            session,
+        )
+
+    assert error.value.status_code == 409
+    assert session.rollbacks == 1
+    assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_trip_status_cannot_move_backwards():
+    trip_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    session = TripStatusSession(status="in_progress", active_count=0)
 
     with pytest.raises(HTTPException) as error:
         await admin.change_trip_status(
