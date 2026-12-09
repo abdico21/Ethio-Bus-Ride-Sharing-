@@ -49,10 +49,13 @@ case "$magic" in
   feedfeed) ks_type="JKS" ;;
   *) ks_type="PKCS12" ;;
 esac
-if ! keytool -list -keystore "$keystore" -storetype "$ks_type" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
-  echo "::error::Staging keystore, store password, or alias is invalid."
+keytool_check="$(keytool -list -keystore "$keystore" -storetype "$ks_type" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>&1)" || {
+  echo "::error::Staging keystore validation failed (keystore format, store password, or alias)."
+  printf '%s\n' "$keytool_check" | sed -E 's/(password|passphrase)[^:]*:.*/\1: [redacted]/Ig' | head -n 8
+  echo "::notice::Detected keystore container type: $ks_type"
+  echo "::notice::Configured alias: $ANDROID_KEY_ALIAS"
   exit 1
-fi
+}
 signed_path="${apk_path%.apk}-signed.apk"
 "$apksigner" sign \
   --ks "$keystore" \
