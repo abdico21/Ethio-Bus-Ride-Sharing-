@@ -36,7 +36,7 @@ jobs:
               exit 1
             fi
             echo "Analyzing $project"
-            (cd "$project" && flutter pub get && flutter analyze --no-fatal-infos)
+            (cd "$project" && flutter pub get && flutter analyze --no-fatal-infos && flutter test)
           done
       - name: Analyze Flutter packages when present
         shell: bash
