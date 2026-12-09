@@ -5,7 +5,9 @@ on:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
-      - '.github/workflows/android-passenger-apk-staging.yml'
+      - '.github/workflows/      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/disable_android_release_lint.py'
+android-passenger-apk-staging.yml'
   push:
     branches: [staging]
     paths:
@@ -50,6 +52,8 @@ jobs:
       - name: Generate isolated staging Android package
         working-directory: apps/passenger_app
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+      - name: Work around Android release-lint parser crash in image_picker
+        run: python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
       - name: Verify unique package ID
         working-directory: apps/passenger_app
         shell: bash
@@ -68,10 +72,18 @@ jobs:
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk
+
       - name: Upload Passenger APK
         uses: actions/upload-artifact@v4
         with:
           name: ethio-bus-passenger-staging-v2
-          path: apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+          path: apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk
           if-no-files-found: error
           retention-days: 14
