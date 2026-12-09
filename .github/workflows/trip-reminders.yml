@@ -1,9 +1,8 @@
 name: Dispatch scheduled trip reminders
 
 on:
-  schedule:
-    # Keep the free-tier scheduler within typical monthly CI minute budgets.
-    - cron: '*/30 * * * *'
+  # Manual dispatch only on staging. GitHub scheduled workflows run from the
+  # repository default branch (main); do not modify production to enable cron.
   workflow_dispatch:
 
 permissions:
