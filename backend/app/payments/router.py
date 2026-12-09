@@ -35,6 +35,18 @@ def _payment_state_can_be_confirmed(payment_status: str) -> bool:
     return payment_status in {"initiated", "pending"}
 
 
+def _bank_transfer_retry_matches(prior: Any, body: BankTransferSubmissionBody) -> bool:
+    """An idempotent retry must exactly match the original passenger request."""
+    return (
+        prior["provider"] == "bank_transfer"
+        and prior["submission_id"] is not None
+        and prior["booking_id"] == str(body.booking_id)
+        and prior["transfer_reference"] == body.transfer_reference.strip()
+        and prior["sender_name"] == body.sender_name.strip()
+        and prior["sender_account_last4"] == body.sender_account_last4
+    )
+
+
 def _payment_success_requires_reconciliation(
     *,
     booking_status: str | None,
@@ -181,15 +193,7 @@ def create_payment_router(
             """), {"payer_id": str(payer_id), "idem": idem})
             prior = prior_result.mappings().first()
             if prior:
-                exact_retry = (
-                    prior["provider"] == "bank_transfer"
-                    and prior["submission_id"] is not None
-                    and prior["booking_id"] == str(body.booking_id)
-                    and prior["transfer_reference"] == body.transfer_reference.strip()
-                    and prior["sender_name"] == body.sender_name.strip()
-                    and prior["sender_account_last4"] == body.sender_account_last4
-                )
-                if not exact_retry:
+                if not _bank_transfer_retry_matches(prior, body):
                     raise HTTPException(409, "Idempotency-Key was already used for a different payment request")
                 await db.commit()
                 return {
