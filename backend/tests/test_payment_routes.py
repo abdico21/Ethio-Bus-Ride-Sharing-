@@ -66,3 +66,30 @@ def test_bank_transfer_submission_is_disabled_without_receiving_account_setup():
     assert not settings.bank_transfer_bank_name.strip()
     assert not settings.bank_transfer_account_name.strip()
     assert not settings.bank_transfer_account_number.strip()
+
+
+def test_bank_transfer_idempotent_retry_requires_exact_same_request():
+    from uuid import UUID
+
+    from app.payments.router import BankTransferSubmissionBody, _bank_transfer_retry_matches
+
+    body = BankTransferSubmissionBody(
+        booking_id=UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        transfer_reference="TXN-20261209-001",
+        sender_name="Test Passenger",
+        sender_account_last4="1234",
+    )
+    prior = {
+        "provider": "bank_transfer",
+        "submission_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "booking_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "transfer_reference": "TXN-20261209-001",
+        "sender_name": "Test Passenger",
+        "sender_account_last4": "1234",
+    }
+
+    assert _bank_transfer_retry_matches(prior, body) is True
+    assert _bank_transfer_retry_matches({**prior, "sender_account_last4": "9999"}, body) is False
+    assert _bank_transfer_retry_matches({**prior, "booking_id": "cccccccc-cccc-cccc-cccc-cccccccccccc"}, body) is False
+    assert _bank_transfer_retry_matches({**prior, "provider": "chapa"}, body) is False
+    assert _bank_transfer_retry_matches({**prior, "submission_id": None}, body) is False
