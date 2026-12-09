@@ -712,6 +712,12 @@ def create_payment_router(
                 await _mark_event(db, event_id, "processed", None)
                 return {"accepted": True}
 
+            # Never resurrect a failed/cancelled/refunded payment from a late callback.
+            # Record the verified provider success for manual reconciliation instead.
+            if payment["status"] not in ("initiated", "pending"):
+                await _mark_event(db, event_id, "failed", "payment_state_not_eligible_for_confirmation")
+                return {"accepted": True}
+
             booking_result = await db.execute(
                 text("""
                     select id::text as id, status::text as status, created_at
