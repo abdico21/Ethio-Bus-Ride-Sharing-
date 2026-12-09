@@ -781,6 +781,7 @@ def create_payment_router(
             )
             return {"accepted": True}
         except HTTPException:
+            await db.rollback()
             raise
         except Exception as exc:
             await db.rollback()
