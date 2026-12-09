@@ -20,9 +20,29 @@ Future<void> main() async {
   runApp(const EthioBusAdminApp());
 }
 
-class EthioBusAdminApp extends StatelessWidget {
+final GlobalKey<NavigatorState> adminNavigatorKey = GlobalKey<NavigatorState>();
+
+class EthioBusAdminApp extends StatefulWidget {
   const EthioBusAdminApp({super.key});
+  @override State<EthioBusAdminApp> createState() => _EthioBusAdminAppState();
+}
+
+class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
+  StreamSubscription<AuthState>? _authSubscription;
+  @override void initState() {
+    super.initState();
+    if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+      _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+        if (state.event != AuthChangeEvent.signedOut) return;
+        adminNavigatorKey.currentState?.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const AdminLogin()), (_) => false,
+        );
+      });
+    }
+  }
+  @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: adminNavigatorKey,
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
@@ -122,7 +142,7 @@ class _AdminGateState extends State<AdminGate> {
       if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AdminHome(api: api)));
     } catch (e) { if (mounted) setState(() { loading = false; error = e.toString(); }); }
   }
-  @override Widget build(BuildContext context) => Scaffold(body: Center(child: loading ? const CircularProgressIndicator() : Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.lock, size: 52), Text(error ?? 'Access denied', textAlign: TextAlign.center), const SizedBox(height: 16), FilledButton(onPressed: () async { await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminLogin())); }, child: const Text('Sign out'))]))));
+  @override Widget build(BuildContext context) => Scaffold(body: Center(child: loading ? const CircularProgressIndicator() : Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.lock, size: 52), Text(error ?? 'Access denied', textAlign: TextAlign.center), const SizedBox(height: 16), FilledButton(onPressed: () async { await Supabase.instance.client.auth.signOut(); }, child: const Text('Sign out'))]))));
 }
 
 class AdminHome extends StatefulWidget { const AdminHome({super.key, required this.api}); final AdminApi api; @override State<AdminHome> createState() => _AdminHomeState(); }
@@ -141,7 +161,7 @@ class _AdminHomeState extends State<AdminHome> {
   }
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminLogin())); }, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
     body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api)]),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers')]),
   );
