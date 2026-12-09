@@ -33,7 +33,7 @@ async def register_device(
             on conflict (fcm_token) do update
               set platform = excluded.platform,
                   device_label = excluded.device_label, last_seen_at = now()
-              where public.notification_devices.user_id = excluded.user_id
+              where notification_devices.user_id = excluded.user_id
             returning id::text as id, platform, last_seen_at
         """), {"user_id": user["user_id"], "token": payload.token,
                "platform": payload.platform, "label": payload.device_label})
