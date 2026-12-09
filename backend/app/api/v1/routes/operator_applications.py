@@ -104,7 +104,7 @@ async def list_applications(
                a.notes, a.status, a.review_note, a.created_at
         from public.operator_applications a
         join public.profiles p on p.id = a.applicant_user_id
-        where (:status is null or a.status = :status)
+        where (cast(:status as text) is null or a.status = :status)
         order by a.created_at desc limit 100
     """), {"status": status})
     return {"items": [dict(row) for row in result.mappings().all()]}
