@@ -1,0 +1,151 @@
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.auth import require_active_user, require_roles, require_user
+from app.core.db import get_session
+
+router = APIRouter()
+
+
+async def require_verified_driver_applicant(
+    user: dict = Depends(require_active_user),
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Verify the account email against Supabase Auth before accepting an application."""
+    result = await session.execute(text("""
+        select email, email_confirmed_at
+        from auth.users
+        where id = :user_id
+    """), {"user_id": user["user_id"]})
+    auth_user = result.mappings().one_or_none()
+    if auth_user is None or auth_user["email_confirmed_at"] is None:
+        raise HTTPException(403, "Verify your email address before submitting or viewing a driver application.")
+    token_email = claims.get("email")
+    if token_email and auth_user["email"] and token_email.casefold() != auth_user["email"].casefold():
+        raise HTTPException(403, "The authenticated email does not match the confirmed account email.")
+    return {**user, "verified_email": auth_user["email"]}
+
+
+class DriverApplicationCreate(BaseModel):
+    license_number: str = Field(min_length=3, max_length=80)
+    license_class: str = Field(min_length=1, max_length=30)
+    license_expiry_date: date
+    experience_years: int = Field(ge=0, le=60)
+    contact_phone: str = Field(min_length=7, max_length=30)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class DriverApplicationReview(BaseModel):
+    status: str = Field(pattern="^(approved|rejected)$")
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("", status_code=201)
+async def submit_driver_application(
+    application: DriverApplicationCreate,
+    user: dict = Depends(require_verified_driver_applicant),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    if application.license_expiry_date <= date.today():
+        raise HTTPException(422, "Driver license must not be expired.")
+    existing = await session.execute(text("""
+        select id, status from public.driver_applications
+        where applicant_user_id = :user_id
+    """), {"user_id": user["user_id"]})
+    if existing.mappings().one_or_none():
+        raise HTTPException(409, "You already have a driver application. Check its status or contact support.")
+    result = await session.execute(text("""
+        insert into public.driver_applications
+          (applicant_user_id, license_number, license_class, license_expiry_date,
+           experience_years, contact_phone, notes)
+        values (:user_id, :license_number, :license_class, :license_expiry_date,
+                :experience_years, :contact_phone, :notes)
+        returning id, license_number, license_class, license_expiry_date,
+                  experience_years, contact_phone, notes, status, created_at
+    """), {"user_id": user["user_id"], **application.model_dump()})
+    row = dict(result.mappings().one())
+    await session.commit()
+    return row
+
+
+@router.get("/mine")
+async def my_driver_application(
+    user: dict = Depends(require_verified_driver_applicant),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        select id, license_number, license_class, license_expiry_date,
+               experience_years, contact_phone, notes, status, review_note,
+               created_at, reviewed_at
+        from public.driver_applications where applicant_user_id = :user_id
+    """), {"user_id": user["user_id"]})
+    row = result.mappings().one_or_none()
+    return {"application": dict(row) if row else None}
+
+
+@router.get("/admin")
+async def list_driver_applications(
+    status: str | None = Query(default=None, pattern="^(pending|approved|rejected)$"),
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        select a.id, a.applicant_user_id, p.full_name as applicant_name,
+               p.phone_e164 as profile_phone, a.license_number, a.license_class,
+               a.license_expiry_date, a.experience_years, a.contact_phone,
+               a.notes, a.status, a.review_note, a.created_at
+        from public.driver_applications a
+        join public.profiles p on p.id = a.applicant_user_id
+        where (:status is null or a.status = :status)
+        order by a.created_at desc limit 100
+    """), {"status": status})
+    return {"items": [dict(row) for row in result.mappings().all()]}
+
+
+@router.patch("/admin/{application_id}")
+async def review_driver_application(
+    application_id: UUID,
+    review: DriverApplicationReview,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await session.execute(text("""
+        select * from public.driver_applications
+        where id = :id for update
+    """), {"id": str(application_id)})
+    application = result.mappings().one_or_none()
+    if application is None:
+        raise HTTPException(404, "Driver application not found")
+    if application["status"] != "pending":
+        raise HTTPException(409, "This driver application has already been reviewed")
+    if review.status == "approved" and application["license_expiry_date"] <= date.today():
+        raise HTTPException(409, "The driver's license has expired; approval is blocked.")
+    if review.status == "approved":
+        await session.execute(text("""
+            insert into public.user_roles (user_id, role)
+            values (:user_id, 'driver') on conflict do nothing
+        """), {"user_id": str(application["applicant_user_id"])})
+    updated = await session.execute(text("""
+        update public.driver_applications
+        set status = :status, review_note = :note, reviewed_by = :admin_id,
+            reviewed_at = now(), updated_at = now()
+        where id = :id
+        returning id, status, review_note, reviewed_at
+    """), {"status": review.status, "note": review.review_note,
+           "admin_id": admin["user_id"], "id": str(application_id)})
+    row = dict(updated.mappings().one())
+    await session.execute(text("""
+        insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
+        values (:actor, 'driver_application.reviewed', 'driver_application', :resource_id,
+                cast(:metadata as jsonb))
+    """), {"actor": admin["user_id"], "resource_id": str(application_id),
+           "metadata": __import__("json").dumps({"status": review.status})})
+    await session.commit()
+    return row
