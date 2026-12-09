@@ -64,6 +64,8 @@ signed_path="${apk_path%.apk}-signed.apk"
   "$apk_path"
 verify_output="$("$apksigner" verify --verbose --print-certs "$signed_path")"
 actual_cert="$(printf '%s\n' "$verify_output" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+echo "::notice::Staging APK signer certificate SHA-256: ${actual_cert:-unparsed}"
+echo "::notice::Expected staging certificate SHA-256: ${EXPECTED_CERT_SHA256}"
 if [[ "$actual_cert" != "$EXPECTED_CERT_SHA256" ]]; then
   echo "::error::Staging APK certificate fingerprint does not match the approved staging signing identity."
   exit 1
