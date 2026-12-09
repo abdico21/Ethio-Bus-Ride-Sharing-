@@ -3,10 +3,12 @@ name: Backend CI
 on:
   workflow_dispatch:
   push:
+    branches: [staging]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
+    branches: [staging]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
