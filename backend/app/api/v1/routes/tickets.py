@@ -94,15 +94,16 @@ async def scan_ticket(
                        t.public_ticket_code, t.qr_payload, t.revoked_at,
                        b.status::text as booking_status, b.trip_id::text as trip_id,
                        bt.status::text as trip_status, bt.driver_user_id::text as driver_user_id,
+                       v.status::text as vehicle_status,
                        op.owner_user_id::text as operator_owner_user_id
                 from public.tickets t
                 join public.bookings b on b.id = t.booking_id
                 join public.bus_trips bt on bt.id = b.trip_id
-                left join public.vehicles v on v.id = bt.vehicle_id
+                join public.vehicles v on v.id = bt.vehicle_id
                 left join public.operators op on op.id = v.operator_id
                 where t.public_ticket_code = :ticket_code
                   and t.booking_id = :booking_id
-                for update of t, b, bt
+                for update of t, b, bt, v
             """),
             {"ticket_code": ticket_code, "booking_id": booking_id},
         )
@@ -129,6 +130,8 @@ async def scan_ticket(
             rejection_reason = "ticket_revoked"
         elif ticket["booking_status"] != "confirmed":
             rejection_reason = "booking_not_confirmed"
+        elif ticket["vehicle_status"] != "verified":
+            rejection_reason = "vehicle_not_verified"
         elif ticket["trip_status"] not in {"boarding", "in_progress"}:
             rejection_reason = "trip_not_boarding"
 
