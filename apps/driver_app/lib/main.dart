@@ -950,6 +950,10 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
               _field(phone, 'Contact phone', type: TextInputType.phone),
               _field(notes, 'Additional information (optional)', lines: 3,
                 validator: (_) => null),
+              if (error != null) Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(error!, style: const TextStyle(color: Colors.red)),
+              ),
               FilledButton.icon(
                 onPressed: busy ? null : _submit,
                 icon: const Icon(Icons.send),
