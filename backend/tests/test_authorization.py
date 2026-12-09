@@ -120,3 +120,25 @@ async def test_suspended_account_cannot_browse_transport_data():
             {"user_id": "user-123", "account_status": "suspended", "roles": ["passenger"]}
         )
     assert error.value.status_code == 403
+
+
+def test_jwks_connection_failure_returns_service_unavailable(monkeypatch):
+    from fastapi.security import HTTPAuthorizationCredentials
+    from jwt.exceptions import PyJWKClientConnectionError
+
+    from app.core import auth
+
+    class UnavailableJwksClient:
+        def get_signing_key_from_jwt(self, token):
+            raise PyJWKClientConnectionError("JWKS endpoint unavailable")
+
+    monkeypatch.setattr(auth.settings, "supabase_issuer", "https://project.example/auth/v1")
+    monkeypatch.setattr(auth.settings, "supabase_jwks_url", "https://project.example/auth/v1/.well-known/jwks.json")
+    monkeypatch.setattr(auth, "get_jwks_client", lambda: UnavailableJwksClient())
+
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="test-token")
+    with pytest.raises(HTTPException) as error:
+        auth.require_user(credentials)
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Authentication service is temporarily unavailable"
