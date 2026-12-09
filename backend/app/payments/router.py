@@ -270,7 +270,42 @@ def create_payment_router(
             await db.rollback()
             raise
         except IntegrityError as exc:
+            # A concurrent request may have won the unique idempotency-key race.
+            # Re-read after rollback: an exact retry returns that committed result;
+            # a different payload or duplicate transfer reference remains a conflict.
             await db.rollback()
+            try:
+                retry_result = await db.execute(text("""
+                    select p.id::text as payment_id, p.provider, p.booking_id::text as booking_id,
+                           s.id::text as submission_id, s.operator_id::text as operator_id,
+                           s.status, s.transfer_reference, s.sender_name, s.sender_account_last4,
+                           s.declared_amount_minor, s.currency, s.created_at
+                    from public.payments p
+                    left join public.bank_transfer_submissions s on s.payment_id = p.id
+                    where p.payer_user_id = :payer_id and p.idempotency_key = :idem
+                    for update of p
+                """), {"payer_id": str(payer_id), "idem": idem})
+                retry = retry_result.mappings().first()
+                if retry:
+                    if not _bank_transfer_retry_matches(retry, body):
+                        raise HTTPException(409, "Idempotency-Key was already used for a different payment request")
+                    await db.commit()
+                    return {
+                        "id": retry["submission_id"],
+                        "payment_id": retry["payment_id"],
+                        "booking_id": retry["booking_id"],
+                        "status": retry["status"],
+                        "operator_id": retry["operator_id"],
+                        "amount_minor": int(retry["declared_amount_minor"]),
+                        "currency": str(retry["currency"]),
+                        "created_at": retry["created_at"],
+                    }
+            except HTTPException:
+                await db.rollback()
+                raise
+            except Exception as retry_exc:
+                await db.rollback()
+                raise HTTPException(503, "Unable to recover concurrent bank-transfer submission") from retry_exc
             raise HTTPException(409, "This transfer reference or idempotency key has already been used") from exc
         except Exception as exc:
             await db.rollback()
