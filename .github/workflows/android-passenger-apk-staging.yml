@@ -68,10 +68,18 @@ jobs:
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+
       - name: Upload Passenger APK
         uses: actions/upload-artifact@v4
         with:
           name: ethio-bus-passenger-staging-v2
-          path: apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+          path: apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk
           if-no-files-found: error
           retention-days: 14
