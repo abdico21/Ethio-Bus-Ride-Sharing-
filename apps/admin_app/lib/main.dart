@@ -51,6 +51,8 @@ class AdminApi {
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> records(String resource) async { await auth(); final r = await dio.get('/admin/$resource'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> operatorApplications({String status = 'pending'}) async { await auth(); final r = await dio.get('/operator-applications/admin', queryParameters: {'status': status}); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> driverApplications({String status = 'pending'}) async { await auth(); final r = await dio.get('/driver-applications/admin', queryParameters: {'status': status}); return List<dynamic>.from(r.data['items']); }
+  Future<void> reviewDriverApplication(String id, String status, {String? note}) async { await auth(); await dio.patch('/driver-applications/admin/$id', data: {'status': status, 'review_note': note}); }
   Future<void> reviewOperatorApplication(String id, String status, {String? note}) async { await auth(); await dio.patch('/operator-applications/admin/$id', data: {'status': status, 'review_note': note}); }
   Future<List<dynamic>> cities() async { await auth(); final r = await dio.get('/admin/cities'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> stations({int? cityId}) async { await auth(); final r = await dio.get('/admin/stations', queryParameters: {if (cityId != null) 'city_id': cityId}); return List<dynamic>.from(r.data['items']); }
@@ -140,8 +142,8 @@ class _AdminHomeState extends State<AdminHome> {
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminLogin())); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications')]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers')]),
   );
 }
 
@@ -482,6 +484,62 @@ class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
   });
 }
 
+
+class DriverApplicationsPage extends StatefulWidget {
+  const DriverApplicationsPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<DriverApplicationsPage> createState() => _DriverApplicationsPageState();
+}
+class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
+  late Future<List<dynamic>> future = widget.api.driverApplications();
+  bool busy = false;
+  Future<void> refresh() async { final next = widget.api.driverApplications(); setState(() => future = next); await next; }
+  Future<void> review(Map<String,dynamic> item, String status) async {
+    final note = TextEditingController();
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(status == 'approved' ? 'Approve driver?' : 'Reject driver application?'),
+      content: TextField(controller: note, maxLines: 3, decoration: const InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
+    ));
+    if (confirmed != true) { note.dispose(); return; }
+    setState(() => busy = true);
+    try {
+      await widget.api.reviewDriverApplication(item['id'].toString(), status, note: note.text.trim().isEmpty ? null : note.text.trim());
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Driver application $status.')));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+    } finally { note.dispose(); if (mounted) setState(() => busy = false); }
+  }
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
+    final items = snap.data ?? [];
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [Expanded(child: Text('Driver applications', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+      const Text('Check licence details and expiry before approval. Approval grants the driver role; it does not assign trips or vehicles.'),
+      const SizedBox(height: 12),
+      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending driver applications.'))),
+      ...items.map((raw) {
+        final item = Map<String,dynamic>.from(raw as Map);
+        return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item['applicant_name']?.toString() ?? 'Applicant', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          Text('Licence: ${item['license_number'] ?? '-'} • Class ${item['license_class'] ?? '-'}'),
+          Text('Expiry: ${item['license_expiry_date'] ?? '-'}'),
+          Text('Experience: ${item['experience_years'] ?? 0} years'),
+          Text('Contact: ${item['contact_phone'] ?? item['profile_phone'] ?? '-'}'),
+          Text('Account: ${item['applicant_user_id'] ?? '-'}'),
+          if ((item['notes'] ?? '').toString().isNotEmpty) Text('Notes: ${item['notes']}'),
+          const SizedBox(height: 8),
+          if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
+            FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: const Text('Approve driver')),
+            OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text('Reject')),
+          ]),
+        ])));
+      }),
+    ]));
+  });
+}
 
 class OperatorApplicationsPage extends StatefulWidget {
   const OperatorApplicationsPage({super.key, required this.api});
