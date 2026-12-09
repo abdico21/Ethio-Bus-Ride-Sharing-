@@ -96,3 +96,77 @@ def test_driver_trip_status_change_rejects_invalid_status():
     # otherwise well-formed but unsupported transitions.
     with pytest.raises(ValidationError):
         DriverTripStatusChange(status="")
+
+
+def test_ticket_scan_locks_trip_row_against_concurrent_cancellation(monkeypatch):
+    import asyncio
+
+    from app.api.v1.routes import tickets as ticket_routes
+
+    monkeypatch.setattr(ticket_routes.settings, "ticket_signing_secret", SECRET)
+    monkeypatch.setattr(ticket_routes, "verify_signed_qr_payload", lambda payload, secret: True)
+
+    booking_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    ticket_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    trip_id = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+    ticket_code = "ETB-TEST-0001"
+    qr_payload = json.dumps({"claims": {"booking_id": booking_id, "ticket_code": ticket_code}})
+
+    class Result:
+        def __init__(self, row=None):
+            self.row = row
+
+        def mappings(self):
+            return self
+
+        def first(self):
+            return self.row
+
+    class ScanSession:
+        def __init__(self):
+            self.lock_query = ""
+            self.commits = 0
+            self.rollbacks = 0
+            self.write_queries = []
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            if "from public.tickets t" in sql:
+                self.lock_query = sql
+                return Result({
+                    "ticket_id": ticket_id,
+                    "booking_id": booking_id,
+                    "public_ticket_code": ticket_code,
+                    "qr_payload": qr_payload,
+                    "revoked_at": None,
+                    "booking_status": "confirmed",
+                    "trip_id": trip_id,
+                    "trip_status": "boarding",
+                    "driver_user_id": "driver-test",
+                    "operator_owner_user_id": None,
+                })
+            if "select id from public.ticket_scans" in sql:
+                return Result()
+            self.write_queries.append(sql)
+            return Result()
+
+        async def commit(self):
+            self.commits += 1
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    session = ScanSession()
+    request = ticket_routes.TicketScanRequest(qr_payload=qr_payload, device_id="test-device")
+    result = asyncio.run(ticket_routes.scan_ticket(
+        request,
+        {"user_id": "driver-test", "roles": ["driver"]},
+        session,
+    ))
+
+    assert result["result"] == "accepted"
+    assert "join public.bus_trips bt" in session.lock_query.lower()
+    assert "for update of t, b, bt" in session.lock_query.lower()
+    assert session.commits == 1
+    assert session.rollbacks == 0
+    assert len(session.write_queries) == 2
