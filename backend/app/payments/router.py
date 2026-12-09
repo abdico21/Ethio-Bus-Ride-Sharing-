@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .registry import PaymentProviderRegistry
@@ -166,6 +167,42 @@ def create_payment_router(
             raise HTTPException(422, str(exc)) from exc
         payer_id = user_id_getter(principal)
         try:
+            # Return the original result for an exact retry. Reusing the same key
+            # with a different booking or transfer payload is a conflict.
+            prior_result = await db.execute(text("""
+                select p.id::text as payment_id, p.provider, p.booking_id::text as booking_id,
+                       s.id::text as submission_id, s.operator_id::text as operator_id,
+                       s.status, s.transfer_reference, s.sender_name, s.sender_account_last4,
+                       s.declared_amount_minor, s.currency, s.created_at
+                from public.payments p
+                left join public.bank_transfer_submissions s on s.payment_id = p.id
+                where p.payer_user_id = :payer_id and p.idempotency_key = :idem
+                for update of p
+            """), {"payer_id": str(payer_id), "idem": idem})
+            prior = prior_result.mappings().first()
+            if prior:
+                exact_retry = (
+                    prior["provider"] == "bank_transfer"
+                    and prior["submission_id"] is not None
+                    and prior["booking_id"] == str(body.booking_id)
+                    and prior["transfer_reference"] == body.transfer_reference.strip()
+                    and prior["sender_name"] == body.sender_name.strip()
+                    and prior["sender_account_last4"] == body.sender_account_last4
+                )
+                if not exact_retry:
+                    raise HTTPException(409, "Idempotency-Key was already used for a different payment request")
+                await db.commit()
+                return {
+                    "id": prior["submission_id"],
+                    "payment_id": prior["payment_id"],
+                    "booking_id": prior["booking_id"],
+                    "status": prior["status"],
+                    "operator_id": prior["operator_id"],
+                    "amount_minor": int(prior["declared_amount_minor"]),
+                    "currency": str(prior["currency"]),
+                    "created_at": prior["created_at"],
+                }
+
             result = await db.execute(text("""
                 select b.id::text as booking_id, b.passenger_user_id::text as payer_id,
                        b.status::text as booking_status, b.amount_minor, b.currency,
@@ -228,6 +265,9 @@ def create_payment_router(
         except HTTPException:
             await db.rollback()
             raise
+        except IntegrityError as exc:
+            await db.rollback()
+            raise HTTPException(409, "This transfer reference or idempotency key has already been used") from exc
         except Exception as exc:
             await db.rollback()
             raise HTTPException(503, "Unable to submit bank transfer for review") from exc
