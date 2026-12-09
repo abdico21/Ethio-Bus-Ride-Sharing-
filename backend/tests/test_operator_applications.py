@@ -148,3 +148,14 @@ async def test_confirmed_email_must_match_authenticated_token_email():
             {"email": "other@example.com"}, session
         )
     assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [None, "pending"])
+async def test_admin_list_explicitly_types_optional_status_parameter(status):
+    session = Session([Result(rows=[])])
+    result = await route.list_applications(status, {"user_id": "admin-1"}, session)
+    sql, params = session.calls[0]
+    assert "cast(:status as text) is null" in sql
+    assert params == {"status": status}
+    assert result == {"items": []}
