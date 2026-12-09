@@ -32,9 +32,31 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install dependencies
         working-directory: backend
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          set +e
+          python -m pip install --upgrade pip 2>&1 | tee "$GITHUB_WORKSPACE/backend-ci-install.log"
+          install_status=${PIPESTATUS[0]}
+          if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi
+          pip install -r requirements.txt 2>&1 | tee -a "$GITHUB_WORKSPACE/backend-ci-install.log"
+          install_status=${PIPESTATUS[0]}
+          exit "$install_status"
       - name: Run tests
         working-directory: backend
-        run: pytest -q
+        shell: bash
+        run: |
+          set +e
+          pytest -q 2>&1 | tee "$GITHUB_WORKSPACE/backend-ci-pytest.log"
+          test_status=${PIPESTATUS[0]}
+          echo "Pytest exit code: $test_status" >> "$GITHUB_STEP_SUMMARY"
+          exit "$test_status"
+      - name: Upload backend CI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-ci-diagnostics
+          path: |
+            backend-ci-install.log
+            backend-ci-pytest.log
+          if-no-files-found: warn
+          retention-days: 7
