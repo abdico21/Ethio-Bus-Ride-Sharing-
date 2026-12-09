@@ -123,7 +123,7 @@ async def test_device_registration_cannot_reassign_another_users_token():
         )
 
     assert error.value.status_code == 409
-    assert "where public.notification_devices.user_id = excluded.user_id" in session.statement
+    assert "where notification_devices.user_id = excluded.user_id" in session.statement
     assert session.params["user_id"] == USER_ID
     assert session.params["token"] == token
     assert session.rollbacks == 1
