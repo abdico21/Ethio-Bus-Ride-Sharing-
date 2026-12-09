@@ -1,0 +1,156 @@
+from datetime import datetime, timezone
+
+import pytest
+from fastapi import HTTPException
+
+from app.api.v1.routes import tickets
+
+
+SECRET = "qr-scan-test-secret-with-at-least-32-bytes"
+
+
+class FakeMappings:
+    def __init__(self, row=None):
+        self.row = row
+
+    def first(self):
+        return self.row
+
+
+class FakeResult:
+    def __init__(self, row=None):
+        self.row = row
+
+    def mappings(self):
+        return FakeMappings(self.row)
+
+    def first(self):
+        return self.row
+
+
+class FakeSession:
+    def __init__(self, results=None):
+        self.results = list(results or [])
+        self.calls = []
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def execute(self, statement, params):
+        self.calls.append((str(statement), params))
+        return self.results.pop(0) if self.results else FakeResult()
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+def make_qr():
+    return tickets.build_signed_qr_payload(
+        booking_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        public_ticket_code="ETHIO-TEST-001",
+        issued_at=datetime(2026, 12, 9, tzinfo=timezone.utc),
+        secret=SECRET,
+    )
+
+
+def ticket_row(qr_payload):
+    return {
+        "ticket_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "booking_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "public_ticket_code": "ETHIO-TEST-001",
+        "qr_payload": qr_payload,
+        "revoked_at": None,
+        "booking_status": "confirmed",
+        "trip_id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+        "trip_status": "boarding",
+        "driver_user_id": "driver-1",
+        "operator_owner_user_id": "operator-1",
+    }
+
+
+@pytest.mark.asyncio
+async def test_driver_not_assigned_to_trip_cannot_scan(monkeypatch):
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
+    qr = make_qr()
+    session = FakeSession([FakeResult(ticket_row(qr))])
+
+    with pytest.raises(HTTPException) as error:
+        await tickets.scan_ticket(
+            tickets.TicketScanRequest(qr_payload=qr),
+            {"user_id": "other-driver", "roles": ["driver"]},
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert session.rollbacks == 1
+    assert session.commits == 0
+    assert len(session.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_operator_must_own_trip_fleet_before_scanning(monkeypatch):
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
+    qr = make_qr()
+    session = FakeSession([FakeResult(ticket_row(qr))])
+
+    with pytest.raises(HTTPException) as error:
+        await tickets.scan_ticket(
+            tickets.TicketScanRequest(qr_payload=qr),
+            {"user_id": "different-operator", "roles": ["operator"]},
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert session.rollbacks == 1
+    assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_second_scan_is_recorded_as_duplicate(monkeypatch):
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
+    qr = make_qr()
+    session = FakeSession([
+        FakeResult(ticket_row(qr)),
+        FakeResult(row=("previous-accepted-scan",)),
+    ])
+
+    result = await tickets.scan_ticket(
+        tickets.TicketScanRequest(qr_payload=qr, device_id="gate-device-1"),
+        {"user_id": "driver-1", "roles": ["driver"]},
+        session,
+    )
+
+    assert result == {
+        "result": "duplicate",
+        "reason": "ticket_already_used",
+        "ticket_code": "ETHIO-TEST-001",
+    }
+    assert "result = 'accepted'" in session.calls[1][0]
+    assert "duplicate" in session.calls[2][0]
+    assert session.commits == 1
+    assert session.rollbacks == 0
+
+
+@pytest.mark.asyncio
+async def test_first_valid_scan_records_one_acceptance_and_audit(monkeypatch):
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
+    qr = make_qr()
+    session = FakeSession([
+        FakeResult(ticket_row(qr)),
+        FakeResult(row=None),
+    ])
+
+    result = await tickets.scan_ticket(
+        tickets.TicketScanRequest(qr_payload=qr, device_id="gate-device-2"),
+        {"user_id": "driver-1", "roles": ["driver"]},
+        session,
+    )
+
+    assert result["result"] == "accepted"
+    assert result["ticket_code"] == "ETHIO-TEST-001"
+    assert "result = 'accepted'" in session.calls[2][0]
+    assert "ticket.boarding.accepted" in session.calls[3][0]
+    assert session.commits == 1
+    assert session.rollbacks == 0
