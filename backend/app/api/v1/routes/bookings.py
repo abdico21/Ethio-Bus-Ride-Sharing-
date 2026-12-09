@@ -118,7 +118,7 @@ async def create_booking(
                 from public.trip_seats s
                 join public.bus_trips t on t.id = s.trip_id
                 where s.id = :seat_id and s.trip_id = :trip_id
-                for update of s
+                for update of s, t
                 """
             ),
             {"seat_id": payload.seat_id, "trip_id": payload.trip_id},
