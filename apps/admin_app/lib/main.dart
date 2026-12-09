@@ -644,7 +644,7 @@ class _PaymentReconciliationPageState extends State<PaymentReconciliationPage> {
           ...items.map((raw) {
             final item = Map<String,dynamic>.from(raw as Map);
             final received = item['received_at'] == null ? 'Time unavailable' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['received_at']).toLocal());
-            final amount = item['amount_minor'] == null ? 'Amount unavailable' : 'ETB ${(int.parse(item['amount_minor'].toString()) / 100).toStringAsFixed(2)}';
+            final amount = item['amount_minor'] == null ? 'Amount unavailable' : '${item['currency'] ?? '-'} ${item['amount_minor']} minor units';
             return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [Expanded(child: Text(item['failure_code']?.toString() ?? 'Payment needs review', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(item['processing_status']?.toString() ?? 'unknown'))]),
               Text('Provider: ${item['provider'] ?? '-'} • Event: ${item['event_type'] ?? '-'}'),
