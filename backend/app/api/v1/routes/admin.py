@@ -186,8 +186,13 @@ async def change_trip_status(
                       select 1
                       from public.payments p
                       where p.booking_id = b.id
-                        and p.status in ('initiated', 'pending')
-                        and (p.expires_at is null or p.expires_at > now())
+                        and (
+                          p.status = 'succeeded'
+                          or (
+                            p.status in ('initiated', 'pending')
+                            and (p.expires_at is null or p.expires_at > now())
+                          )
+                        )
                     )
                   )
                 )
