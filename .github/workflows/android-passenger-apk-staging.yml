@@ -5,13 +5,17 @@ on:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
-      - '.github/workflows/      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/sign_android_apk.sh'
       - '.github/scripts/disable_android_release_lint.py'
-android-passenger-apk-staging.yml'
+      - '.github/workflows/android-passenger-apk-staging.yml'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/disable_android_release_lint.py'
   push:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
   workflow_dispatch:
 
@@ -78,7 +82,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk
+        run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Passenger APK
         uses: actions/upload-artifact@v4

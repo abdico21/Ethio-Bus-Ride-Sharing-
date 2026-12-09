@@ -6,14 +6,16 @@ on:
       - staging
     paths:
       - 'apps/operator_app/**'
-      - '.github/workflows/      - '.github/scripts/sign_android_apk.sh'
-android-operator-apk-staging.yml'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/workflows/android-operator-apk-staging.yml'
+      - '.github/scripts/sign_android_apk.sh'
       - '.github/scripts/patch_operator_auth.py'
   push:
     branches:
       - staging
     paths:
       - 'apps/operator_app/**'
+      - '.github/scripts/sign_android_apk.sh'
       - '.github/workflows/android-operator-apk-staging.yml'
       - '.github/scripts/patch_operator_auth.py'
   workflow_dispatch:
@@ -122,7 +124,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash .github/scripts/sign_android_apk.sh apps/operator_app/build/app/outputs/flutter-apk/app-release-signed.apk
+        run: bash .github/scripts/sign_android_apk.sh apps/operator_app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Operator APK
         uses: actions/upload-artifact@v4
