@@ -65,15 +65,32 @@ keytool_check="$(keytool -list -keystore "$keystore" -storetype "$ks_type" -stor
 }
 echo "::notice::Keystore alias and store password validation passed."
 signed_path="${apk_path%.apk}-signed.apk"
-"$apksigner" sign \
+echo "::notice::Checkpoint: signing APK with the validated staging keystore."
+if sign_output="$("$apksigner" sign \
   --ks "$keystore" \
   --ks-type "$ks_type" \
   --ks-key-alias "$ANDROID_KEY_ALIAS" \
   --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
   --key-pass env:ANDROID_KEY_PASSWORD \
   --out "$signed_path" \
-  "$apk_path"
-verify_output="$("$apksigner" verify --verbose --print-certs "$signed_path" 2>&1)"
+  "$apk_path" 2>&1)"; then
+  [[ -z "$sign_output" ]] || printf '%s\\n' "$sign_output"
+  echo "::notice::APK signing command completed."
+else
+  sign_status=$?
+  echo "::error::apksigner failed with exit code $sign_status. Safe diagnostic:"
+  printf '%s\\n' "$sign_output" | head -n 20
+  exit "$sign_status"
+fi
+echo "::notice::Checkpoint: verifying signed APK certificate."
+if verify_output="$("$apksigner" verify --verbose --print-certs "$signed_path" 2>&1)"; then
+  :
+else
+  verify_status=$?
+  echo "::error::apksigner verification failed with exit code $verify_status. Safe diagnostic:"
+  printf '%s\\n' "$verify_output" | head -n 20
+  exit "$verify_status"
+fi
 actual_cert="$(printf '%s\n' "$verify_output" | grep -Eio 'Signer #1 certificate SHA-256 digest:[[:space:]]*[0-9a-f:]+' | head -n 1 | sed -E 's/.*digest:[[:space:]]*//I' | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
 echo "::notice::Staging APK signer certificate SHA-256: ${actual_cert:-unparsed}"
 echo "::notice::Expected staging certificate SHA-256: ${EXPECTED_CERT_SHA256}"
