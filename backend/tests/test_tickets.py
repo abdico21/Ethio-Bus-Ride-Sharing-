@@ -123,7 +123,8 @@ def test_ticket_scan_locks_trip_row_against_concurrent_cancellation(monkeypatch)
             return self.row
 
     class ScanSession:
-        def __init__(self):
+        def __init__(self, vehicle_status="verified"):
+            self.vehicle_status = vehicle_status
             self.lock_query = ""
             self.commits = 0
             self.rollbacks = 0
@@ -143,6 +144,7 @@ def test_ticket_scan_locks_trip_row_against_concurrent_cancellation(monkeypatch)
                     "trip_id": trip_id,
                     "trip_status": "boarding",
                     "driver_user_id": "driver-test",
+                    "vehicle_status": self.vehicle_status,
                     "operator_owner_user_id": None,
                 })
             if "select id from public.ticket_scans" in sql:
@@ -166,7 +168,72 @@ def test_ticket_scan_locks_trip_row_against_concurrent_cancellation(monkeypatch)
 
     assert result["result"] == "accepted"
     assert "join public.bus_trips bt" in session.lock_query.lower()
-    assert "for update of t, b, bt" in session.lock_query.lower()
+    assert "join public.vehicles v" in session.lock_query.lower()
+    assert "for update of t, b, bt, v" in session.lock_query.lower()
     assert session.commits == 1
     assert session.rollbacks == 0
     assert len(session.write_queries) == 2
+
+
+@pytest.mark.asyncio
+async def test_ticket_scan_rejects_unverified_vehicle(monkeypatch):
+    from app.api.v1.routes import tickets as ticket_routes
+
+    monkeypatch.setattr(ticket_routes.settings, "ticket_signing_secret", SECRET)
+    monkeypatch.setattr(ticket_routes, "verify_signed_qr_payload", lambda payload, secret: True)
+
+    booking_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    ticket_code = "ETB-TEST-0002"
+    qr_payload = json.dumps({"claims": {"booking_id": booking_id, "ticket_code": ticket_code}})
+
+    class Result:
+        def __init__(self, row=None):
+            self.row = row
+
+        def mappings(self):
+            return self
+
+        def first(self):
+            return self.row
+
+    class UnverifiedVehicleSession:
+        def __init__(self):
+            self.commits = 0
+            self.writes = []
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            if "from public.tickets t" in sql:
+                return Result({
+                    "ticket_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                    "booking_id": booking_id,
+                    "public_ticket_code": ticket_code,
+                    "qr_payload": qr_payload,
+                    "revoked_at": None,
+                    "booking_status": "confirmed",
+                    "trip_id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "trip_status": "boarding",
+                    "driver_user_id": "driver-test",
+                    "vehicle_status": "maintenance",
+                    "operator_owner_user_id": None,
+                })
+            self.writes.append(sql)
+            return Result()
+
+        async def commit(self):
+            self.commits += 1
+
+        async def rollback(self):
+            raise AssertionError("Rejected vehicle scan should be recorded, not rolled back")
+
+    session = UnverifiedVehicleSession()
+    result = await ticket_routes.scan_ticket(
+        ticket_routes.TicketScanRequest(qr_payload=qr_payload, device_id="test-device"),
+        {"user_id": "driver-test", "roles": ["driver"]},
+        session,
+    )
+
+    assert result["result"] == "rejected"
+    assert result["reason"] == "vehicle_not_verified"
+    assert session.commits == 1
+    assert len(session.writes) == 1
