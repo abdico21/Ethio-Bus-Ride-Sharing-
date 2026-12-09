@@ -105,3 +105,26 @@ async def test_device_unregister_only_targets_the_authenticated_users_token():
     assert "where user_id = :user_id and fcm_token = :token" in session.statement
     assert session.params["user_id"] == USER_ID
     assert session.commits == 1
+
+
+@pytest.mark.asyncio
+async def test_device_registration_cannot_reassign_another_users_token():
+    from fastapi import HTTPException
+    from app.api.v1.routes.notifications import DeviceRegistration, register_device
+
+    token = "fcm-token-" + "y" * 40
+    session = FakeSession(FakeResult(row=None))
+
+    with pytest.raises(HTTPException) as error:
+        await register_device(
+            payload=DeviceRegistration(token=token, platform="android"),
+            user={"user_id": USER_ID},
+            session=session,
+        )
+
+    assert error.value.status_code == 409
+    assert "where public.notification_devices.user_id = excluded.user_id" in session.statement
+    assert session.params["user_id"] == USER_ID
+    assert session.params["token"] == token
+    assert session.rollbacks == 1
+    assert session.commits == 0
