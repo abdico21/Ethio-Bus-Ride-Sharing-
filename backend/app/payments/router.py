@@ -676,6 +676,9 @@ def create_payment_router(
                     return {"accepted": True}
                 event_id = prior["id"]
             await db.commit()
+        except HTTPException:
+            await db.rollback()
+            raise
         except Exception as exc:
             await db.rollback()
             raise HTTPException(503, "Unable to record provider event") from exc
