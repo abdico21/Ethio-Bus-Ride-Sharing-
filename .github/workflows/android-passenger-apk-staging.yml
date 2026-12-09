@@ -70,6 +70,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
+          flutter test
       - name: Build staging release APK
         working-directory: apps/passenger_app
         run: |
