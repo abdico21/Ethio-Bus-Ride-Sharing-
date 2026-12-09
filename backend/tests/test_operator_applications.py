@@ -159,3 +159,36 @@ async def test_admin_list_explicitly_types_optional_status_parameter(status):
     assert "cast(:status as text) is null" in sql
     assert params == {"status": status}
     assert result == {"items": []}
+
+@pytest.mark.asyncio
+async def test_concurrent_operator_application_insert_returns_conflict():
+    from sqlalchemy.exc import IntegrityError
+
+    class UniqueViolation(Exception):
+        sqlstate = "23505"
+
+    class FailingInsertSession(Session):
+        def __init__(self):
+            super().__init__([Result()])
+            self.rollbacks = 0
+
+        async def execute(self, statement, params):
+            self.calls.append((str(statement), params))
+            if len(self.calls) == 2:
+                raise IntegrityError("insert operator application", {}, UniqueViolation())
+            return self.results.pop(0)
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    session = FailingInsertSession()
+    payload = route.OperatorApplicationCreate(
+        legal_name="Wollo Association", display_name="Wollo",
+        contact_phone="+251911111111", contact_email="rep@example.com"
+    )
+    with pytest.raises(HTTPException) as error:
+        await route.submit_application(payload, {"user_id": "user-1"}, session)
+
+    assert error.value.status_code == 409
+    assert session.rollbacks == 1
+    assert session.commits == 0
