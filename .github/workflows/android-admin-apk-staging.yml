@@ -67,6 +67,12 @@ jobs:
       - name: Resolve Flutter dependencies
         working-directory: apps/admin_app
         run: flutter pub get
+      - name: Analyze Admin app source
+        working-directory: apps/admin_app
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Admin widget and unit tests
+        working-directory: apps/admin_app
+        run: flutter test --no-pub
       - name: Build release APK for staging v2
         working-directory: apps/admin_app
         env:
