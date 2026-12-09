@@ -22,6 +22,13 @@ from app.core.config import settings
 from app.tickets.service import issue_ticket_for_confirmed_booking
 
 
+def _successful_payment_reconciliation_code(booking_status: str | None) -> str | None:
+    """Keep successful charges visible for reconciliation unless the booking is confirmed."""
+    if booking_status != "confirmed":
+        return "payment_succeeded_booking_not_confirmed"
+    return None
+
+
 def _payment_state_can_be_confirmed(payment_status: str) -> bool:
     """Only an open payment attempt may transition to succeeded."""
     return payment_status in {"initiated", "pending"}
@@ -709,12 +716,14 @@ def create_payment_router(
                     {"booking_id": payment["booking_id"]},
                 )
                 confirmed = confirmed_booking.mappings().first()
-                if confirmed and confirmed["status"] == "confirmed":
+                booking_status = confirmed["status"] if confirmed else None
+                if booking_status == "confirmed":
                     await issue_ticket_for_confirmed_booking(
                         db, booking_id=payment["booking_id"],
                         signing_secret=settings.ticket_signing_secret,
                     )
-                await _mark_event(db, event_id, "processed", None)
+                reconciliation_code = _successful_payment_reconciliation_code(booking_status)
+                await _mark_event(db, event_id, "processed", reconciliation_code)
                 return {"accepted": True}
 
             # Never resurrect a failed/cancelled/refunded payment from a late callback.
