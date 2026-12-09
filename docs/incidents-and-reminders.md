@@ -4,7 +4,7 @@
 
 When a booking changes from a non-confirmed state to `confirmed`, migration 0010's database trigger creates up to two reminder rows for the passenger: 24 hours and 2 hours before the scheduled departure. A reminder is not created when its scheduled time has already passed. The internal dispatcher processes at most 100 due rows per invocation, locks rows with `SKIP LOCKED`, checks that the booking is still confirmed and the trip is scheduled/boarding, writes the durable in-app notification and marks the reminder sent in one database transaction. FCM delivery is best-effort after commit.
 
-The GitHub Actions workflow `.github/workflows/trip-reminders.yml` runs every 15 minutes. Configure:
+The GitHub Actions workflow `.github/workflows/trip-reminders.yml` runs every 30 minutes (and can also be started manually). This cadence is a free-tier compromise; scheduled GitHub Actions runs can be delayed, and Render Free may cold-start after inactivity. Configure:
 
 - Backend environment secret `REMINDER_JOB_SECRET`: a long random value.
 - GitHub Actions secret `ETHIO_BUS_API_BASE_URL`: API origin, for example `https://your-service.example` (no `/api/v1` suffix).
