@@ -95,6 +95,8 @@ async def test_booking_creation_locks_trip_row_against_concurrent_cancellation(m
 
     assert result["id"] == booking_id
     assert "join public.bus_trips t" in session.seat_lock_query.lower()
-    assert "for update of s, t" in session.seat_lock_query.lower()
+    assert "join public.vehicles v" in session.seat_lock_query.lower()
+    assert "join public.routes r" in session.seat_lock_query.lower()
+    assert "for update of s, t, v, r" in session.seat_lock_query.lower()
     assert session.commits == 1
     assert session.rollbacks == 0
