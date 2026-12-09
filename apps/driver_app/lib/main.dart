@@ -73,6 +73,19 @@ class ApiClient {
   Future<void> registerDevice(String token) async { await authorize(); await dio.post('/notifications/devices', data: {'token': token, 'platform': 'android', 'device_label': 'Ethio Bus driver'}); }
   Future<void> unregisterDevice(String token) async { await authorize(); await dio.delete('/notifications/devices', queryParameters: {'token': token}); }
 
+  Future<Map<String, dynamic>> submitDriverApplication(Map<String, dynamic> data) async {
+    await authorize();
+    final response = await dio.post('/driver-applications', data: data);
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>?> myDriverApplication() async {
+    await authorize();
+    final response = await dio.get('/driver-applications/mine');
+    final value = response.data['application'];
+    return value == null ? null : Map<String, dynamic>.from(value as Map);
+  }
+
   Future<List<Map<String, dynamic>>> trips() async {
     await authorize();
     final response = await dio.get('/crew/driver/trips');
@@ -258,6 +271,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('My assigned trips'), actions: [
           IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
+          IconButton(tooltip: 'Driver application', icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
           IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: 'Sign out'),
         ]),
@@ -806,3 +820,147 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
     }),
   );
 }
+
+class DriverApplicationPage extends StatefulWidget {
+  const DriverApplicationPage({super.key, required this.api});
+  final ApiClient api;
+  @override
+  State<DriverApplicationPage> createState() => _DriverApplicationPageState();
+}
+
+class _DriverApplicationPageState extends State<DriverApplicationPage> {
+  final formKey = GlobalKey<FormState>();
+  final licenseNumber = TextEditingController();
+  final licenseClass = TextEditingController();
+  final experience = TextEditingController(text: '0');
+  final phone = TextEditingController();
+  final notes = TextEditingController();
+  DateTime expiryDate = DateTime.now().add(const Duration(days: 365));
+  bool busy = false;
+  String? message;
+  String? error;
+  Map<String, dynamic>? existing;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadApplication();
+  }
+
+  Future<void> _loadApplication() async {
+    try {
+      final result = await widget.api.myDriverApplication();
+      if (mounted) setState(() { existing = result; loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { error = widget.api.errorMessage(e); loading = false; });
+    }
+  }
+
+  Future<void> _chooseExpiry() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: expiryDate,
+      firstDate: DateTime.now().add(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (selected != null && mounted) setState(() => expiryDate = selected);
+  }
+
+  Future<void> _submit() async {
+    if (!formKey.currentState!.validate()) return;
+    setState(() { busy = true; error = null; message = null; });
+    try {
+      final result = await widget.api.submitDriverApplication({
+        'license_number': licenseNumber.text.trim(),
+        'license_class': licenseClass.text.trim(),
+        'license_expiry_date': expiryDate.toIso8601String().substring(0, 10),
+        'experience_years': int.parse(experience.text.trim()),
+        'contact_phone': phone.text.trim(),
+        'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
+      });
+      if (mounted) setState(() {
+        existing = result;
+        message = 'Application submitted. It will remain pending until an administrator reviews your licence details.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = widget.api.errorMessage(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController controller, String label, {
+    TextInputType type = TextInputType.text,
+    String? Function(String?)? validator,
+    int lines = 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: controller,
+      keyboardType: type,
+      maxLines: lines,
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      validator: validator ?? (value) => value == null || value.trim().isEmpty ? 'Required' : null,
+    ),
+  );
+
+  @override
+  void dispose() {
+    licenseNumber.dispose(); licenseClass.dispose(); experience.dispose();
+    phone.dispose(); notes.dispose(); super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Driver application')),
+    body: loading
+      ? const Center(child: CircularProgressIndicator())
+      : existing != null
+        ? ListView(padding: const EdgeInsets.all(20), children: [
+            const Icon(Icons.assignment_turned_in_outlined, size: 52, color: Color(0xff0F6F3A)),
+            const SizedBox(height: 12),
+            Text('Application status: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
+            Text('Licence: ${existing!['license_number']} • Class ${existing!['license_class']}'),
+            Text('Experience: ${existing!['experience_years']} years'),
+            if (existing!['review_note'] != null) Text('Administrator note: ${existing!['review_note']}'),
+            const SizedBox(height: 12),
+            const Text('Your application is already on file. Contact support if your details need correction.'),
+          ])
+        : Form(
+            key: formKey,
+            child: ListView(padding: const EdgeInsets.all(20), children: [
+              Text('Apply to drive with Ethio Bus', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              const Text('Use your own verified account. An administrator must review and approve your application before driver features are enabled.'),
+              const SizedBox(height: 18),
+              _field(licenseNumber, 'Driving licence number'),
+              _field(licenseClass, 'Licence class (e.g. B, C, D)'),
+              OutlinedButton.icon(
+                onPressed: _chooseExpiry,
+                icon: const Icon(Icons.calendar_month),
+                label: Text('Licence expiry: ${expiryDate.toIso8601String().substring(0, 10)}'),
+              ),
+              const SizedBox(height: 12),
+              _field(experience, 'Driving experience (years)', type: TextInputType.number,
+                validator: (value) {
+                  final n = int.tryParse(value ?? '');
+                  return n == null || n < 0 || n > 60 ? 'Enter a number from 0 to 60' : null;
+                }),
+              _field(phone, 'Contact phone', type: TextInputType.phone),
+              _field(notes, 'Additional information (optional)', lines: 3,
+                validator: (_) => null),
+              FilledButton.icon(
+                onPressed: busy ? null : _submit,
+                icon: const Icon(Icons.send),
+                label: Text(busy ? 'Submitting…' : 'Submit for review'),
+              ),
+              if (message != null) Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(message!, style: const TextStyle(color: Color(0xff0F6F3A))),
+              ),
+            ]),
+          ),
+  );
+}
+
