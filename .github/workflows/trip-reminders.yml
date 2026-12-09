@@ -1,6 +1,9 @@
 name: Dispatch scheduled trip reminders
 
 on:
+  schedule:
+    # Keep the free-tier scheduler within typical monthly CI minute budgets.
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -22,4 +25,12 @@ jobs:
           API_BASE_URL: ${{ secrets.ETHIO_BUS_API_BASE_URL }}
           JOB_SECRET: ${{ secrets.REMINDER_JOB_SECRET }}
         run: |
-          curl --fail-with-body --silent --show-error             --request POST             --header "X-Job-Secret: ${JOB_SECRET}"             "${API_BASE_URL%/}/api/v1/internal/jobs/trip-reminders/dispatch"
+          case "${API_BASE_URL%/}" in
+            */api/v1) echo 'API_BASE_URL must be the API origin without /api/v1'; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error \
+            --connect-timeout 10 --max-time 120 \
+            --retry 2 --retry-all-errors --retry-delay 10 \
+            --request POST \
+            --header "X-Job-Secret: ${JOB_SECRET}" \
+            "${API_BASE_URL%/}/api/v1/internal/jobs/trip-reminders/dispatch"
