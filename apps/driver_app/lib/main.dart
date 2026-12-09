@@ -150,19 +150,31 @@ class ApiClient {
 
 }
 
-class DriverApp extends StatelessWidget {
+final GlobalKey<NavigatorState> driverNavigatorKey = GlobalKey<NavigatorState>();
+
+class DriverApp extends StatefulWidget {
   const DriverApp({super.key});
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Ethio Bus Driver',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)),
-          useMaterial3: true,
-        ),
-        home: Supabase.instance.client.auth.currentSession == null
-            ? const SignInPage()
-            : const DriverHomePage(),
+  @override State<DriverApp> createState() => _DriverAppState();
+}
+
+class _DriverAppState extends State<DriverApp> {
+  StreamSubscription<AuthState>? _authSubscription;
+  @override void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event != AuthChangeEvent.signedOut) return;
+      driverNavigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false,
       );
+    });
+  }
+  @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
+  @override Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: driverNavigatorKey,
+    title: 'Ethio Bus Driver',
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
+    home: Supabase.instance.client.auth.currentSession == null ? const SignInPage() : const DriverHomePage(),
+  );
 }
 
 class SignInPage extends StatefulWidget {
@@ -262,9 +274,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
   Future<void> signOut() async {
     try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {}
     await Supabase.instance.client.auth.signOut();
-    if (mounted) Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const SignInPage()),
-    );
   }
 
   @override
