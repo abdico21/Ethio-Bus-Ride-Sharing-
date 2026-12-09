@@ -105,9 +105,13 @@ jobs:
         working-directory: apps/operator_app
         run: flutter pub get
 
-      - name: Analyze patched Operator app source
+      - name: Analyze Operator app source
         working-directory: apps/operator_app
-        run: flutter analyze --no-pub --no-fatal-infos lib/main.dart
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Run Operator widget and unit tests
+        working-directory: apps/operator_app
+        run: flutter test --no-pub
 
       - name: Build release APK for staging
         working-directory: apps/operator_app
