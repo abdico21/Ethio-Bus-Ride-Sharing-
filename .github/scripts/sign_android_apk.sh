@@ -62,8 +62,8 @@ signed_path="${apk_path%.apk}-signed.apk"
   --key-pass env:ANDROID_KEY_PASSWORD \
   --out "$signed_path" \
   "$apk_path"
-verify_output="$("$apksigner" verify --verbose --print-certs "$signed_path")"
-actual_cert="$(printf '%s\n' "$verify_output" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+verify_output="$("$apksigner" verify --verbose --print-certs "$signed_path" 2>&1)"
+actual_cert="$(printf '%s\n' "$verify_output" | grep -Eio 'Signer #1 certificate SHA-256 digest:[[:space:]]*[0-9a-f:]+' | head -n 1 | sed -E 's/.*digest:[[:space:]]*//I' | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
 echo "::notice::Staging APK signer certificate SHA-256: ${actual_cert:-unparsed}"
 echo "::notice::Expected staging certificate SHA-256: ${EXPECTED_CERT_SHA256}"
 if [[ "$actual_cert" != "$EXPECTED_CERT_SHA256" ]]; then
