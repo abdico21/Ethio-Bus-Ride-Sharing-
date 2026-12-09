@@ -70,7 +70,7 @@ jobs:
         working-directory: apps/operator_app
         run: flutter create --platforms=android --org et.ethiobus.staging .
 
-      - name: Assign collision-free v2 Android application ID
+      - name: Assign collision-free v3 Android application ID
         working-directory: apps/operator_app
         shell: bash
         run: |
@@ -82,11 +82,11 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v2"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
           if count != 1:
               raise SystemExit('Could not safely replace the expected staging applicationId')
           path.write_text(source)
-          print('Set applicationId to et.ethiobus.staging.ethio_bus_operator_v2')
+          print('Set applicationId to et.ethiobus.staging.ethio_bus_operator_v3')
           PY
 
       - name: Configure Supabase email confirmation deep link
@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v2"' android/app
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v3"' android/app
           grep -q 'et.ethiobus.staging.operator' android/app/src/main/AndroidManifest.xml
           echo "Verified isolated application ID and Supabase callback scheme."
 
@@ -134,7 +134,7 @@ jobs:
       - name: Upload Operator APK
         uses: actions/upload-artifact@v4
         with:
-          name: ethio-bus-operator-staging-email-confirmation-fix
+          name: ethio-bus-operator-staging-v3-unique-package
           path: apps/operator_app/build/app/outputs/flutter-apk/app-release-signed.apk
           if-no-files-found: error
           retention-days: 14
