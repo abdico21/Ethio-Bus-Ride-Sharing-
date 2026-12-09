@@ -104,6 +104,7 @@ class AdminApi {
     final approvedStatus = kind == 'vehicle' && status == 'active' ? 'verified' : status;
     await dio.patch(path, data: {'status': approvedStatus, 'reason': 'Reviewed in Ethio Bus Admin App'});
   }
+  Future<List<dynamic>> paymentReconciliation() async { await auth(); final r = await dio.get('/admin/payment-reconciliation'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> incidents() async { await auth(); final r = await dio.get('/incidents'); return List<dynamic>.from(r.data['items']); }
   Future<void> updateIncident(String id, String status, {String? note}) async {
     await auth();
@@ -162,8 +163,8 @@ class _AdminHomeState extends State<AdminHome> {
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers')]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), PaymentReconciliationPage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.payments_outlined), label: 'Reconcile')]),
   );
 }
 
@@ -615,4 +616,46 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
       }),
     ]));
   });
+}
+
+
+class PaymentReconciliationPage extends StatefulWidget {
+  const PaymentReconciliationPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<PaymentReconciliationPage> createState() => _PaymentReconciliationPageState();
+}
+class _PaymentReconciliationPageState extends State<PaymentReconciliationPage> {
+  late Future<List<dynamic>> future = widget.api.paymentReconciliation();
+  Future<void> refresh() async { final next = widget.api.paymentReconciliation(); setState(() => future = next); await next; }
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return ErrorPanel(error: 'Could not load payment reconciliation: ${snapshot.error}', retry: refresh);
+      final items = snapshot.data ?? [];
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(padding: const EdgeInsets.all(12), children: [
+          Row(children: [Expanded(child: Text('Payment reconciliation', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+          const Text('Administrator-only review queue. These records need manual investigation; this screen does not issue refunds or change payment states.'),
+          const SizedBox(height: 12),
+          if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No payment reconciliation items.'))),
+          ...items.map((raw) {
+            final item = Map<String,dynamic>.from(raw as Map);
+            final received = item['received_at'] == null ? 'Time unavailable' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['received_at']).toLocal());
+            final amount = item['amount_minor'] == null ? 'Amount unavailable' : 'ETB ${(int.parse(item['amount_minor'].toString()) / 100).toStringAsFixed(2)}';
+            return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [Expanded(child: Text(item['failure_code']?.toString() ?? 'Payment needs review', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(item['processing_status']?.toString() ?? 'unknown'))]),
+              Text('Provider: ${item['provider'] ?? '-'} • Event: ${item['event_type'] ?? '-'}'),
+              Text('Payment: ${item['payment_status'] ?? 'not matched'} • Booking: ${item['booking_status'] ?? 'unknown'}'),
+              Text('Amount: $amount • Currency: ${item['currency'] ?? '-'}'),
+              Text('Payment ID: ${item['payment_id'] ?? '-'}'),
+              Text('Booking ID: ${item['booking_id'] ?? '-'}'),
+              Text('Received: $received'),
+            ])));
+          }),
+        ]),
+      );
+    },
+  );
 }
