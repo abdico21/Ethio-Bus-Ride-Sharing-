@@ -3,11 +3,13 @@ name: Flutter CI
 on:
   workflow_dispatch:
   pull_request:
+    branches: [staging]
     paths:
       - "apps/**"
       - "packages/**"
       - ".github/workflows/flutter-ci.yml"
   push:
+    branches: [staging]
     paths:
       - "apps/**"
       - "packages/**"
