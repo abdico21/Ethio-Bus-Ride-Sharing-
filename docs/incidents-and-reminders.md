@@ -4,13 +4,13 @@
 
 When a booking changes from a non-confirmed state to `confirmed`, migration 0010's database trigger creates up to two reminder rows for the passenger: 24 hours and 2 hours before the scheduled departure. A reminder is not created when its scheduled time has already passed. The internal dispatcher processes at most 100 due rows per invocation, locks rows with `SKIP LOCKED`, checks that the booking is still confirmed and the trip is scheduled/boarding, writes the durable in-app notification and marks the reminder sent in one database transaction. FCM delivery is best-effort after commit.
 
-The GitHub Actions workflow `.github/workflows/trip-reminders.yml` runs every 30 minutes (and can also be started manually). This cadence is a free-tier compromise; scheduled GitHub Actions runs can be delayed, and Render Free may cold-start after inactivity. Configure:
+The GitHub Actions workflow `.github/workflows/trip-reminders.yml` is currently manual-dispatch only on the `staging` branch. GitHub scheduled workflows run from the repository's default branch (`main`), so adding a cron schedule to `staging` would not execute. The default branch is intentionally left untouched to protect production. Configure:
 
-- Backend environment secret `REMINDER_JOB_SECRET`: a long random value.
+- Backend environment variable `REMINDER_JOB_SECRET`: a long random value. It is not currently present in the staging Render service, so the endpoint correctly fails closed until it is configured.
 - GitHub Actions secret `ETHIO_BUS_API_BASE_URL`: API origin, for example `https://your-service.example` (no `/api/v1` suffix).
 - GitHub Actions secret `REMINDER_JOB_SECRET`: the same value as the backend secret.
 
-The dispatcher endpoint is `POST /api/v1/internal/jobs/trip-reminders/dispatch` and requires `X-Job-Secret`. It fails closed if the backend secret is unset. Do not put this secret in Flutter, source control, logs or a public URL. GitHub scheduled workflows may be delayed; this is a best-effort free-tier scheduler, not a guaranteed delivery SLA.
+The dispatcher endpoint is `POST /api/v1/internal/jobs/trip-reminders/dispatch` and requires `X-Job-Secret`. It fails closed if the backend secret is unset. Do not put this secret in Flutter, source control, logs or a public URL. The staging workflow can be run manually after both secrets are configured. A recurring scheduler still needs to be connected without changing the production default branch; any free external scheduler must keep the job secret private.
 
 ## Incident reporting / SOS
 
@@ -22,7 +22,7 @@ This is an incident-reporting workflow, not an emergency call center, dispatch s
 
 ## Database and deployment
 
-Apply migration `20261205120000_0010_reminders_and_incidents.sql` after migrations 0001–0009. The tables have RLS enabled and direct `anon`/`authenticated` privileges revoked; all operations pass through the authenticated FastAPI service. Existing confirmed bookings are not backfilled by the trigger; it schedules reminders on future transitions to `confirmed`.
+Migration `20261205164746_0010_reminders_and_incidents.sql` is already applied to the staging database. The tables have RLS enabled and direct `anon`/`authenticated` privileges revoked; all operations pass through the authenticated FastAPI service. Existing confirmed bookings are not backfilled by the trigger; it schedules reminders on future transitions to `confirmed`.
 
 
 ## Mobile safety workflow integration
