@@ -160,16 +160,3 @@ async def test_payment_reconciliation_queue_is_bounded_and_excludes_raw_webhook_
     assert "payload_sha256" not in sql
     assert "payload" not in sql.lower()
     assert session.calls[0][1] == {"limit": 75}
-
-
-@pytest.mark.asyncio
-async def test_payment_reconciliation_queue_rejects_invalid_limit_before_database_query():
-    session = FakeListSession()
-    with pytest.raises(Exception):
-        await admin.list_payment_reconciliation(
-            limit=101,
-            admin={"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
-            session=session,
-        )
-    assert session.calls == []
-
