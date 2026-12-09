@@ -74,3 +74,20 @@ def test_terminal_or_unknown_payment_states_cannot_be_confirmed(payment_status):
     from app.payments.router import _payment_state_can_be_confirmed
 
     assert _payment_state_can_be_confirmed(payment_status) is False
+
+
+@pytest.mark.parametrize(
+    ("booking_status", "expected"),
+    [
+        ("confirmed", None),
+        ("cancelled", "payment_succeeded_booking_not_confirmed"),
+        ("pending", "payment_succeeded_booking_not_confirmed"),
+        (None, "payment_succeeded_booking_not_confirmed"),
+    ],
+)
+def test_succeeded_payment_without_confirmed_booking_is_flagged_for_reconciliation(
+    booking_status, expected
+):
+    from app.payments.router import _successful_payment_reconciliation_code
+
+    assert _successful_payment_reconciliation_code(booking_status) == expected
