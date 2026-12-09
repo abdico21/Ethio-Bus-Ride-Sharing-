@@ -542,3 +542,49 @@ async def create_trip(
                  {"seat_count": len(cleaned_codes), "vehicle_id": str(trip.vehicle_id)})
     await session.commit()
     return {**dict(row), "seat_count": len(cleaned_codes)}
+
+@router.get("/payment-reconciliation")
+async def list_payment_reconciliation(
+    limit: int = Query(default=50, ge=1, le=100),
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """List payment callbacks requiring administrator reconciliation.
+
+    This endpoint intentionally excludes webhook payloads, signatures, and
+    provider credentials. It is administrator-only and read-only.
+    """
+    result = await session.execute(text("""
+        select
+          e.id::text as event_id,
+          e.provider,
+          e.provider_event_id,
+          e.event_type,
+          e.processing_status,
+          e.received_at,
+          e.processed_at,
+          e.failure_code,
+          p.id::text as payment_id,
+          p.status::text as payment_status,
+          p.amount_minor,
+          p.currency,
+          b.id::text as booking_id,
+          coalesce(b.status::text, 'missing') as booking_status
+        from public.payment_webhook_events e
+        left join public.payments p
+          on p.provider = e.provider
+         and p.provider_reference = e.provider_reference
+        left join public.bookings b on b.id = p.booking_id
+        where e.failure_code in (
+            'payment_succeeded_booking_not_confirmed',
+            'late_success_refund_review_required'
+        )
+        or (
+            p.status::text = 'succeeded'
+            and coalesce(b.status::text, 'missing') <> 'confirmed'
+        )
+        order by e.received_at desc
+        limit :limit
+    """), {"limit": limit})
+    return {"items": [dict(row) for row in result.mappings().all()], "limit": limit}
+
