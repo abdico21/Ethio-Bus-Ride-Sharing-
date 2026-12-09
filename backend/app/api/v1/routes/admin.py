@@ -144,12 +144,48 @@ async def change_trip_status(
 ) -> dict[str, Any]:
     allowed = {"draft", "scheduled", "boarding", "in_progress", "completed", "cancelled"}
     if change.status not in allowed: raise HTTPException(422, "Invalid trip status")
+    current_result = await session.execute(text("""
+        select status::text as status
+        from public.bus_trips
+        where id = :id
+        for update
+    """), {"id": str(trip_id)})
+    current = current_result.mappings().one_or_none()
+    if current is None:
+        await session.rollback()
+        raise HTTPException(404, "Trip not found")
+
+    current_status = current["status"]
+    if current_status in {"completed", "cancelled"} and change.status != current_status:
+        await session.rollback()
+        raise HTTPException(409, "Completed or cancelled trips cannot be reopened or changed.")
+
+    if change.status == "cancelled" and current_status != "cancelled":
+        active_result = await session.execute(text("""
+            select count(*)::int as active_count
+            from public.bookings
+            where trip_id = :id and status in ('pending', 'confirmed')
+        """), {"id": str(trip_id)})
+        active_count = int(active_result.scalar_one())
+        if active_count:
+            await session.rollback()
+            raise HTTPException(
+                409,
+                "Trip has active passenger bookings. Complete the passenger cancellation and payment-refund review workflow before cancelling it.",
+            )
+
+    if change.status == current_status:
+        await session.commit()
+        return {"id": str(trip_id), "status": current_status}
+
     result = await session.execute(text("""
         update public.bus_trips set status = cast(:status as public.trip_status)
         where id = :id returning id, status::text as status
     """), {"id": str(trip_id), "status": change.status})
     row = result.mappings().one_or_none()
-    if row is None: raise HTTPException(404, "Trip not found")
+    if row is None:
+        await session.rollback()
+        raise HTTPException(404, "Trip not found")
     await _audit(session, admin["user_id"], "trip.status_changed", "bus_trip", str(trip_id), {"status": change.status, "reason": change.reason})
     await session.commit()
     return dict(row)
