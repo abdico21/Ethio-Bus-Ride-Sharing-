@@ -31,12 +31,16 @@ async def register_device(
             insert into public.notification_devices (user_id, fcm_token, platform, device_label)
             values (:user_id, :token, :platform, :label)
             on conflict (fcm_token) do update
-              set user_id = excluded.user_id, platform = excluded.platform,
+              set platform = excluded.platform,
                   device_label = excluded.device_label, last_seen_at = now()
+              where public.notification_devices.user_id = excluded.user_id
             returning id::text as id, platform, last_seen_at
         """), {"user_id": user["user_id"], "token": payload.token,
                "platform": payload.platform, "label": payload.device_label})
-        row = result.mappings().one()
+        row = result.mappings().first()
+        if row is None:
+            await session.rollback()
+            raise HTTPException(status_code=409, detail="This device token is already registered to another account")
         await session.commit()
         return dict(row)
     except SQLAlchemyError as exc:
