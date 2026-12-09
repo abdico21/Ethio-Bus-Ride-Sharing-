@@ -174,8 +174,24 @@ async def change_trip_status(
     if change.status == "cancelled":
         active_result = await session.execute(text("""
             select count(*)::int as active_count
-            from public.bookings
-            where trip_id = :id and status in ('pending', 'confirmed')
+            from public.bookings b
+            where b.trip_id = :id
+              and (
+                b.status = 'confirmed'
+                or (
+                  b.status = 'pending'
+                  and (
+                    b.created_at >= now() - interval '10 minutes'
+                    or exists (
+                      select 1
+                      from public.payments p
+                      where p.booking_id = b.id
+                        and p.status in ('initiated', 'pending')
+                        and (p.expires_at is null or p.expires_at > now())
+                    )
+                  )
+                )
+              )
         """), {"id": str(trip_id)})
         active_count = int(active_result.scalar_one())
         if active_count:
