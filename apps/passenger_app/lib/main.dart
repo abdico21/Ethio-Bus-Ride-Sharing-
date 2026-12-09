@@ -365,18 +365,22 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
       return;
     }
+    final bookingId = widget.booking['id'].toString();
+    final transferReference = reference.text.trim();
+    // A stable key lets the backend recover the same submission after a timeout,
+    // app restart, or a repeated tap for this booking and bank reference.
+    final idempotencyKey = const Uuid().v5(
+      Uuid.NAMESPACE_URL,
+      'ethio-bus-bank-transfer:$bookingId:$transferReference',
+    );
     setState(() { busy = true; error = null; });
     try {
       final result = await widget.api.submitBankTransfer(
-        bookingId: widget.booking['id'].toString(),
-        reference: reference.text.trim(),
+        bookingId: bookingId,
+        reference: transferReference,
         senderName: senderName.text.trim(),
         accountLast4: last4.text.trim(),
-        // Stable across retries and app restarts for this booking/reference pair.
-        idempotencyKey: const Uuid().v5(
-          Uuid.NAMESPACE_URL,
-          'ethio-bus-bank-transfer:${widget.booking['id']}:${reference.text.trim()}',
-        ),
+        idempotencyKey: idempotencyKey,
       );
       if (!mounted) return;
       setState(() {
