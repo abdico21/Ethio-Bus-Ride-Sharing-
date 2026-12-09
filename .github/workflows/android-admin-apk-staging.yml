@@ -28,8 +28,6 @@ jobs:
     steps:
       - name: Check out staging source
         uses: actions/checkout@v4
-        with:
-          ref: staging
       - name: Validate staging app configuration
         shell: bash
         run: |
@@ -84,7 +82,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash .github/scripts/sign_android_apk.sh apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
+        run: bash "${GITHUB_WORKSPACE}/.github/scripts/sign_android_apk.sh" apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Admin APK v2
         uses: actions/upload-artifact@v4
