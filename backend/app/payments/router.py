@@ -22,6 +22,11 @@ from app.core.config import settings
 from app.tickets.service import issue_ticket_for_confirmed_booking
 
 
+def _payment_state_can_be_confirmed(payment_status: str) -> bool:
+    """Only an open payment attempt may transition to succeeded."""
+    return payment_status in {"initiated", "pending"}
+
+
 def _payment_success_requires_reconciliation(
     *,
     booking_status: str | None,
@@ -714,7 +719,7 @@ def create_payment_router(
 
             # Never resurrect a failed/cancelled/refunded payment from a late callback.
             # Record the verified provider success for manual reconciliation instead.
-            if payment["status"] not in ("initiated", "pending"):
+            if not _payment_state_can_be_confirmed(payment["status"]):
                 await _mark_event(db, event_id, "failed", "payment_state_not_eligible_for_confirmation")
                 return {"accepted": True}
 
