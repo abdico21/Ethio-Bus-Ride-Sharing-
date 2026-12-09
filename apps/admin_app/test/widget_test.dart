@@ -7,7 +7,20 @@ void main() {
   testWidgets('shows configuration guidance when staging credentials are absent',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ConfigError()));
+    expect(
+      find.textContaining('Configure the dedicated Ethio Bus SUPABASE_URL'),
+      findsOneWidget,
+    );
+  });
 
-    expect(find.textContaining('Configure the dedicated Ethio Bus SUPABASE_URL'), findsOneWidget);
+  testWidgets('renders restricted admin sign-in controls',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AdminLogin()));
+
+    expect(find.text('Ethio Bus Admin'), findsOneWidget);
+    expect(find.text('Restricted staff access. Admin role is verified by the server.'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.text('Admin email'), findsOneWidget);
+    expect(find.text('Sign in securely'), findsOneWidget);
   });
 }
