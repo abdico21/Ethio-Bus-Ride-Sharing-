@@ -638,7 +638,8 @@ def create_payment_router(
             if event_id is None:
                 existing = await db.execute(
                     text("""
-                        select id::text, processing_status
+                        select id::text as id, processing_status, provider_reference,
+                               event_type, payload_sha256
                         from public.payment_webhook_events
                         where provider = :provider and provider_event_id = :event_id
                         for update
@@ -646,10 +647,22 @@ def create_payment_router(
                     {"provider": provider_code, "event_id": event.provider_event_id},
                 )
                 prior = existing.mappings().first()
-                if prior and prior["processing_status"] == "processed":
+                if not prior:
+                    await db.rollback()
+                    raise HTTPException(503, "Webhook event record could not be recovered")
+                # A provider event ID is immutable. Reuse with a different reference,
+                # type, or body digest must not be treated as a harmless retry.
+                if (
+                    prior["provider_reference"] != event.provider_reference
+                    or prior["event_type"] != event.event_type
+                    or prior["payload_sha256"] != digest
+                ):
+                    await db.rollback()
+                    raise HTTPException(409, "Provider event ID was reused with different content")
+                if prior["processing_status"] == "processed":
                     await db.commit()
                     return {"accepted": True}
-                event_id = prior["id"] if prior else None
+                event_id = prior["id"]
             await db.commit()
         except Exception as exc:
             await db.rollback()
