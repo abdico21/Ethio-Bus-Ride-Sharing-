@@ -372,7 +372,11 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         reference: reference.text.trim(),
         senderName: senderName.text.trim(),
         accountLast4: last4.text.trim(),
-        idempotencyKey: const Uuid().v4(),
+        // Stable across retries and app restarts for this booking/reference pair.
+        idempotencyKey: const Uuid().v5(
+          Uuid.NAMESPACE_URL,
+          'ethio-bus-bank-transfer:${widget.booking['id']}:${reference.text.trim()}',
+        ),
       );
       if (!mounted) return;
       setState(() {
