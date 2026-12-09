@@ -91,9 +91,15 @@ else
   printf '%s\\n' "$verify_output" | head -n 20
   exit "$verify_status"
 fi
-actual_cert="$(printf '%s\n' "$verify_output" | grep -Eio 'Signer #1 certificate SHA-256 digest:[[:space:]]*[0-9a-f:]+' | head -n 1 | sed -E 's/.*digest:[[:space:]]*//I' | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
+echo "::notice::Safe apksigner certificate verification output follows:"
+printf '%s\n' "$verify_output" | head -n 12
+actual_cert="$(printf '%s\n' "$verify_output" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/ip' | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]' || true)"
 echo "::notice::Staging APK signer certificate SHA-256: ${actual_cert:-unparsed}"
 echo "::notice::Expected staging certificate SHA-256: ${EXPECTED_CERT_SHA256}"
+if [[ -z "$actual_cert" ]]; then
+  echo "::error::Could not parse the signer certificate fingerprint from apksigner output."
+  exit 1
+fi
 if [[ "$actual_cert" != "$EXPECTED_CERT_SHA256" ]]; then
   echo "::error::Staging APK certificate fingerprint does not match the approved staging signing identity."
   exit 1
