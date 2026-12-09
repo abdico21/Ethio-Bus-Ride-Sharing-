@@ -4,6 +4,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.v1.routes import tickets
+from app.tickets.service import build_signed_qr_payload
 
 
 SECRET = "qr-scan-test-secret-with-at-least-32-bytes"
@@ -47,7 +48,7 @@ class FakeSession:
 
 
 def make_qr():
-    return tickets.build_signed_qr_payload(
+    return build_signed_qr_payload(
         booking_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
         public_ticket_code="ETHIO-TEST-001",
         issued_at=datetime(2026, 12, 9, tzinfo=timezone.utc),
