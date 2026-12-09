@@ -36,26 +36,34 @@ if (( ${#clean_b64} == 0 || ${#clean_b64} % 4 != 0 )); then
   echo "::error::ANDROID_KEYSTORE_BASE64 is empty or truncated (invalid encoded length)."
   exit 1
 fi
-if ! printf '%s' "$clean_b64" | base64 --decode > "$keystore"; then
+echo "::notice::Checkpoint: validating Base64 syntax and decoding staging keystore."
+if ! printf '%s' "$clean_b64" | base64 --decode > "$keystore" 2>"$tmp_dir/base64-error.txt"; then
   echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded."
+  sed -n '1,4p' "$tmp_dir/base64-error.txt"
   exit 1
 fi
 if [[ ! -s "$keystore" ]]; then
   echo "::error::Decoded staging keystore is empty."
   exit 1
 fi
+echo "::notice::Checkpoint: keystore decoded; checking file signature."
 magic="$(od -An -N4 -tx1 "$keystore" | tr -d '[:space:]')"
 case "$magic" in
   feedfeed) ks_type="JKS" ;;
   *) ks_type="PKCS12" ;;
 esac
+echo "::notice::Detected keystore container type: $ks_type"
+if ! command -v keytool >/dev/null 2>&1; then
+  echo "::error::Java keytool is not available on this runner."
+  exit 1
+fi
+echo "::notice::Checkpoint: checking configured alias and store password with keytool."
 keytool_check="$(keytool -list -keystore "$keystore" -storetype "$ks_type" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>&1)" || {
-  echo "::error::Staging keystore validation failed (keystore format, store password, or alias)."
-  printf '%s\n' "$keytool_check" | sed -E 's/(password|passphrase)[^:]*:.*/\1: [redacted]/Ig' | head -n 8
-  echo "::notice::Detected keystore container type: $ks_type"
-  echo "::notice::Configured alias: $ANDROID_KEY_ALIAS"
+  echo "::error::Staging keystore validation failed. Safe keytool diagnostic follows:"
+  printf '%s\\n' "$keytool_check" | head -n 8
   exit 1
 }
+echo "::notice::Keystore alias and store password validation passed."
 signed_path="${apk_path%.apk}-signed.apk"
 "$apksigner" sign \
   --ks "$keystore" \
