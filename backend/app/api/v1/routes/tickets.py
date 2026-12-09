@@ -97,12 +97,12 @@ async def scan_ticket(
                        op.owner_user_id::text as operator_owner_user_id
                 from public.tickets t
                 join public.bookings b on b.id = t.booking_id
-                left join public.bus_trips bt on bt.id = b.trip_id
+                join public.bus_trips bt on bt.id = b.trip_id
                 left join public.vehicles v on v.id = bt.vehicle_id
                 left join public.operators op on op.id = v.operator_id
                 where t.public_ticket_code = :ticket_code
                   and t.booking_id = :booking_id
-                for update of t, b
+                for update of t, b, bt
             """),
             {"ticket_code": ticket_code, "booking_id": booking_id},
         )
