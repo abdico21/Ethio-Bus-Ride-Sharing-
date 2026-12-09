@@ -26,6 +26,8 @@ tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 keystore="$tmp_dir/staging-upload.keystore"
 clean_b64="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')"
+encoded_length=${#clean_b64}
+echo "::notice::Staging keystore Base64 length after whitespace removal: ${encoded_length}; remainder modulo 4: $((encoded_length % 4))."
 if [[ ! "$clean_b64" =~ ^[A-Za-z0-9+/]*={0,2}$ ]]; then
   echo "::error::ANDROID_KEYSTORE_BASE64 contains non-Base64 characters. Recreate it directly from the staging keystore file."
   exit 1
