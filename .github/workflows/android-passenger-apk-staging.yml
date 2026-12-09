@@ -1,4 +1,5 @@
 name: Android Passenger APK (staging v2)
+# Staging signing diagnostic refresh: 2026-12-09
 
 on:
   pull_request:
