@@ -108,7 +108,7 @@ async def create_booking(
                 raise HTTPException(status_code=409, detail="Idempotency-Key was already used for a different booking")
             return dict(existing)
 
-        # Lock the seat row. Requests for the same seat serialize here.
+        # Lock the seat and trip resources so reservations serialize with cancellations and deactivation.
         seat_result = await session.execute(
             text(
                 """
