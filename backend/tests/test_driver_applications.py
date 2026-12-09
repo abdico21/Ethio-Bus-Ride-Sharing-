@@ -160,3 +160,34 @@ async def test_unverified_email_cannot_apply_as_driver():
             {"email": "driver@example.com"}, session
         )
     assert error.value.status_code == 403
+
+@pytest.mark.asyncio
+async def test_concurrent_driver_application_insert_returns_conflict():
+    from sqlalchemy.exc import IntegrityError
+
+    class UniqueViolation(Exception):
+        sqlstate = "23505"
+
+    class FailingInsertSession(Session):
+        def __init__(self):
+            super().__init__([Result()])
+            self.rollbacks = 0
+
+        async def execute(self, statement, params):
+            self.calls.append((str(statement), params))
+            if len(self.calls) == 2:
+                raise IntegrityError("insert driver application", {}, UniqueViolation())
+            return self.results.pop(0)
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    session = FailingInsertSession()
+    with pytest.raises(HTTPException) as error:
+        await route.submit_driver_application(
+            valid_payload(), {"user_id": "user-1"}, session
+        )
+
+    assert error.value.status_code == 409
+    assert session.rollbacks == 1
+    assert session.commits == 0
