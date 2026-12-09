@@ -143,3 +143,33 @@ async def test_trip_create_requires_eligible_route_vehicle_and_driver():
     assert len(session.calls) == 1
     assert "v.status = 'verified'" in session.calls[0][0]
     assert "ur.role = 'driver'" in session.calls[0][0]
+
+@pytest.mark.asyncio
+async def test_payment_reconciliation_queue_is_bounded_and_excludes_raw_webhook_payload():
+    session = FakeListSession()
+    result = await admin.list_payment_reconciliation(
+        limit=75,
+        admin={"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+        session=session,
+    )
+    assert result == {"items": [], "limit": 75}
+    sql = session.calls[0][0]
+    assert "public.payment_webhook_events" in sql
+    assert "payment_succeeded_booking_not_confirmed" in sql
+    assert "late_success_refund_review_required" in sql
+    assert "payload_sha256" not in sql
+    assert "payload" not in sql.lower()
+    assert session.calls[0][1] == {"limit": 75}
+
+
+@pytest.mark.asyncio
+async def test_payment_reconciliation_queue_rejects_invalid_limit_before_database_query():
+    session = FakeListSession()
+    with pytest.raises(Exception):
+        await admin.list_payment_reconciliation(
+            limit=101,
+            admin={"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+            session=session,
+        )
+    assert session.calls == []
+
