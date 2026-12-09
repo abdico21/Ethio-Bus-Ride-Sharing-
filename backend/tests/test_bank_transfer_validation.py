@@ -5,6 +5,7 @@ from uuid import UUID
 from app.payments.router import (
     BankTransferDecisionBody,
     BankTransferSubmissionBody,
+    _bank_transfer_retry_matches,
 )
 
 
@@ -20,6 +21,45 @@ def valid_submission(**overrides):
     }
     values.update(overrides)
     return values
+
+
+def prior_submission(**overrides):
+    values = {
+        "provider": "bank_transfer",
+        "submission_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "booking_id": str(BOOKING_ID),
+        "transfer_reference": "TXN-20261209-001",
+        "sender_name": "Test Passenger",
+        "sender_account_last4": "1234",
+    }
+    values.update(overrides)
+    return values
+
+
+def test_bank_transfer_exact_idempotent_retry_matches_original_request():
+    body = BankTransferSubmissionBody(**valid_submission(
+        transfer_reference=" TXN-20261209-001 ",
+        sender_name=" Test Passenger ",
+    ))
+
+    assert _bank_transfer_retry_matches(prior_submission(), body)
+
+
+@pytest.mark.parametrize(
+    "prior_overrides",
+    [
+        {"provider": "chapa"},
+        {"submission_id": None},
+        {"booking_id": "cccccccc-cccc-cccc-cccc-cccccccccccc"},
+        {"transfer_reference": "TXN-OTHER-001"},
+        {"sender_name": "Different Passenger"},
+        {"sender_account_last4": "9999"},
+    ],
+)
+def test_bank_transfer_idempotent_retry_rejects_changed_request(prior_overrides):
+    body = BankTransferSubmissionBody(**valid_submission())
+
+    assert not _bank_transfer_retry_matches(prior_submission(**prior_overrides), body)
 
 
 def test_bank_transfer_submission_accepts_valid_reference_and_account_suffix():
