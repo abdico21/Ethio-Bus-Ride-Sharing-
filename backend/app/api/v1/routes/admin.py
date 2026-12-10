@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_roles
-from app.core.db import get_session
+from app.core.db import get_session\nfrom app.notifications.service import create_notification, dispatch_push
 
 router = APIRouter()
 
@@ -15,6 +15,12 @@ router = APIRouter()
 class StatusChange(BaseModel):
     status: str = Field(min_length=3, max_length=20)
     reason: str | None = Field(default=None, max_length=500)
+
+
+class RefundReviewAction(BaseModel):
+    action: str = Field(pattern="^(approve|reject|complete)$")
+    admin_note: str | None = Field(default=None, max_length=1000)
+    refund_reference: str | None = Field(default=None, min_length=6, max_length=128)
 
 
 async def _audit(session: AsyncSession, actor: str, action: str, kind: str, resource_id: str, metadata: dict[str, Any]) -> None:
@@ -697,3 +703,174 @@ async def list_payment_reconciliation(
     """), {"limit": limit})
     return {"items": [dict(row) for row in result.mappings().all()], "limit": limit}
 
+@router.get("/refund-reconciliation")
+async def list_refund_reconciliation(
+    status: str | None = Query(default=None, pattern="^(requested|approved|rejected|completed)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Admin-only queue for passenger cancellation and manual refund review."""
+    result = await session.execute(text("""
+        select
+          r.id::text as request_id,
+          r.booking_id::text as booking_id,
+          r.payment_id::text as payment_id,
+          r.passenger_user_id::text as passenger_user_id,
+          p.full_name as passenger_name,
+          r.reason,
+          r.status,
+          r.refund_amount_minor,
+          r.currency,
+          r.admin_note,
+          r.refund_reference,
+          r.requested_at,
+          r.reviewed_at,
+          r.completed_at,
+          pay.provider,
+          pay.status::text as payment_status,
+          b.status::text as booking_status
+        from public.booking_cancellation_requests r
+        join public.payments pay on pay.id = r.payment_id
+        join public.bookings b on b.id = r.booking_id
+        left join public.profiles p on p.id = r.passenger_user_id
+        where (cast(:status as text) is null or r.status = :status)
+        order by
+          case r.status when 'requested' then 0 when 'approved' then 1 else 2 end,
+          r.requested_at asc
+        limit :limit
+    """), {"status": status, "limit": limit})
+    return {"items": [dict(row) for row in result.mappings().all()], "limit": limit}
+
+
+@router.patch("/refund-reconciliation/{request_id}")
+async def review_refund_reconciliation(
+    request_id: UUID,
+    action: RefundReviewAction,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Approve/reject a request, or record a manually executed refund."""
+    if action.action == "complete" and not action.refund_reference:
+        raise HTTPException(422, "A verified refund transaction/reference is required to complete a refund")
+    try:
+        result = await session.execute(text("""
+            select r.id::text as request_id, r.booking_id::text as booking_id,
+                   r.payment_id::text as payment_id, r.passenger_user_id::text as passenger_user_id,
+                   r.status as request_status, r.refund_amount_minor, r.currency,
+                   pay.status::text as payment_status, b.status::text as booking_status
+            from public.booking_cancellation_requests r
+            join public.payments pay on pay.id = r.payment_id
+            join public.bookings b on b.id = r.booking_id
+            where r.id = :request_id
+            for update of r, pay, b
+        """), {"request_id": str(request_id)})
+        row = result.mappings().first()
+        if not row:
+            raise HTTPException(404, "Refund review request not found")
+
+        if action.action in {"approve", "reject"}:
+            if row["request_status"] != "requested":
+                raise HTTPException(409, "Only requested items can be approved or rejected")
+            new_status = "approved" if action.action == "approve" else "rejected"
+            await session.execute(text("""
+                update public.booking_cancellation_requests
+                set status = :status, admin_note = :admin_note,
+                    reviewed_at = now(), reviewed_by = :admin_id
+                where id = :request_id
+            """), {
+                "status": new_status,
+                "admin_note": action.admin_note,
+                "admin_id": str(admin["user_id"]),
+                "request_id": str(request_id),
+            })
+        else:
+            if row["request_status"] != "approved":
+                raise HTTPException(409, "Only approved requests can be marked refunded")
+            if row["payment_status"] != "succeeded":
+                raise HTTPException(409, "Only successful payments can be marked refunded")
+            if row["booking_status"] != "confirmed":
+                raise HTTPException(409, "Booking is not in a refundable confirmed state")
+            payment_update = await session.execute(text("""
+                update public.payments
+                set status = 'refunded', updated_at = now()
+                where id = :payment_id and status::text = 'succeeded'
+                returning id
+            """), {"payment_id": row["payment_id"]})
+            if payment_update.first() is None:
+                raise HTTPException(409, "Payment changed during refund completion")
+            booking_update = await session.execute(text("""
+                update public.bookings
+                set status = 'refunded', updated_at = now()
+                where id = :booking_id and status::text = 'confirmed'
+                returning id
+            """), {"booking_id": row["booking_id"]})
+            if booking_update.first() is None:
+                raise HTTPException(409, "Booking changed during refund completion")
+            await session.execute(text("""
+                update public.booking_cancellation_requests
+                set status = 'completed', admin_note = :admin_note,
+                    refund_reference = :refund_reference,
+                    reviewed_at = coalesce(reviewed_at, now()),
+                    reviewed_by = :admin_id,
+                    completed_at = now()
+                where id = :request_id
+            """), {
+                "admin_note": action.admin_note,
+                "refund_reference": action.refund_reference,
+                "admin_id": str(admin["user_id"]),
+                "request_id": str(request_id),
+            })
+
+        await _audit(
+            session, admin["user_id"], f"booking.refund_{action.action}",
+            "booking_cancellation_request", str(request_id),
+            {"booking_id": row["booking_id"], "payment_id": row["payment_id"],
+             "refund_amount_minor": int(row["refund_amount_minor"]), "currency": row["currency"],
+             "refund_reference": action.refund_reference if action.action == "complete" else None},
+        )
+        await create_notification(
+            session,
+            user_id=row["passenger_user_id"],
+            notification_type=f"booking.refund_{action.action}",
+            title={
+                "approve": "Cancellation approved",
+                "reject": "Cancellation request declined",
+                "complete": "Refund recorded",
+            }[action.action],
+            body={
+                "approve": "Your cancellation request was approved and is awaiting refund processing.",
+                "reject": "Your cancellation request was declined. Contact support if you need clarification.",
+                "complete": "Your refund has been recorded by the administrator.",
+            }[action.action],
+            data={"booking_id": row["booking_id"], "request_id": str(request_id)},
+        )
+        await session.commit()
+        await dispatch_push(
+            session,
+            row["passenger_user_id"],
+            {
+                "approve": "Cancellation approved",
+                "reject": "Cancellation request declined",
+                "complete": "Refund recorded",
+            }[action.action],
+            {
+                "approve": "Your cancellation request was approved and is awaiting refund processing.",
+                "reject": "Your cancellation request was declined. Contact support if you need clarification.",
+                "complete": "Your refund has been recorded by the administrator.",
+            }[action.action],
+            {"type": f"booking.refund_{action.action}", "booking_id": row["booking_id"], "request_id": str(request_id)},
+        )
+        return {
+            "request_id": str(request_id),
+            "booking_id": row["booking_id"],
+            "status": {"approve": "approved", "reject": "rejected", "complete": "completed"}[action.action],
+            "refund_reference": action.refund_reference if action.action == "complete" else None,
+        }
+    except HTTPException:
+        await session.rollback()
+        raise
+    except Exception as exc:
+        await session.rollback()
+        raise HTTPException(503, "Refund review service is temporarily unavailable") from exc
+\n
