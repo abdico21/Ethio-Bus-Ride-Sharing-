@@ -421,11 +421,13 @@ async def request_paid_booking_cancellation(
         raise HTTPException(status_code=422, detail="Please provide a cancellation reason of at least 3 characters")
     try:
         booking_result = await session.execute(text("""
-            select id::text as id, passenger_user_id::text as passenger_user_id,
-                   status::text as status, amount_minor, currency
-            from public.bookings
-            where id = :booking_id
-            for update
+            select b.id::text as id, b.passenger_user_id::text as passenger_user_id,
+                   b.status::text as status, b.amount_minor, b.currency,
+                   t.status::text as trip_status, t.departure_at
+            from public.bookings b
+            left join public.bus_trips t on t.id = b.trip_id
+            where b.id = :booking_id
+            for update of b
         """), {"booking_id": str(booking_id)})
         booking = booking_result.mappings().first()
         if not booking:
@@ -434,6 +436,8 @@ async def request_paid_booking_cancellation(
             raise HTTPException(status_code=403, detail="Booking does not belong to this passenger")
         if booking["status"] != "confirmed":
             raise HTTPException(status_code=409, detail="Only confirmed paid bookings can use the cancellation review workflow")
+        if booking["trip_status"] not in {"scheduled", "boarding"} or booking["departure_at"] is None or booking["departure_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=409, detail="This trip has started or departed; cancellation requests are closed")
 
         payment_result = await session.execute(text("""
             select id::text as id, amount_minor, currency
