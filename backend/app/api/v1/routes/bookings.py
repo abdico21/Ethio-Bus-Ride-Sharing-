@@ -509,4 +509,4 @@ async def request_paid_booking_cancellation(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=503, detail="Cancellation review service is temporarily unavailable") from exc
-\n
+
