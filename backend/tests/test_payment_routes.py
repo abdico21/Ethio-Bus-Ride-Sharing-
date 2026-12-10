@@ -205,3 +205,100 @@ def test_concurrent_exact_bank_transfer_retry_returns_committed_submission(monke
     assert session.prior_reads == 2
     assert session.rollbacks == 1
     assert session.commits == 1
+
+
+def test_operator_bank_transfer_review_locks_ticket_booking_payment_submission_in_order():
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+
+    from app.payments.router import BankTransferDecisionBody, create_payment_router
+
+    submission_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    booking_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    payment_id = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+    now = datetime.now(timezone.utc)
+
+    class Result:
+        def __init__(self, row=None):
+            self.row = row
+
+        def mappings(self):
+            return self
+
+        def first(self):
+            return self.row
+
+    class Principal:
+        user_id = "operator-test"
+
+    class RecordingSession:
+        def __init__(self):
+            self.statements = []
+            self.commits = 0
+            self.rollbacks = 0
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            self.statements.append(sql)
+            if "select payment_id::text as payment_id" in sql:
+                return Result({"payment_id": payment_id, "booking_id": booking_id})
+            if "select s.id::text as id, s.payment_id::text as payment_id" in sql:
+                return Result({
+                    "id": str(submission_id),
+                    "payment_id": payment_id,
+                    "booking_id": booking_id,
+                    "submission_status": "pending",
+                    "declared_amount_minor": 25000,
+                    "currency": "ETB",
+                    "expires_at": now + timedelta(hours=1),
+                    "payment_status": "pending",
+                    "payment_amount": 25000,
+                    "payment_currency": "ETB",
+                    "booking_status": "pending",
+                    "created_at": now,
+                    "trip_status": "scheduled",
+                    "departure_at": now + timedelta(hours=4),
+                    "operator_owner": "operator-test",
+                })
+            return Result()
+
+        async def commit(self):
+            self.commits += 1
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    session = RecordingSession()
+    router = create_payment_router(
+        get_db_session=lambda: None,
+        require_passenger=lambda: Principal(),
+        require_operator=lambda: Principal(),
+        user_id_getter=lambda principal: principal.user_id,
+        providers=PaymentProviderRegistry(),
+    )
+    endpoint = next(
+        route.endpoint for route in router.routes
+        if route.path == "/payments/operator/bank-transfers/{submission_id}"
+    )
+    body = BankTransferDecisionBody(
+        decision="rejected",
+        review_note="Transfer proof does not match bank record",
+    )
+
+    result = asyncio.run(endpoint(submission_id, body, Principal(), session))
+
+    assert result == {"id": str(submission_id), "status": "rejected", "ticket_issued": False}
+    lock_positions = [
+        next(i for i, sql in enumerate(session.statements) if marker in sql)
+        for marker in (
+            "from public.tickets where booking_id",
+            "from public.bookings where id",
+            "from public.payments where id",
+            "from public.bank_transfer_submissions where id",
+        )
+    ]
+    assert lock_positions == sorted(lock_positions)
+    assert all("for update" in session.statements[i].lower() for i in lock_positions)
+    assert session.commits == 1
+    assert session.rollbacks == 0
