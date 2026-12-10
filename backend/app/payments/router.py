@@ -417,6 +417,31 @@ def create_payment_router(
     ) -> dict[str, Any]:
         operator_id = user_id_getter(principal)
         try:
+            # Discover immutable foreign keys without locks, then acquire rows
+            # in the shared ticket -> booking -> payment -> submission order.
+            refs_result = await db.execute(text("""
+                select payment_id::text as payment_id, booking_id::text as booking_id
+                from public.bank_transfer_submissions
+                where id = :id
+            """), {"id": str(submission_id)})
+            refs = refs_result.mappings().first()
+            if not refs:
+                raise HTTPException(404, "Bank transfer submission not found for your operator")
+
+            await db.execute(text("""
+                select id from public.tickets where booking_id = :booking_id for update
+            """), {"booking_id": refs["booking_id"]})
+            await db.execute(text("""
+                select id from public.bookings where id = :booking_id for update
+            """), {"booking_id": refs["booking_id"]})
+            await db.execute(text("""
+                select id from public.payments where id = :payment_id for update
+            """), {"payment_id": refs["payment_id"]})
+            await db.execute(text("""
+                select id from public.bank_transfer_submissions where id = :id for update
+            """), {"id": str(submission_id)})
+
+            # Re-read state after all locks are held; never decide from the hint.
             result = await db.execute(text("""
                 select s.id::text as id, s.payment_id::text as payment_id,
                        s.booking_id::text as booking_id, s.status as submission_status,
@@ -433,7 +458,6 @@ def create_payment_router(
                 join public.vehicles v on v.id = t.vehicle_id
                 join public.operators op on op.id = v.operator_id
                 where s.id = :id
-                for update of s, pay, b
             """), {"id": str(submission_id)})
             row = result.mappings().first()
             if not row or row["operator_owner"] != str(operator_id):
