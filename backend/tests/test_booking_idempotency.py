@@ -103,5 +103,6 @@ async def test_booking_create_requires_idempotency_key_header_contract():
 
     parameter = signature(bookings.create_booking).parameters["idempotency_key"]
     assert parameter.default.alias == "Idempotency-Key"
-    assert parameter.default.min_length == 8
-    assert parameter.default.max_length == 128
+    constraints = parameter.default.metadata
+    assert any(getattr(item, "min_length", None) == 8 for item in constraints)
+    assert any(getattr(item, "max_length", None) == 128 for item in constraints)
