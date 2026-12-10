@@ -358,25 +358,21 @@ class _BookingsPageState extends State<BookingsPage> {
             Text(departure), Text('${b['currency']} $amount'),
             Text('Booking ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: const Text('Report incident')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Message driver')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Track bus'))]),
-            if (b['status'] == 'confirmed') {
-              final requestStatus = b['cancellation_request_status']?.toString();
-              if (requestStatus == 'requested' || requestStatus == 'approved') {
-                Padding(padding: const EdgeInsets.only(top: 6), child: Text(
-                  requestStatus == 'requested' ? 'Cancellation request submitted • awaiting review' : 'Cancellation approved • refund processing pending',
-                  style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
-                ));
-              } else if (requestStatus == 'completed') {
-                const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600));
-              } else {
-                Align(alignment: Alignment.centerRight, child: TextButton.icon(
-                  onPressed: requestingCancellation.contains(b['id'].toString()) ? null : () => requestCancellation(b),
-                  icon: requestingCancellation.contains(b['id'].toString())
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.assignment_return_outlined),
-                  label: const Text('Request cancellation / refund'),
-                ));
-              }
-            }
+            if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == 'requested' || b['cancellation_request_status'] == 'approved'))
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+                b['cancellation_request_status'] == 'requested' ? 'Cancellation request submitted • awaiting review' : 'Cancellation approved • refund processing pending',
+                style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
+              )),
+            if (b['status'] == 'confirmed' && b['cancellation_request_status'] == 'completed')
+              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+            if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == null || b['cancellation_request_status'] == 'rejected'))
+              Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                onPressed: requestingCancellation.contains(b['id'].toString()) ? null : () => requestCancellation(b),
+                icon: requestingCancellation.contains(b['id'].toString())
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.assignment_return_outlined),
+                label: Text(b['cancellation_request_status'] == 'rejected' ? 'Request again' : 'Request cancellation / refund'),
+              )),
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: const Text('Cancel seat hold'))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
