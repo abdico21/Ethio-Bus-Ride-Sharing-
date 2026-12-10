@@ -28,10 +28,11 @@ class Result:
 
 
 class LocationSession:
-    def __init__(self, trip=None, inserted=None, tracking=None):
+    def __init__(self, trip=None, inserted=None, tracking=None, rate_limited=False):
         self.trip = trip
         self.inserted = inserted
         self.tracking = tracking
+        self.rate_limited = rate_limited
         self.calls = []
         self.committed = False
         self.rolled_back = False
@@ -41,6 +42,8 @@ class LocationSession:
         self.calls.append((sql, params))
         if "for update" in sql:
             return Result(self.trip)
+        if "select exists" in sql and "trip_location_updates" in sql:
+            return Result({"rate_limited": self.rate_limited})
         if "insert into public.trip_location_updates" in sql:
             return Result(self.inserted)
         return Result(self.tracking)
@@ -77,7 +80,25 @@ async def test_assigned_driver_can_report_fresh_location_during_trip():
     )
     assert result["accepted"] is True
     assert session.committed
-    assert session.calls[1][1]["driver"] == "driver-1"
+    assert session.calls[2][1]["driver"] == "driver-1"
+    assert "interval '5 seconds'" in session.calls[1][0]
+
+
+@pytest.mark.asyncio
+async def test_driver_location_is_rate_limited_within_five_seconds():
+    session = LocationSession(
+        trip={"id": str(TRIP_ID), "status": "in_progress"},
+        rate_limited=True,
+    )
+    with pytest.raises(HTTPException) as error:
+        await report_driver_location(
+            TRIP_ID, valid_location(),
+            user={"user_id": "driver-1", "roles": ["driver"]}, session=session,
+        )
+    assert error.value.status_code == 429
+    assert session.rolled_back
+    assert not session.committed
+    assert not any("insert into public.trip_location_updates" in sql for sql, _ in session.calls)
 
 
 @pytest.mark.asyncio
