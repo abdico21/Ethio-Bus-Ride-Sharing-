@@ -114,12 +114,43 @@ async def change_operator_status(
 ) -> dict[str, Any]:
     if change.status not in {"active", "suspended", "rejected"}:
         raise HTTPException(422, "Operator status must be active, suspended or rejected")
+    current_result = await session.execute(text("""
+        select id::text as id, display_name, status::text as status
+        from public.operators
+        where id = :id
+        for update
+    """), {"id": str(operator_id)})
+    current = current_result.mappings().one_or_none()
+    if current is None:
+        await session.rollback()
+        raise HTTPException(404, "Operator not found")
+    if current["status"] == change.status:
+        await session.commit()
+        return dict(current)
+
+    if change.status != "active":
+        active_result = await session.execute(text("""
+            select count(*)::int
+            from public.bus_trips t
+            join public.vehicles v on v.id = t.vehicle_id
+            where v.operator_id = :operator_id
+              and t.status in ('scheduled', 'boarding', 'in_progress')
+        """), {"operator_id": str(operator_id)})
+        if int(active_result.scalar_one()):
+            await session.rollback()
+            raise HTTPException(
+                409,
+                "Operator has active trips. Complete or safely cancel those trips before suspending or rejecting the operator.",
+            )
+
     result = await session.execute(text("""
         update public.operators set status = cast(:status as public.account_status)
         where id = :id returning id, display_name, status::text as status
     """), {"id": str(operator_id), "status": change.status})
     row = result.mappings().one_or_none()
-    if row is None: raise HTTPException(404, "Operator not found")
+    if row is None:
+        await session.rollback()
+        raise HTTPException(404, "Operator not found")
     await _audit(session, admin["user_id"], "operator.status_changed", "operator", str(operator_id), {"status": change.status, "reason": change.reason})
     await session.commit()
     return dict(row)
