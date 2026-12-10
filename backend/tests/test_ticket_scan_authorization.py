@@ -64,6 +64,7 @@ def ticket_row(qr_payload):
         "qr_payload": qr_payload,
         "revoked_at": None,
         "booking_status": "confirmed",
+        "vehicle_status": "verified",
         "trip_id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
         "trip_status": "boarding",
         "driver_user_id": "driver-1",
