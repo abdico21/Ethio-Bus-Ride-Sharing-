@@ -664,6 +664,7 @@ async def create_trip(
           and op.status = 'active'
           and d.status = 'active'
           and (r.operator_id is null or r.operator_id = v.operator_id)
+        for update of op
     """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
            "driver_user_id": str(trip.driver_user_id)})
     eligible = eligibility.mappings().one_or_none()
