@@ -14,7 +14,7 @@ const green = Color(0xff0F6F3A);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
-    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
     try { await Firebase.initializeApp(); } catch (_) { /* In-app inbox remains available. */ }
   }
   runApp(const EthioBusAdminApp());
@@ -267,7 +267,7 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: const Text('Register operator'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(value: owner, decoration: const InputDecoration(labelText: 'Active operator user'), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
+            DropdownButtonFormField<String>(initialValue: owner, decoration: const InputDecoration(labelText: 'Active operator user'), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
             TextField(controller: legal, decoration: const InputDecoration(labelText: 'Legal name')),
             TextField(controller: display, decoration: const InputDecoration(labelText: 'Display name')),
             TextField(controller: reg, decoration: const InputDecoration(labelText: 'Registration number (optional)')),
@@ -284,7 +284,7 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: const Text('Register vehicle'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(value: operatorId, decoration: const InputDecoration(labelText: 'Operator'), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
+            DropdownButtonFormField<String>(initialValue: operatorId, decoration: const InputDecoration(labelText: 'Operator'), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
             TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Plate number')),
             TextField(controller: type, decoration: const InputDecoration(labelText: 'Vehicle type')),
             TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Seat capacity')),
@@ -303,9 +303,9 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: const Text('Create route'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(value: origin, decoration: const InputDecoration(labelText: 'Origin station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
-            DropdownButtonFormField<String>(value: destination, decoration: const InputDecoration(labelText: 'Destination station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
-            DropdownButtonFormField<String?>(value: operatorId, decoration: const InputDecoration(labelText: 'Operator (optional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Open route')), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
+            DropdownButtonFormField<String>(initialValue: origin, decoration: const InputDecoration(labelText: 'Origin station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
+            DropdownButtonFormField<String>(initialValue: destination, decoration: const InputDecoration(labelText: 'Destination station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
+            DropdownButtonFormField<String?>(initialValue: operatorId, decoration: const InputDecoration(labelText: 'Operator (optional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Open route')), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
             TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Distance in km (optional)')),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
@@ -332,9 +332,9 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: const Text('Schedule trip'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() => routeId = v)),
-            DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: vehicles.map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
-            DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
+            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() => routeId = v)),
+            DropdownButtonFormField<String>(initialValue: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: vehicles.map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
+            DropdownButtonFormField<String>(initialValue: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
             TextField(controller: departure, decoration: const InputDecoration(labelText: 'Departure ISO 8601 (include timezone)', hintText: '2027-01-15T08:00:00+03:00')),
             TextField(controller: arrival, decoration: const InputDecoration(labelText: 'Arrival estimate ISO 8601 (optional)')),
             TextField(controller: fare, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Fare in ETB (e.g. 250.00)')),
@@ -416,7 +416,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
       title: const Text('Add station'), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField<int>(value: cityId, decoration: const InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
+        DropdownButtonFormField<int>(initialValue: cityId, decoration: const InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
         TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Station name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a station name' : null),
         TextFormField(controller: address, decoration: const InputDecoration(labelText: 'Address (optional)')),
       ]))),
