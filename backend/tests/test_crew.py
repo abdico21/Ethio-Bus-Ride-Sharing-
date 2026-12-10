@@ -143,3 +143,49 @@ async def test_operator_manifest_is_scoped_to_operator_owned_vehicle_and_counts_
     ownership_sql = session.calls[0][0]
     assert "op.owner_user_id = :user_id" in ownership_sql
     assert session.calls[0][1]["user_id"] == "operator-owner"
+
+
+class LocationRateLimitSession:
+    def __init__(self, rate_limited: bool):
+        self.rate_limited = rate_limited
+        self.calls = []
+        self.committed = False
+        self.rolled_back = False
+
+    async def execute(self, statement, params):
+        sql = str(statement)
+        self.calls.append((sql, params))
+        if "select id::text as id, status::text as status" in sql:
+            return MappingResult({"id": str(TRIP_ID), "status": "in_progress"})
+        if "select exists (" in sql and "trip_location_updates" in sql:
+            return MappingResult({"rate_limited": self.rate_limited})
+        return MappingResult({"id": "location-1", "recorded_at": None})
+
+    async def commit(self):
+        self.committed = True
+
+    async def rollback(self):
+        self.rolled_back = True
+
+
+@pytest.mark.asyncio
+async def test_driver_location_is_rate_limited_to_one_update_per_five_seconds():
+    from datetime import datetime, timezone
+    from app.api.v1.routes.crew import DriverLocationUpdate, report_driver_location
+
+    session = LocationRateLimitSession(rate_limited=True)
+    with pytest.raises(HTTPException) as error:
+        await report_driver_location(
+            TRIP_ID,
+            DriverLocationUpdate(
+                latitude=9.03, longitude=38.74,
+                captured_at=datetime.now(timezone.utc),
+            ),
+            user={"user_id": "driver-1", "roles": ["driver"]},
+            session=session,
+        )
+
+    assert error.value.status_code == 429
+    assert session.rolled_back
+    assert not session.committed
+    assert not any("insert into public.trip_location_updates" in sql for sql, _ in session.calls)
