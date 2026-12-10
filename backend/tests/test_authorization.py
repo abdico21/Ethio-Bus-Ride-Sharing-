@@ -176,18 +176,17 @@ async def test_role_matrix_rejects_every_cross_role_access(actual_roles, require
 
 
 @pytest.mark.parametrize("account_status", ["pending", "suspended", "rejected"])
-@pytest.mark.parametrize("required_role", ["passenger", "driver", "operator", "admin"])
 @pytest.mark.asyncio
-async def test_non_active_accounts_cannot_use_role_protected_endpoints(
-    account_status, required_role
-):
-    dependency = require_roles(required_role)
+async def test_non_active_accounts_cannot_use_role_protected_endpoints(account_status):
+    # FastAPI resolves require_active_user through Depends when a route is called.
+    # Invoke that dependency directly here; calling require_roles directly would
+    # bypass FastAPI's dependency resolver and would not exercise this check.
     with pytest.raises(HTTPException) as error:
-        await dependency(
+        await require_active_user(
             {
                 "user_id": "inactive-user",
                 "account_status": account_status,
-                "roles": [required_role],
+                "roles": ["passenger", "driver", "operator", "admin"],
             }
         )
     assert error.value.status_code == 403
