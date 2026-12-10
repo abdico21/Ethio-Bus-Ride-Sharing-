@@ -243,3 +243,51 @@ async def test_duplicate_and_rejected_scans_remain_auditable_after_acceptance(is
         assert count == 3
     finally:
         await admin.close()
+
+@pytest.mark.asyncio
+async def test_refund_references_are_unique_after_case_and_whitespace_normalization(isolated_schema):
+    database_url, schema = isolated_schema
+    admin = await asyncpg.connect(
+        database_url,
+        server_settings={"search_path": schema},
+    )
+    try:
+        await admin.execute(
+            f'''
+            create table "{schema}".booking_cancellation_requests (
+                id uuid primary key,
+                refund_reference text
+            )
+            '''
+        )
+        await admin.execute(migration_index(
+            "20261210110914_unique_refund_reference.sql",
+            "booking_cancellation_refund_reference_unique",
+            "booking_cancellation_requests",
+            schema,
+        ))
+        await admin.execute(
+            "insert into booking_cancellation_requests (id, refund_reference) values ($1, $2)",
+            uuid.UUID("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+            " BANK-REF-001 ",
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            await admin.execute(
+                "insert into booking_cancellation_requests (id, refund_reference) values ($1, $2)",
+                uuid.UUID("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+                "bank-ref-001",
+            )
+        await admin.execute(
+            "insert into booking_cancellation_requests (id, refund_reference) values ($1, null)",
+            uuid.UUID("ffffffff-ffff-ffff-ffff-ffffffffffff"),
+        )
+        await admin.execute(
+            "insert into booking_cancellation_requests (id, refund_reference) values ($1, null)",
+            uuid.UUID("99999999-9999-9999-9999-999999999999"),
+        )
+        count = await admin.fetchval(
+            "select count(*) from booking_cancellation_requests where refund_reference is null"
+        )
+        assert count == 2
+    finally:
+        await admin.close()
