@@ -407,3 +407,21 @@ async def test_cancellation_retry_returns_existing_request_before_payment_lock()
     assert session.payment_locked is False
     assert session.commits == 1
     assert session.rollbacks == 0
+
+
+def test_refund_reference_is_trimmed_before_storage():
+    action = admin.RefundReviewAction(
+        action="complete",
+        refund_reference="  BANK-REF-20261210  ",
+    )
+    assert action.refund_reference == "BANK-REF-20261210"
+
+
+def test_refund_reference_rejects_whitespace_only():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        admin.RefundReviewAction(
+            action="complete",
+            refund_reference="        ",
+        )
