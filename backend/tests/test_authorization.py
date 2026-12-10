@@ -203,7 +203,7 @@ async def test_role_protection_through_fastapi_dependency_resolution(
     app = FastAPI()
 
     @app.get("/protected")
-    async def protected(user: dict = __import__("fastapi").Depends(require_roles(required_role))):
+    async def protected(user: dict = Depends(require_roles(required_role))):
         return {"user_id": user["user_id"]}
 
     async def active_user_override():
