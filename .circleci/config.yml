@@ -4,6 +4,13 @@ jobs:
   backend-tests:
     docker:
       - image: cimg/python:3.12
+      - image: postgres:16-alpine
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ethio_bus_test
+    environment:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ethio_bus_test
     working_directory: ~/project
     resource_class: medium
     steps:
@@ -23,7 +30,10 @@ jobs:
           paths:
             - ~/.cache/pip
       - run:
-          name: Run backend test suite
+          name: Wait for isolated PostgreSQL test service
+          command: dockerize -wait tcp://localhost:5432 -timeout 1m
+      - run:
+          name: Run backend unit and PostgreSQL concurrency tests
           command: cd backend && pytest -q
 
   flutter-validation:
@@ -34,7 +44,6 @@ jobs:
     docker:
       - image: ghcr.io/cirruslabs/flutter:stable
     working_directory: ~/project
-    resource_class: medium
     steps:
       - checkout
       - restore_cache:
