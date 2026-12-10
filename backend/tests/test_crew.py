@@ -143,6 +143,40 @@ async def test_operator_manifest_is_scoped_to_operator_owned_vehicle_and_counts_
     ownership_sql = session.calls[0][0]
     assert "op.owner_user_id = :user_id" in ownership_sql
     assert session.calls[0][1]["user_id"] == "operator-owner"
+    passenger_sql, passenger_params = session.calls[1]
+    assert "owned_operator.owner_user_id = :user_id" in passenger_sql
+    assert passenger_params == {"trip_id": str(TRIP_ID), "user_id": "operator-owner"}
+
+
+@pytest.mark.asyncio
+async def test_driver_manifest_rechecks_assignment_in_passenger_query():
+    from app.api.v1.routes.crew import get_driver_trip_manifest
+
+    class DriverManifestSession:
+        def __init__(self):
+            self.calls = []
+
+        async def execute(self, statement, params):
+            sql = str(statement)
+            self.calls.append((sql, params))
+            if "select t.id::text as trip_id" in sql:
+                return ListMappingResult([{
+                    "trip_id": str(TRIP_ID), "trip_status": "boarding",
+                    "departure_at": None, "origin_city": "Addis Ababa",
+                    "destination_city": "Dessie",
+                }])
+            return ListMappingResult([])
+
+    session = DriverManifestSession()
+    result = await get_driver_trip_manifest(
+        TRIP_ID,
+        user={"user_id": "driver-owner", "roles": ["driver"]},
+        session=session,
+    )
+
+    assert result["passengers"] == []
+    assert "assigned_trip.driver_user_id = :user_id" in session.calls[1][0]
+    assert session.calls[1][1] == {"trip_id": str(TRIP_ID), "user_id": "driver-owner"}
 
 
 class LocationRateLimitSession:
