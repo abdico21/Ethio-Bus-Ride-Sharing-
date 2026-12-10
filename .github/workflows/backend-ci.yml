@@ -16,9 +16,15 @@ on:
 permissions:
   contents: read
 
+# Avoid paying for duplicate runs on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Verify backend source is present
