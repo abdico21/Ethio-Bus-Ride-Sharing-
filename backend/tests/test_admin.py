@@ -161,6 +161,8 @@ async def test_trip_create_requires_eligible_route_vehicle_and_driver():
     assert error.value.status_code == 422
     assert len(session.calls) == 1
     assert "v.status = 'verified'" in session.calls[0][0]
+    assert "op.status = 'active'" in session.calls[0][0]
+    assert "join public.operators op on op.id = v.operator_id" in session.calls[0][0]
     assert "ur.role = 'driver'" in session.calls[0][0]
 
 @pytest.mark.asyncio
