@@ -43,6 +43,8 @@ class PassengerCancellationSession:
                 "status": "confirmed",
                 "amount_minor": 25000,
                 "currency": "ETB",
+                "trip_status": "scheduled",
+                "departure_at": datetime.now(timezone.utc).replace(year=2027),
             })
         if "from public.payments" in sql:
             return Result({"id": PAYMENT_ID, "amount_minor": 25000, "currency": "ETB"})
