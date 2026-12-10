@@ -88,7 +88,7 @@ class AdminRefundSession:
     async def execute(self, statement, params=None):
         sql = str(statement).lower()
         self.calls.append((sql, params or {}))
-        if "from public.booking_cancellation_requests r" in sql and "for update of r, pay, b" in sql:
+        if "from public.booking_cancellation_requests r" in sql and "for update of r, pay" in sql:
             return Result({
                 "request_id": str(REQUEST_ID),
                 "booking_id": str(BOOKING_ID),
