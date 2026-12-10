@@ -53,16 +53,18 @@ async def dispatch_push(session: AsyncSession, user_id: str, title: str, body: s
     """Best-effort push delivery; durable inbox rows remain authoritative."""
     if not settings.firebase_service_account_json:
         return
-    result = await session.execute(
-        text("select fcm_token from public.notification_devices where user_id = :user_id"),
-        {"user_id": user_id},
-    )
-    tokens = [row[0] for row in result.all()]
-    if tokens:
-        try:
+    try:
+        result = await session.execute(
+            text("select fcm_token from public.notification_devices where user_id = :user_id"),
+            {"user_id": user_id},
+        )
+        tokens = [row[0] for row in result.all()]
+        if tokens:
             await asyncio.to_thread(_send_fcm, tokens, title, body, data)
-        except Exception:
-            logger.exception("FCM push delivery failed; inbox notification remains available")
+    except Exception:
+        # Push is deliberately best-effort. A device-token lookup failure must
+        # never turn an already-committed business operation into an API error.
+        logger.exception("FCM push delivery failed; inbox notification remains available")
 
 
 async def create_notification(
