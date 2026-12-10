@@ -33,10 +33,12 @@ class Result:
 
 
 class PassengerCancellationSession:
-    def __init__(self, trip_status="scheduled", booking_owner=PASSENGER_ID, payment_amount=25000):
+    def __init__(self, trip_status="scheduled", booking_owner=PASSENGER_ID, payment_amount=25000, existing_request=False):
         self.trip_status = trip_status
         self.booking_owner = booking_owner
         self.payment_amount = payment_amount
+        self.existing_request = existing_request
+        self.payment_locked = False
         self.commits = 0
         self.rollbacks = 0
         self.inserted = False
@@ -53,10 +55,21 @@ class PassengerCancellationSession:
                 "trip_status": self.trip_status,
                 "departure_at": datetime.now(timezone.utc) + timedelta(hours=4),
             })
-        if "from public.payments" in sql:
-            return Result({"id": PAYMENT_ID, "amount_minor": self.payment_amount, "currency": "ETB"})
         if "from public.booking_cancellation_requests" in sql and "select" in sql:
+            if self.existing_request:
+                return Result({
+                    "id": str(REQUEST_ID),
+                    "status": "approved",
+                    "refund_amount_minor": 25000,
+                    "currency": "ETB",
+                    "requested_at": datetime.now(timezone.utc),
+                    "reviewed_at": datetime.now(timezone.utc),
+                    "completed_at": None,
+                })
             return Result()
+        if "from public.payments" in sql:
+            self.payment_locked = True
+            return Result({"id": PAYMENT_ID, "amount_minor": self.payment_amount, "currency": "ETB"})
         if "insert into public.booking_cancellation_requests" in sql:
             self.inserted = True
             return Result({
@@ -296,3 +309,21 @@ async def test_admin_cannot_complete_refund_after_ticket_was_scanned(monkeypatch
     assert not any("update public.payments" in sql for sql, _ in session.calls)
     assert session.rollbacks == 1
     assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_cancellation_retry_returns_existing_request_before_payment_lock():
+    session = PassengerCancellationSession(trip_status="in_progress", existing_request=True)
+
+    result = await bookings.request_paid_booking_cancellation(
+        BOOKING_ID,
+        bookings.CancellationRequestCreate(reason="Retry cancellation request"),
+        {"user_id": PASSENGER_ID},
+        session,
+    )
+
+    assert result["already_exists"] is True
+    assert result["status"] == "approved"
+    assert session.payment_locked is False
+    assert session.commits == 1
+    assert session.rollbacks == 0
