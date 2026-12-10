@@ -1,0 +1,82 @@
+version: 2.1
+
+jobs:
+  backend-tests:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project/backend
+    resource_class: medium
+    steps:
+      - checkout:
+          path: ~/project
+      - restore_cache:
+          keys:
+            - v1-python-{{ checksum "requirements.txt" }}
+            - v1-python-
+      - run:
+          name: Install backend dependencies
+          command: |
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+      - save_cache:
+          key: v1-python-{{ checksum "requirements.txt" }}
+          paths:
+            - ~/.cache/pip
+      - run:
+          name: Run backend test suite
+          command: pytest -q
+
+  flutter-validation:
+    parameters:
+      app:
+        type: enum
+        enum: [passenger_app, driver_app, operator_app, admin_app]
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    working_directory: ~/project
+    resource_class: medium
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.lock" }}
+            - v1-flutter-<< parameters.app >>-
+      - run:
+          name: Resolve Flutter packages
+          command: |
+            cd apps/<< parameters.app >>
+            flutter pub get
+      - save_cache:
+          key: v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.lock" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: Analyze Flutter app
+          command: |
+            cd apps/<< parameters.app >>
+            flutter analyze --no-pub
+      - run:
+          name: Run Flutter tests when test files exist
+          command: |
+            cd apps/<< parameters.app >>
+            if find test -type f -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
+              flutter test --no-pub
+            else
+              echo "No Dart test files found for << parameters.app >>; analysis completed, test execution skipped."
+            fi
+
+workflows:
+  staging-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only: staging
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only: staging
