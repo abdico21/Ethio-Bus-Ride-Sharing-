@@ -142,3 +142,52 @@ def test_jwks_connection_failure_returns_service_unavailable(monkeypatch):
 
     assert error.value.status_code == 503
     assert error.value.detail == "Authentication service is temporarily unavailable"
+
+
+@pytest.mark.parametrize(
+    ("actual_roles", "required_role"),
+    [
+        (["passenger"], "driver"),
+        (["passenger"], "operator"),
+        (["passenger"], "admin"),
+        (["driver"], "passenger"),
+        (["driver"], "operator"),
+        (["driver"], "admin"),
+        (["operator"], "passenger"),
+        (["operator"], "driver"),
+        (["operator"], "admin"),
+        (["admin"], "passenger"),
+        (["admin"], "driver"),
+        (["admin"], "operator"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_role_matrix_rejects_every_cross_role_access(actual_roles, required_role):
+    dependency = require_roles(required_role)
+    with pytest.raises(HTTPException) as error:
+        await dependency(
+            {
+                "user_id": "matrix-user",
+                "account_status": "active",
+                "roles": actual_roles,
+            }
+        )
+    assert error.value.status_code == 403
+
+
+@pytest.mark.parametrize("account_status", ["pending", "suspended", "rejected"])
+@pytest.mark.parametrize("required_role", ["passenger", "driver", "operator", "admin"])
+@pytest.mark.asyncio
+async def test_non_active_accounts_cannot_use_role_protected_endpoints(
+    account_status, required_role
+):
+    dependency = require_roles(required_role)
+    with pytest.raises(HTTPException) as error:
+        await dependency(
+            {
+                "user_id": "inactive-user",
+                "account_status": account_status,
+                "roles": [required_role],
+            }
+        )
+    assert error.value.status_code == 403
