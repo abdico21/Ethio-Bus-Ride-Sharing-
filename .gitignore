@@ -1,23 +1,66 @@
+# Environment and local configuration
 .env
 .env.*
 !.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Python
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 *.py[cod]
+
+# Flutter / Dart
 .dart_tool/
 .packages
 .pub-cache/
 build/
 coverage/
+
+# Android signing material and private keys
 *.jks
 *.keystore
+*.pem
+*.key
+*.p12
+*.pfx
+*.p7b
+*.p7c
+**/id_rsa
+**/id_rsa.*
+**/id_ed25519
+**/id_ed25519.*
+
+# Firebase credentials and local config
 google-services.json
 GoogleService-Info.plist
 service-account*.json
+**/*service-account*.json
 .firebase/
+
+# Local databases, dumps, and state
+*.db
+*.sqlite
+*.sqlite3
+*.sqlitedb
+*.dump
+*.backup
+*.bak
+*.tfstate
+*.tfstate.*
+*.log
+
+# Local tool and OS files
+.npmrc
+.pypirc
+.netrc
 .idea/
 .vscode/
 .DS_Store
