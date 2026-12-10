@@ -68,6 +68,7 @@ def ticket_row(qr_payload):
         "trip_id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
         "trip_status": "boarding",
         "driver_user_id": "driver-1",
+        "operator_id": "operator-org-1",
         "operator_owner_user_id": "operator-1",
     }
 
@@ -129,7 +130,7 @@ async def test_operator_ownership_is_rechecked_under_row_lock_before_scan(monkey
     assert "from public.operators" in session.calls[1][0].lower()
     assert "owner_user_id = :user_id" in session.calls[1][0].lower()
     assert session.calls[1][1] == {
-        "operator_id": ticket_row(qr).get("operator_id"),
+        "operator_id": "operator-org-1",
         "user_id": "operator-1",
     }
     assert session.rollbacks == 1
