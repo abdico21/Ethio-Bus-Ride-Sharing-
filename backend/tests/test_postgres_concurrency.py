@@ -1,14 +1,38 @@
-"""Real PostgreSQL race tests for the partial unique constraints used by booking and boarding.
+"""PostgreSQL concurrency tests for the exact partial indexes in shipped migrations.
 
-These tests run against an isolated PostgreSQL service in CircleCI. They do not connect
-to Supabase, Render, staging, or production databases.
+These tests use a disposable schema in CircleCI; they never connect to staging or production.
 """
 import asyncio
 import os
+import re
 import uuid
+from pathlib import Path
 
 import asyncpg
 import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATIONS = ROOT / "supabase" / "migrations"
+
+
+def migration_index(filename: str, index_name: str, table_name: str, schema: str) -> str:
+    sql = (MIGRATIONS / filename).read_text(encoding="utf-8")
+    match = re.search(
+        rf"create\s+unique\s+index\s+(?:if\s+not\s+exists\s+)?{re.escape(index_name)}"
+        rf"\s+on\s+public\.{re.escape(table_name)}\s*\([^;]+?;",
+        sql,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        raise AssertionError(f"Could not find {index_name} in {filename}")
+    statement = match.group(0)
+    return re.sub(
+        rf"on\s+public\.{re.escape(table_name)}",
+        f'on "{schema}".{table_name}',
+        statement,
+        flags=re.IGNORECASE,
+    )
 
 
 @pytest.fixture
@@ -27,13 +51,13 @@ async def isolated_schema():
         await admin.close()
 
 
-async def _race_insert(database_url, schema, sql, *args):
+async def race_insert(database_url, schema, sql, *args):
     connection = await asyncpg.connect(
         database_url,
         server_settings={"search_path": schema},
     )
     try:
-        await _race_insert.barrier.wait()
+        await race_insert.barrier.wait()
         await connection.execute(sql, *args)
         return "inserted"
     except asyncpg.UniqueViolationError:
@@ -56,36 +80,30 @@ async def test_two_passengers_cannot_hold_the_same_seat_concurrently(isolated_sc
             )
             '''
         )
-        await admin.execute(
-            f'''
-            create unique index one_live_booking_per_seat
-            on "{schema}".bookings (trip_id, seat_id)
-            where status in ('pending', 'confirmed')
-            '''
-        )
+        await admin.execute(migration_index(
+            "20261204194602_0001_core_transport_schema.sql",
+            "one_live_booking_per_seat",
+            "bookings",
+            schema,
+        ))
     finally:
         await admin.close()
 
-    trip_id = uuid.uuid4()
-    seat_id = uuid.uuid4()
-    _race_insert.barrier = asyncio.Barrier(2)
+    race_insert.barrier = asyncio.Barrier(2)
     results = await asyncio.gather(
-        _race_insert(
-            database_url,
-            schema,
+        race_insert(
+            database_url, schema,
             "insert into bookings (trip_id, seat_id, status) values ($1, $2, 'pending')",
-            trip_id,
-            seat_id,
+            uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            uuid.UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
         ),
-        _race_insert(
-            database_url,
-            schema,
+        race_insert(
+            database_url, schema,
             "insert into bookings (trip_id, seat_id, status) values ($1, $2, 'pending')",
-            trip_id,
-            seat_id,
+            uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            uuid.UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
         ),
     )
-
     assert sorted(results) == ["conflict", "inserted"]
 
 
@@ -102,31 +120,27 @@ async def test_two_devices_cannot_accept_the_same_ticket_concurrently(isolated_s
             )
             '''
         )
-        await admin.execute(
-            f'''
-            create unique index ticket_scans_one_accepted_per_ticket_uidx
-            on "{schema}".ticket_scans (ticket_id)
-            where result = 'accepted'
-            '''
-        )
+        await admin.execute(migration_index(
+            "20261204202257_0005_ticket_scan_hardening.sql",
+            "ticket_scans_one_accepted_per_ticket_uidx",
+            "ticket_scans",
+            schema,
+        ))
     finally:
         await admin.close()
 
-    ticket_id = uuid.uuid4()
-    _race_insert.barrier = asyncio.Barrier(2)
+    ticket_id = uuid.UUID("cccccccc-cccc-cccc-cccc-cccccccccccc")
+    race_insert.barrier = asyncio.Barrier(2)
     results = await asyncio.gather(
-        _race_insert(
-            database_url,
-            schema,
+        race_insert(
+            database_url, schema,
             "insert into ticket_scans (ticket_id, result) values ($1, 'accepted')",
             ticket_id,
         ),
-        _race_insert(
-            database_url,
-            schema,
+        race_insert(
+            database_url, schema,
             "insert into ticket_scans (ticket_id, result) values ($1, 'accepted')",
             ticket_id,
         ),
     )
-
     assert sorted(results) == ["conflict", "inserted"]
