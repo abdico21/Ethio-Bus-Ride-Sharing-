@@ -793,13 +793,10 @@ async def review_refund_reconciliation(
         result = await session.execute(text("""
             select r.id::text as request_id, r.booking_id::text as booking_id,
                    r.payment_id::text as payment_id, r.passenger_user_id::text as passenger_user_id,
-                   r.status as request_status, r.refund_amount_minor, r.currency,
-                   pay.status::text as payment_status, b.status::text as booking_status
+                   r.status as request_status, r.refund_amount_minor, r.currency
             from public.booking_cancellation_requests r
-            join public.payments pay on pay.id = r.payment_id
-            join public.bookings b on b.id = r.booking_id
             where r.id = :request_id
-            for update of r, pay
+            for update of r
         """), {"request_id": str(request_id)})
         row = result.mappings().first()
         if not row:
@@ -823,8 +820,9 @@ async def review_refund_reconciliation(
         else:
             if row["request_status"] != "approved":
                 raise HTTPException(409, "Only approved requests can be marked refunded")
-            if row["payment_status"] != "succeeded":
-                raise HTTPException(409, "Only successful payments can be marked refunded")
+            # Match the global lock order: tickets -> booking -> payment.
+            # Passenger cancellation requests lock booking before payment, and
+            # ticket scans lock ticket before booking.
             # Lock tickets before the booking, matching the ticket-scan lock order.
             # This prevents a scan/refund deadlock and closes the boarding race.
             await session.execute(text("""
@@ -841,6 +839,15 @@ async def review_refund_reconciliation(
             locked_booking = booking_lock.mappings().first()
             if not locked_booking or locked_booking["status"] != "confirmed":
                 raise HTTPException(409, "Booking is not in a refundable confirmed state")
+            payment_lock = await session.execute(text("""
+                select status::text as status
+                from public.payments
+                where id = :payment_id
+                for update
+            """), {"payment_id": row["payment_id"]})
+            locked_payment = payment_lock.mappings().first()
+            if not locked_payment or locked_payment["status"] != "succeeded":
+                raise HTTPException(409, "Only successful payments can be marked refunded")
             scanned_result = await session.execute(text("""
                 select exists (
                     select 1
