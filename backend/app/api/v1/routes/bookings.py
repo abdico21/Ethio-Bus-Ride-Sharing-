@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,10 @@ router = APIRouter()
 class BookingCreate(BaseModel):
     trip_id: UUID
     seat_id: UUID
+
+
+class CancellationRequestCreate(BaseModel):
+    reason: str = Field(min_length=3, max_length=1000)
 
 
 class BookingResponse(BaseModel):
@@ -394,3 +398,99 @@ async def cancel_my_booking(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=503, detail="Booking service is temporarily unavailable") from exc
+
+@router.post("/{booking_id}/cancellation-requests", status_code=status.HTTP_201_CREATED)
+async def request_paid_booking_cancellation(
+    booking_id: UUID,
+    body: CancellationRequestCreate,
+    user: dict = Depends(require_roles("passenger")),
+    session: AsyncSession = Depends(get_session),
+):
+    """Request cancellation of a paid booking; money is not refunded automatically."""
+    try:
+        booking_result = await session.execute(text("""
+            select id::text as id, passenger_user_id::text as passenger_user_id,
+                   status::text as status, amount_minor, currency
+            from public.bookings
+            where id = :booking_id
+            for update
+        """), {"booking_id": str(booking_id)})
+        booking = booking_result.mappings().first()
+        if not booking:
+            raise HTTPException(status_code=404, detail="Booking not found")
+        if booking["passenger_user_id"] != str(user["user_id"]):
+            raise HTTPException(status_code=403, detail="Booking does not belong to this passenger")
+        if booking["status"] != "confirmed":
+            raise HTTPException(status_code=409, detail="Only confirmed paid bookings can use the cancellation review workflow")
+
+        payment_result = await session.execute(text("""
+            select id::text as id, amount_minor, currency
+            from public.payments
+            where booking_id = :booking_id and status::text = 'succeeded'
+            order by created_at desc
+            limit 1
+            for update
+        """), {"booking_id": str(booking_id)})
+        payment = payment_result.mappings().first()
+        if not payment:
+            raise HTTPException(status_code=409, detail="No successful payment was found for this booking")
+
+        existing_result = await session.execute(text("""
+            select id::text as id, status, refund_amount_minor, currency,
+                   requested_at, reviewed_at, completed_at
+            from public.booking_cancellation_requests
+            where booking_id = :booking_id
+              and status in ('requested', 'approved', 'completed')
+            order by requested_at desc
+            limit 1
+        """), {"booking_id": str(booking_id)})
+        existing = existing_result.mappings().first()
+        if existing:
+            await session.commit()
+            return {"id": existing["id"], "booking_id": str(booking_id), **dict(existing), "already_exists": True}
+
+        if int(payment["amount_minor"]) != int(booking["amount_minor"]) or payment["currency"] != booking["currency"]:
+            raise HTTPException(status_code=409, detail="Payment amount does not match the booking; manual reconciliation is required")
+
+        inserted = await session.execute(text("""
+            insert into public.booking_cancellation_requests
+                (booking_id, payment_id, passenger_user_id, reason, refund_amount_minor, currency)
+            values
+                (:booking_id, :payment_id, :passenger_user_id, :reason, :amount_minor, :currency)
+            returning id::text as id, status, refund_amount_minor, currency, requested_at
+        """), {
+            "booking_id": str(booking_id),
+            "payment_id": payment["id"],
+            "passenger_user_id": str(user["user_id"]),
+            "reason": body.reason.strip(),
+            "amount_minor": payment["amount_minor"],
+            "currency": payment["currency"],
+        })
+        request_row = dict(inserted.mappings().one())
+        await create_notification(
+            session,
+            user_id=user["user_id"],
+            notification_type="booking.cancellation_requested",
+            title="Cancellation request received",
+            body="Your paid booking cancellation request is waiting for administrator review.",
+            data={"booking_id": str(booking_id), "request_id": request_row["id"]},
+        )
+        await session.commit()
+        await dispatch_push(
+            session,
+            user["user_id"],
+            "Cancellation request received",
+            "Your paid booking cancellation request is waiting for administrator review.",
+            {"type": "booking.cancellation_requested", "booking_id": str(booking_id), "request_id": request_row["id"]},
+        )
+        return {"id": request_row["id"], "booking_id": str(booking_id), **request_row, "already_exists": False}
+    except HTTPException:
+        await session.rollback()
+        raise
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="A cancellation request already exists for this booking") from exc
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=503, detail="Cancellation review service is temporarily unavailable") from exc
+\n
