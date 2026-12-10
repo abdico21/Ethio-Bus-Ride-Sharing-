@@ -15,8 +15,9 @@ ADMIN_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
 
 
 class Result:
-    def __init__(self, row=None):
+    def __init__(self, row=None, scalar=None):
         self.row = row
+        self.scalar_value = scalar
 
     def mappings(self):
         return self
@@ -26,6 +27,9 @@ class Result:
 
     def one(self):
         return self.row
+
+    def scalar(self):
+        return self.scalar_value
 
 
 class PassengerCancellationSession:
@@ -72,10 +76,11 @@ class PassengerCancellationSession:
 
 
 class AdminRefundSession:
-    def __init__(self, request_status="approved", payment_status="succeeded", booking_status="confirmed"):
+    def __init__(self, request_status="approved", payment_status="succeeded", booking_status="confirmed", ticket_scanned=False):
         self.request_status = request_status
         self.payment_status = payment_status
         self.booking_status = booking_status
+        self.ticket_scanned = ticket_scanned
         self.calls = []
         self.commits = 0
         self.rollbacks = 0
@@ -95,6 +100,8 @@ class AdminRefundSession:
                 "payment_status": self.payment_status,
                 "booking_status": self.booking_status,
             })
+        if "select exists" in sql and "ticket_scans" in sql:
+            return Result(scalar=self.ticket_scanned)
         if "update public.payments" in sql:
             return Result({"id": PAYMENT_ID})
         if "update public.bookings" in sql:
@@ -259,3 +266,26 @@ async def test_passenger_cannot_request_cancellation_for_another_users_booking()
     assert error.value.status_code == 403
     assert session.inserted is False
     assert session.rollbacks == 1
+
+
+@pytest.mark.asyncio
+async def test_admin_cannot_complete_refund_after_ticket_was_scanned(monkeypatch):
+    async def no_op(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(admin, "create_notification", no_op)
+    monkeypatch.setattr(admin, "dispatch_push", no_op)
+    session = AdminRefundSession(ticket_scanned=True)
+
+    with pytest.raises(HTTPException) as error:
+        await admin.review_refund_reconciliation(
+            REQUEST_ID,
+            admin.RefundReviewAction(action="complete", refund_reference="BANK-REF-20261210"),
+            {"user_id": ADMIN_ID},
+            session,
+        )
+
+    assert error.value.status_code == 409
+    assert not any("update public.payments" in sql for sql, _ in session.calls)
+    assert session.rollbacks == 1
+    assert session.commits == 0
