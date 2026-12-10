@@ -29,7 +29,10 @@ class Result:
 
 
 class PassengerCancellationSession:
-    def __init__(self):
+    def __init__(self, trip_status="scheduled", booking_owner=PASSENGER_ID, payment_amount=25000):
+        self.trip_status = trip_status
+        self.booking_owner = booking_owner
+        self.payment_amount = payment_amount
         self.commits = 0
         self.rollbacks = 0
         self.inserted = False
@@ -39,15 +42,15 @@ class PassengerCancellationSession:
         if "from public.bookings" in sql:
             return Result({
                 "id": str(BOOKING_ID),
-                "passenger_user_id": PASSENGER_ID,
+                "passenger_user_id": self.booking_owner,
                 "status": "confirmed",
                 "amount_minor": 25000,
                 "currency": "ETB",
-                "trip_status": "scheduled",
+                "trip_status": self.trip_status,
                 "departure_at": datetime.now(timezone.utc) + timedelta(hours=4),
             })
         if "from public.payments" in sql:
-            return Result({"id": PAYMENT_ID, "amount_minor": 25000, "currency": "ETB"})
+            return Result({"id": PAYMENT_ID, "amount_minor": self.payment_amount, "currency": "ETB"})
         if "from public.booking_cancellation_requests" in sql and "select" in sql:
             return Result()
         if "insert into public.booking_cancellation_requests" in sql:
@@ -202,3 +205,54 @@ def test_cancellation_and_refund_review_routes_are_mounted():
     assert ("/bookings/{booking_id}/cancellation-requests", ("POST",)) in routes
     assert ("/admin/refund-reconciliation", ("GET",)) in routes
     assert ("/admin/refund-reconciliation/{request_id}", ("PATCH",)) in routes
+
+
+@pytest.mark.asyncio
+async def test_passenger_cannot_request_cancellation_after_trip_departure():
+    session = PassengerCancellationSession(trip_status="in_progress")
+
+    with pytest.raises(HTTPException) as error:
+        await bookings.request_paid_booking_cancellation(
+            BOOKING_ID,
+            bookings.CancellationRequestCreate(reason="Unexpected travel change"),
+            {"user_id": PASSENGER_ID},
+            session,
+        )
+
+    assert error.value.status_code == 409
+    assert session.inserted is False
+    assert session.rollbacks == 1
+
+
+@pytest.mark.asyncio
+async def test_passenger_cannot_request_refund_for_mismatched_payment_amount():
+    session = PassengerCancellationSession(payment_amount=20000)
+
+    with pytest.raises(HTTPException) as error:
+        await bookings.request_paid_booking_cancellation(
+            BOOKING_ID,
+            bookings.CancellationRequestCreate(reason="Unexpected travel change"),
+            {"user_id": PASSENGER_ID},
+            session,
+        )
+
+    assert error.value.status_code == 409
+    assert session.inserted is False
+    assert session.rollbacks == 1
+
+
+@pytest.mark.asyncio
+async def test_passenger_cannot_request_cancellation_for_another_users_booking():
+    session = PassengerCancellationSession(booking_owner="ffffffff-ffff-ffff-ffff-ffffffffffff")
+
+    with pytest.raises(HTTPException) as error:
+        await bookings.request_paid_booking_cancellation(
+            BOOKING_ID,
+            bookings.CancellationRequestCreate(reason="Unexpected travel change"),
+            {"user_id": PASSENGER_ID},
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert session.inserted is False
+    assert session.rollbacks == 1
