@@ -243,3 +243,130 @@ async def test_passenger_tracking_and_operator_location_http_routes_scope_to_own
     assert passenger_params == {"booking_id": str(booking_id), "user_id": USER_ID}
     assert "op.owner_user_id = :user_id" in operator_sql.lower()
     assert operator_params == {"trip_id": str(trip_id), "user_id": USER_ID}
+
+
+@pytest.mark.asyncio
+async def test_driver_and_operator_manifests_http_routes_scope_to_owner():
+    """Exercise both crew manifest routes and verify owner filters over HTTP."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes.crew import router as crew_router
+    from app.core.auth import require_current_user
+    from app.core.db import get_session
+
+    trip_id = UUID("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")
+
+    class MappingRows:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def first(self):
+            return self.rows[0] if self.rows else None
+
+        def all(self):
+            return self.rows
+
+    class Result:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def mappings(self):
+            return MappingRows(self.rows)
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+
+        async def execute(self, statement, params):
+            self.calls.append((str(statement), params))
+            if len(self.calls) % 2:
+                return Result([{
+                    "trip_id": str(trip_id),
+                    "trip_status": "boarding",
+                    "departure_at": "2026-12-11T08:00:00+00:00",
+                    "origin_city": "Dessie",
+                    "destination_city": "Addis Ababa",
+                }])
+            return Result([])
+
+    session = Session()
+    app = FastAPI()
+    app.include_router(crew_router, prefix="/crew")
+
+    async def user_override():
+        return {
+            "user_id": USER_ID,
+            "account_status": "active",
+            "roles": ["driver", "operator"],
+        }
+
+    async def session_override():
+        return session
+
+    app.dependency_overrides[require_current_user] = user_override
+    app.dependency_overrides[get_session] = session_override
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        driver = await client.get(f"/crew/driver/trips/{trip_id}/manifest")
+        operator = await client.get(f"/crew/operator/trips/{trip_id}/manifest")
+
+    assert driver.status_code == 200
+    assert operator.status_code == 200
+    assert len(session.calls) == 4
+
+    driver_trip_sql, driver_trip_params = session.calls[0]
+    driver_passengers_sql, driver_passengers_params = session.calls[1]
+    operator_trip_sql, operator_trip_params = session.calls[2]
+    operator_passengers_sql, operator_passengers_params = session.calls[3]
+
+    assert "t.driver_user_id = :user_id" in driver_trip_sql.lower()
+    assert driver_trip_params == {"trip_id": str(trip_id), "user_id": USER_ID}
+    assert "assigned_trip.driver_user_id = :user_id" in driver_passengers_sql.lower()
+    assert driver_passengers_params == {"trip_id": str(trip_id), "user_id": USER_ID}
+    assert "op.owner_user_id = :user_id" in operator_trip_sql.lower()
+    assert operator_trip_params == {"trip_id": str(trip_id), "user_id": USER_ID}
+    assert "owned_operator.owner_user_id = :user_id" in operator_passengers_sql.lower()
+    assert operator_passengers_params == {"trip_id": str(trip_id), "user_id": USER_ID}
+
+
+@pytest.mark.asyncio
+async def test_passenger_cannot_call_ticket_scan_http_route():
+    """The ticket-scan route must reject passenger-role callers before DB access."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes.tickets import router as tickets_router
+    from app.core.auth import require_current_user
+
+    app = FastAPI()
+    app.include_router(tickets_router, prefix="/tickets")
+    session_calls = []
+
+    async def passenger_override():
+        return {
+            "user_id": USER_ID,
+            "account_status": "active",
+            "roles": ["passenger"],
+        }
+
+    async def session_override():
+        session_calls.append(True)
+        return None
+
+    from app.core.db import get_session
+    app.dependency_overrides[require_current_user] = passenger_override
+    app.dependency_overrides[get_session] = session_override
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/tickets/scan",
+            json={"qr_payload": "x" * 32, "device_id": "test-device"},
+        )
+
+    assert response.status_code == 403
+    assert session_calls == []
