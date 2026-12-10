@@ -69,7 +69,7 @@ class PaymentCreateBody(BaseModel):
 
 
 class BankTransferSubmissionBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     booking_id: UUID
     transfer_reference: str = Field(min_length=6, max_length=100, pattern=r"^[A-Za-z0-9._/-]+$")
     sender_name: str = Field(min_length=2, max_length=120)
