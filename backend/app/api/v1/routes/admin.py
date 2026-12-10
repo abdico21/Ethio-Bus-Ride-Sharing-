@@ -624,11 +624,13 @@ async def create_trip(
                v.seat_capacity, d.id as driver_user_id
         from public.routes r
         join public.vehicles v on v.id = :vehicle_id
+        join public.operators op on op.id = v.operator_id
         join public.profiles d on d.id = :driver_user_id
         join public.user_roles ur on ur.user_id = d.id and ur.role = 'driver'
         where r.id = :route_id
           and r.active = true
           and v.status = 'verified'
+          and op.status = 'active'
           and d.status = 'active'
           and (r.operator_id is null or r.operator_id = v.operator_id)
     """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
