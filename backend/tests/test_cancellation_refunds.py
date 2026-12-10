@@ -99,6 +99,8 @@ class AdminRefundSession:
             return Result({"id": PAYMENT_ID})
         if "update public.bookings" in sql:
             return Result({"id": str(BOOKING_ID)})
+        if "update public.tickets" in sql:
+            return Result()
         if "update public.booking_cancellation_requests" in sql:
             return Result()
         if "insert into public.audit_logs" in sql:
@@ -193,6 +195,7 @@ async def test_admin_completes_refund_and_closes_booking(monkeypatch):
     assert result["refund_reference"] == "BANK-REF-20261210"
     assert any("update public.payments" in sql for sql, _ in session.calls)
     assert any("update public.bookings" in sql for sql, _ in session.calls)
+    assert any("update public.tickets" in sql and "revoked_at" in sql for sql, _ in session.calls)
     assert any("status = 'completed'" in sql for sql, _ in session.calls)
     assert session.commits == 1
     assert session.rollbacks == 0
