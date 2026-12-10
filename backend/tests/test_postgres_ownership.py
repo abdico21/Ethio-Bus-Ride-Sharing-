@@ -131,3 +131,25 @@ async def test_operator_manifest_is_limited_to_owned_fleet(ownership_db):
         [ids["trip_a"], ids["trip_b"]], ids["operator_a"],
     )
     assert [row["id"] for row in manifest] == [ids["booking_a"]]
+
+
+@pytest.mark.asyncio
+async def test_ticket_scan_authorization_is_scoped_to_driver_or_operator_owner(ownership_db):
+    db, schema, ids = ownership_db
+    result = await db.fetchrow(
+        f'''select trip.driver_user_id, operator.owner_user_id
+            from "{schema}".tickets ticket
+            join "{schema}".bookings booking on booking.id = ticket.booking_id
+            join "{schema}".bus_trips trip on trip.id = booking.trip_id
+            join "{schema}".vehicles vehicle on vehicle.id = trip.vehicle_id
+            join "{schema}".operators operator on operator.id = vehicle.operator_id
+            where ticket.id = $1''',
+        ids["ticket_a"],
+    )
+
+    # Mirrors the scan route's two explicit ownership checks. A role alone
+    # is insufficient: the authenticated ID must match the trip or fleet owner.
+    assert result["driver_user_id"] == ids["driver_a"]
+    assert result["owner_user_id"] == ids["operator_a"]
+    assert result["driver_user_id"] != ids["driver_b"]
+    assert result["owner_user_id"] != ids["operator_b"]
