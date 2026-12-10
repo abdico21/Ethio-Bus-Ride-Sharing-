@@ -65,6 +65,11 @@ class ApiClient {
   Future<List<dynamic>> bookings() async { await authorize(); final r = await dio.get('/bookings/me'); return r.data['items'] as List<dynamic>; }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
+  Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
+    await authorize();
+    final r = await dio.post('/bookings/$bookingId/cancellation-requests', data: {'reason': reason});
+    return Map<String, dynamic>.from(r.data);
+  }
   Future<List<dynamic>> paymentProviders() async { await authorize(); final r = await dio.get('/payments/providers'); return r.data['items'] as List<dynamic>; }
   Future<Map<String, dynamic>> paymentMethods() async { await authorize(); final r = await dio.get('/payments/methods'); return Map<String, dynamic>.from(r.data); }
   Future<Map<String, dynamic>> submitBankTransfer({
@@ -241,6 +246,7 @@ class _BookingsPageState extends State<BookingsPage> {
   late Future<Map<String, dynamic>> methodsFuture = widget.api.paymentMethods();
   late Future<List<dynamic>> remindersFuture = widget.api.tripReminders();
   final Set<String> cancelling = {};
+  final Set<String> requestingCancellation = {};
 
   Future<void> refresh() async {
     setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); });
@@ -264,6 +270,45 @@ class _BookingsPageState extends State<BookingsPage> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not cancel booking: $e')));
     } finally { if (mounted) setState(() => cancelling.remove(id)); }
+  }
+
+  Future<void> requestCancellation(Map<String, dynamic> booking) async {
+    final id = booking['id'].toString();
+    final reasonController = TextEditingController();
+    final reason = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Request booking cancellation'),
+      content: TextField(
+        controller: reasonController,
+        minLines: 2,
+        maxLines: 4,
+        maxLength: 1000,
+        decoration: const InputDecoration(
+          labelText: 'Reason for cancellation',
+          hintText: 'Explain why you need to cancel this paid booking',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep booking')),
+        FilledButton(onPressed: () {
+          final value = reasonController.text.trim();
+          if (value.length >= 3) Navigator.pop(context, value);
+        }, child: const Text('Submit request')),
+      ],
+    ));
+    reasonController.dispose();
+    if (reason == null || !mounted) return;
+    setState(() => requestingCancellation.add(id));
+    try {
+      await widget.api.requestBookingCancellation(id, reason);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cancellation request submitted. Refund is not automatic and awaits administrator review.')));
+      setState(() => future = widget.api.bookings());
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit cancellation request: $e')));
+    } finally {
+      if (mounted) setState(() => requestingCancellation.remove(id));
+    }
   }
 
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
@@ -313,6 +358,25 @@ class _BookingsPageState extends State<BookingsPage> {
             Text(departure), Text('${b['currency']} $amount'),
             Text('Booking ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: const Text('Report incident')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Message driver')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Track bus'))]),
+            if (b['status'] == 'confirmed') {
+              final requestStatus = b['cancellation_request_status']?.toString();
+              if (requestStatus == 'requested' || requestStatus == 'approved') {
+                Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+                  requestStatus == 'requested' ? 'Cancellation request submitted • awaiting review' : 'Cancellation approved • refund processing pending',
+                  style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
+                ));
+              } else if (requestStatus == 'completed') {
+                const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600));
+              } else {
+                Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                  onPressed: requestingCancellation.contains(b['id'].toString()) ? null : () => requestCancellation(b),
+                  icon: requestingCancellation.contains(b['id'].toString())
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.assignment_return_outlined),
+                  label: const Text('Request cancellation / refund'),
+                ));
+              }
+            }
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: const Text('Cancel seat hold'))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
