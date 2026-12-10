@@ -353,6 +353,20 @@ async def report_driver_location(
         if trip["status"] not in {"boarding", "in_progress"}:
             raise HTTPException(status_code=409, detail="Location sharing is available only while boarding or in transit")
 
+        recent_update = await session.execute(
+            text("""
+                select exists (
+                    select 1
+                    from public.trip_location_updates
+                    where trip_id = :trip_id
+                      and recorded_at >= now() - interval '5 seconds'
+                ) as rate_limited
+            """),
+            {"trip_id": str(trip_id)},
+        )
+        if recent_update.mappings().first()["rate_limited"]:
+            raise HTTPException(status_code=429, detail="Please wait before sending another location update")
+
         inserted = await session.execute(
             text("""
                 insert into public.trip_location_updates
