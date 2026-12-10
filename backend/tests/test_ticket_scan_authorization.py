@@ -191,3 +191,65 @@ async def test_first_valid_scan_records_one_acceptance_and_audit(monkeypatch):
     assert "ticket.boarding.accepted" in session.calls[3][0]
     assert session.commits == 1
     assert session.rollbacks == 0
+
+
+
+class ListMappings:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def all(self):
+        return self.rows
+
+    def first(self):
+        return self.rows[0] if self.rows else None
+
+
+class PassengerTicketReadSession:
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = []
+
+    async def execute(self, statement, params):
+        self.calls.append((str(statement), params))
+        return type("Result", (), {"mappings": lambda _self: ListMappings(self.rows)})()
+
+
+@pytest.mark.asyncio
+async def test_passenger_ticket_list_is_scoped_to_authenticated_owner():
+    session = PassengerTicketReadSession([{
+        "id": "ticket-1",
+        "booking_id": "booking-1",
+        "public_ticket_code": "ETHIO-TEST-001",
+    }])
+
+    result = await tickets.list_my_tickets(
+        user={"user_id": "passenger-1", "roles": ["passenger"]},
+        session=session,
+    )
+
+    sql, params = session.calls[0]
+    assert "b.passenger_user_id = :user_id" in sql
+    assert params == {"user_id": "passenger-1"}
+    assert result["items"][0]["id"] == "ticket-1"
+
+
+@pytest.mark.asyncio
+async def test_passenger_ticket_detail_is_scoped_to_authenticated_owner(monkeypatch):
+    session = PassengerTicketReadSession([])
+    ticket_id = __import__("uuid").UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")
+
+    with pytest.raises(HTTPException) as error:
+        await tickets.get_my_ticket(
+            ticket_id,
+            user={"user_id": "passenger-2", "roles": ["passenger"]},
+            session=session,
+        )
+
+    sql, params = session.calls[0]
+    assert "b.passenger_user_id = :user_id" in sql
+    assert params == {
+        "ticket_id": str(ticket_id),
+        "user_id": "passenger-2",
+    }
+    assert error.value.status_code == 404
