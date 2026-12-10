@@ -65,7 +65,7 @@ async def list_booking_messages(
             from public.booking_messages m
             join public.profiles p on p.id = m.sender_user_id
             where m.booking_id = :booking_id
-              and (:before_id is null or m.created_at < (
+              and (cast(:before_id as uuid) is null or m.created_at < (
                   select created_at from public.booking_messages where id = :before_id and booking_id = :booking_id
               ))
             order by m.created_at desc
