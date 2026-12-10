@@ -370,3 +370,89 @@ async def test_passenger_cannot_call_ticket_scan_http_route():
 
     assert response.status_code == 403
     assert session_calls == []
+
+
+@pytest.mark.parametrize("role", ["driver", "operator"])
+@pytest.mark.asyncio
+async def test_ticket_scan_rejects_crew_member_not_assigned_to_trip_http(role, monkeypatch):
+    """A valid QR is still denied when the caller does not own the trip."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes import tickets
+    from app.core.auth import require_current_user
+    from app.core.db import get_session
+
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", "s" * 32)
+    monkeypatch.setattr(tickets, "verify_signed_qr_payload", lambda payload, secret: True)
+
+    class MappingResult:
+        def first(self):
+            return {
+                "ticket_id": "ticket-1",
+                "booking_id": "booking-1",
+                "public_ticket_code": "PUBLIC-1",
+                "qr_payload": '{"claims":{"booking_id":"booking-1","ticket_code":"PUBLIC-1"}}',
+                "revoked_at": None,
+                "booking_status": "confirmed",
+                "trip_id": "trip-1",
+                "trip_status": "boarding",
+                "driver_user_id": "another-driver",
+                "vehicle_status": "verified",
+                "operator_id": "operator-1",
+                "operator_owner_user_id": "another-operator",
+            }
+
+    class Result:
+        def mappings(self):
+            return MappingResult()
+
+    class Session:
+        def __init__(self):
+            self.calls = 0
+            self.rollbacks = 0
+            self.commits = 0
+
+        async def execute(self, statement, params):
+            self.calls += 1
+            return Result()
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+        async def commit(self):
+            self.commits += 1
+
+    session = Session()
+    app = FastAPI()
+    app.include_router(tickets.router, prefix="/tickets")
+
+    async def user_override():
+        return {
+            "user_id": USER_ID,
+            "account_status": "active",
+            "roles": [role],
+        }
+
+    async def session_override():
+        return session
+
+    app.dependency_overrides[require_current_user] = user_override
+    app.dependency_overrides[get_session] = session_override
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/tickets/scan",
+            json={
+                "qr_payload": '{"claims":{"booking_id":"booking-1","ticket_code":"PUBLIC-1"}}',
+                "device_id": "test-device",
+            },
+        )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You are not assigned to this trip"
+    assert session.calls == 1
+    assert session.rollbacks == 1
+    assert session.commits == 0
