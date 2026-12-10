@@ -100,6 +100,10 @@ class AdminRefundSession:
                 "payment_status": self.payment_status,
                 "booking_status": self.booking_status,
             })
+        if "select id from public.tickets" in sql:
+            return Result()
+        if "select status::text as status" in sql and "from public.bookings" in sql:
+            return Result({"status": self.booking_status})
         if "select exists" in sql and "ticket_scans" in sql:
             return Result(scalar=self.ticket_scanned)
         if "update public.payments" in sql:
@@ -203,6 +207,9 @@ async def test_admin_completes_refund_and_closes_booking(monkeypatch):
     assert any("update public.payments" in sql for sql, _ in session.calls)
     assert any("update public.bookings" in sql for sql, _ in session.calls)
     assert any("update public.tickets" in sql and "revoked_at" in sql for sql, _ in session.calls)
+    ticket_lock_index = next(i for i, (sql, _) in enumerate(session.calls) if "select id from public.tickets" in sql)
+    booking_lock_index = next(i for i, (sql, _) in enumerate(session.calls) if "select status::text as status" in sql and "from public.bookings" in sql)
+    assert ticket_lock_index < booking_lock_index
     assert any("status = 'completed'" in sql for sql, _ in session.calls)
     assert session.commits == 1
     assert session.rollbacks == 0
