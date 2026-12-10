@@ -765,7 +765,7 @@ async def review_refund_reconciliation(
             join public.payments pay on pay.id = r.payment_id
             join public.bookings b on b.id = r.booking_id
             where r.id = :request_id
-            for update of r, pay, b
+            for update of r, pay
         """), {"request_id": str(request_id)})
         row = result.mappings().first()
         if not row:
@@ -791,7 +791,21 @@ async def review_refund_reconciliation(
                 raise HTTPException(409, "Only approved requests can be marked refunded")
             if row["payment_status"] != "succeeded":
                 raise HTTPException(409, "Only successful payments can be marked refunded")
-            if row["booking_status"] != "confirmed":
+            # Lock tickets before the booking, matching the ticket-scan lock order.
+            # This prevents a scan/refund deadlock and closes the boarding race.
+            await session.execute(text("""
+                select id from public.tickets
+                where booking_id = :booking_id
+                for update
+            """), {"booking_id": row["booking_id"]})
+            booking_lock = await session.execute(text("""
+                select status::text as status
+                from public.bookings
+                where id = :booking_id
+                for update
+            """), {"booking_id": row["booking_id"]})
+            locked_booking = booking_lock.mappings().first()
+            if not locked_booking or locked_booking["status"] != "confirmed":
                 raise HTTPException(409, "Booking is not in a refundable confirmed state")
             scanned_result = await session.execute(text("""
                 select exists (
