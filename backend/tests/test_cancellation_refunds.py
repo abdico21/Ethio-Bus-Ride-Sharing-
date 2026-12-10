@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
@@ -44,7 +44,7 @@ class PassengerCancellationSession:
                 "amount_minor": 25000,
                 "currency": "ETB",
                 "trip_status": "scheduled",
-                "departure_at": datetime.now(timezone.utc).replace(year=2027),
+                "departure_at": datetime.now(timezone.utc) + timedelta(hours=4),
             })
         if "from public.payments" in sql:
             return Result({"id": PAYMENT_ID, "amount_minor": 25000, "currency": "ETB"})
