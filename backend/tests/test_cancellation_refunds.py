@@ -88,6 +88,77 @@ class PassengerCancellationSession:
         self.rollbacks += 1
 
 
+class PendingBookingCancellationSession:
+    def __init__(self, booking_owner=PASSENGER_ID):
+        self.booking_owner = booking_owner
+        self.calls = []
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def execute(self, statement, params=None):
+        sql = str(statement).lower()
+        params = params or {}
+        self.calls.append((sql, params))
+        if "from public.bookings b" in sql and "for update" in sql:
+            if params.get("user_id") != self.booking_owner:
+                return Result()
+            return Result({
+                "id": str(BOOKING_ID),
+                "passenger_user_id": self.booking_owner,
+                "status": "pending",
+            })
+        if "select exists" in sql and "from public.payments" in sql:
+            return Result(scalar=False)
+        if "update public.bookings" in sql:
+            return Result()
+        raise AssertionError(f"Unexpected SQL: {sql}")
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+@pytest.mark.asyncio
+async def test_pending_booking_cancellation_locks_only_the_authenticated_passengers_booking(monkeypatch):
+    async def no_op(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(bookings, "create_notification", no_op)
+    monkeypatch.setattr(bookings, "dispatch_push", no_op)
+    session = PendingBookingCancellationSession()
+
+    result = await bookings.cancel_my_booking(
+        BOOKING_ID, {"user_id": PASSENGER_ID}, session
+    )
+
+    lock_sql, lock_params = session.calls[0]
+    assert "b.passenger_user_id = :user_id" in lock_sql
+    assert lock_params == {"booking_id": str(BOOKING_ID), "user_id": PASSENGER_ID}
+    assert result == {"id": str(BOOKING_ID), "status": "cancelled"}
+    assert session.commits == 1
+    assert session.rollbacks == 0
+
+
+@pytest.mark.asyncio
+async def test_passenger_cannot_cancel_another_passengers_pending_booking(monkeypatch):
+    session = PendingBookingCancellationSession(
+        booking_owner="ffffffff-ffff-ffff-ffff-ffffffffffff"
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await bookings.cancel_my_booking(
+            BOOKING_ID, {"user_id": PASSENGER_ID}, session
+        )
+
+    assert error.value.status_code == 404
+    assert len(session.calls) == 1
+    assert not any("update public.bookings" in sql for sql, _ in session.calls)
+    assert session.rollbacks == 1
+    assert session.commits == 0
+
+
 class AdminRefundSession:
     def __init__(self, request_status="approved", payment_status="succeeded", booking_status="confirmed", ticket_scanned=False):
         self.request_status = request_status
