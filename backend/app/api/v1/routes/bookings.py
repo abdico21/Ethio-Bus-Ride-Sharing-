@@ -264,6 +264,8 @@ async def list_my_bookings(
             select b.id, b.trip_id, b.seat_id, b.status::text as status,
                    b.amount_minor, b.currency, b.created_at,
                    t.departure_at, ts.seat_code,
+                   cancellation.id::text as cancellation_request_id,
+                   cancellation.status as cancellation_request_status,
                    (b.status = 'pending'
                      and b.created_at < now() - interval '10 minutes'
                      and not exists (
@@ -276,6 +278,14 @@ async def list_my_bookings(
             from public.bookings b
             left join public.bus_trips t on t.id = b.trip_id
             left join public.trip_seats ts on ts.id = b.seat_id
+            left join lateral (
+                select cr.id, cr.status
+                from public.booking_cancellation_requests cr
+                where cr.booking_id = b.id
+                  and cr.passenger_user_id = :user_id
+                order by cr.requested_at desc
+                limit 1
+            ) cancellation on true
             where b.passenger_user_id = :user_id
             order by b.created_at desc
             limit :limit offset :offset
@@ -407,6 +417,8 @@ async def request_paid_booking_cancellation(
     session: AsyncSession = Depends(get_session),
 ):
     """Request cancellation of a paid booking; money is not refunded automatically."""
+    if len(body.reason.strip()) < 3:
+        raise HTTPException(status_code=422, detail="Please provide a cancellation reason of at least 3 characters")
     try:
         booking_result = await session.execute(text("""
             select id::text as id, passenger_user_id::text as passenger_user_id,
