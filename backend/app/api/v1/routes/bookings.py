@@ -320,6 +320,7 @@ async def list_my_trip_reminders(
             join public.cities destination_city on destination_city.id = destination_station.city_id
             where r.passenger_user_id = :user_id
               and b.passenger_user_id = :user_id
+              and b.status = 'confirmed'
             order by r.scheduled_for desc
             limit :limit
         """), {"user_id": user["user_id"], "limit": limit}
