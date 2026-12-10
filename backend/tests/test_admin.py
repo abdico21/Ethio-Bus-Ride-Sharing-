@@ -73,7 +73,7 @@ async def test_operator_cannot_be_suspended_while_active_trips_exist():
         )
     assert error.value.status_code == 409
     assert "join public.vehicles" in session.calls[1][0]
-    assert "scheduled", "boarding", "in_progress"  # expected active trip states
+    assert "scheduled" in session.calls[1][0] and "boarding" in session.calls[1][0] and "in_progress" in session.calls[1][0]
     assert session.calls[-1][0] == "ROLLBACK"
     assert not any("update public.operators" in sql for sql, _ in session.calls)
 
