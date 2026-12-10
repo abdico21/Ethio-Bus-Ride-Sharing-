@@ -810,6 +810,11 @@ async def review_refund_reconciliation(
             if booking_update.first() is None:
                 raise HTTPException(409, "Booking changed during refund completion")
             await session.execute(text("""
+                update public.tickets
+                set revoked_at = coalesce(revoked_at, now())
+                where booking_id = :booking_id and revoked_at is null
+            """), {"booking_id": row["booking_id"]})
+            await session.execute(text("""
                 update public.booking_cancellation_requests
                 set status = 'completed', admin_note = :admin_note,
                     refund_reference = :refund_reference,
