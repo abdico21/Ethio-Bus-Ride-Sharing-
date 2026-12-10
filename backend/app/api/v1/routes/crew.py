@@ -146,6 +146,9 @@ async def get_driver_trip_manifest(
                         else 'not_issued' end as ticket_status,
                    accepted.scanned_at as boarded_at
             from public.bookings b
+            join public.bus_trips assigned_trip
+              on assigned_trip.id = b.trip_id
+             and assigned_trip.driver_user_id = :user_id
             join public.profiles p on p.id = b.passenger_user_id
             left join public.trip_seats ts on ts.id = b.seat_id
             left join public.tickets t on t.booking_id = b.id
@@ -158,7 +161,7 @@ async def get_driver_trip_manifest(
             where b.trip_id = :trip_id and b.status = 'confirmed'
             order by ts.seat_code nulls last, p.full_name
         """),
-        {"trip_id": str(trip_id)},
+        {"trip_id": str(trip_id), "user_id": user["user_id"]},
     )
     passengers = [dict(row) for row in passenger_result.mappings().all()]
     return {"trip": dict(trip), "passengers": passengers,
@@ -289,6 +292,11 @@ async def get_operator_trip_manifest(
                         else 'not_issued' end as ticket_status,
                    accepted.scanned_at as boarded_at
             from public.bookings b
+            join public.bus_trips owned_trip on owned_trip.id = b.trip_id
+            join public.vehicles owned_vehicle on owned_vehicle.id = owned_trip.vehicle_id
+            join public.operators owned_operator
+              on owned_operator.id = owned_vehicle.operator_id
+             and owned_operator.owner_user_id = :user_id
             join public.profiles p on p.id = b.passenger_user_id
             left join public.trip_seats ts on ts.id = b.seat_id
             left join public.tickets t on t.booking_id = b.id
@@ -301,7 +309,7 @@ async def get_operator_trip_manifest(
             where b.trip_id = :trip_id and b.status = 'confirmed'
             order by ts.seat_code nulls last, p.full_name
         """),
-        {"trip_id": str(trip_id)},
+        {"trip_id": str(trip_id), "user_id": user["user_id"]},
     )
     passengers = [dict(row) for row in passenger_result.mappings().all()]
     return {
