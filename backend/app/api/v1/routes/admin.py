@@ -2,7 +2,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +23,13 @@ class RefundReviewAction(BaseModel):
     action: str = Field(pattern="^(approve|reject|complete)$")
     admin_note: str | None = Field(default=None, max_length=1000)
     refund_reference: str | None = Field(default=None, min_length=6, max_length=128)
+
+    @field_validator("refund_reference", mode="before")
+    @classmethod
+    def normalize_refund_reference(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
 
 async def _audit(session: AsyncSession, actor: str, action: str, kind: str, resource_id: str, metadata: dict[str, Any]) -> None:
