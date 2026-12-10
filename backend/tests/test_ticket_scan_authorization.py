@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 import pytest
 from fastapi import HTTPException
@@ -235,9 +236,9 @@ async def test_passenger_ticket_list_is_scoped_to_authenticated_owner():
 
 
 @pytest.mark.asyncio
-async def test_passenger_ticket_detail_is_scoped_to_authenticated_owner(monkeypatch):
+async def test_passenger_ticket_detail_is_scoped_to_authenticated_owner():
     session = PassengerTicketReadSession([])
-    ticket_id = __import__("uuid").UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")
+    ticket_id = UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")
 
     with pytest.raises(HTTPException) as error:
         await tickets.get_my_ticket(
