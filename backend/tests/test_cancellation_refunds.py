@@ -42,10 +42,15 @@ class PassengerCancellationSession:
         self.commits = 0
         self.rollbacks = 0
         self.inserted = False
+        self.calls = []
 
     async def execute(self, statement, params=None):
         sql = str(statement).lower()
+        params = params or {}
+        self.calls.append((sql, params))
         if "from public.bookings" in sql:
+            if "b.passenger_user_id = :user_id" in sql and params.get("user_id") != self.booking_owner:
+                return Result()
             return Result({
                 "id": str(BOOKING_ID),
                 "passenger_user_id": self.booking_owner,
@@ -355,7 +360,10 @@ async def test_passenger_cannot_request_cancellation_for_another_users_booking()
             session,
         )
 
-    assert error.value.status_code == 403
+    assert error.value.status_code == 404
+    booking_sql, booking_params = session.calls[0]
+    assert "b.passenger_user_id = :user_id" in booking_sql
+    assert booking_params == {"booking_id": str(BOOKING_ID), "user_id": PASSENGER_ID}
     assert session.inserted is False
     assert session.rollbacks == 1
 
