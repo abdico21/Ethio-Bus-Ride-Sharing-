@@ -2,7 +2,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.core.auth import require_roles
+from app.core.auth import require_active_user, require_roles
 
 
 @pytest.mark.parametrize(
@@ -32,15 +32,20 @@ async def test_role_dependency_allows_only_authorized_roles(roles, allowed, expe
 
 @pytest.mark.parametrize("account_status", ["pending", "suspended", "rejected"])
 @pytest.mark.asyncio
-async def test_role_dependency_rejects_non_active_accounts_even_with_role(account_status):
-    dependency = require_roles("passenger")
+async def test_active_user_dependency_rejects_non_active_accounts(account_status):
     user = {"roles": ["passenger"], "account_status": account_status}
 
     with pytest.raises(HTTPException) as error:
-        await dependency(user=user)
+        await require_active_user(user=user)
 
     assert error.value.status_code == 403
     assert "active account approval is required" in error.value.detail
+
+
+@pytest.mark.asyncio
+async def test_active_user_dependency_allows_active_account():
+    user = {"roles": ["passenger"], "account_status": "active"}
+    assert await require_active_user(user=user) == user
 
 
 def test_role_dependency_requires_at_least_one_allowed_role():
