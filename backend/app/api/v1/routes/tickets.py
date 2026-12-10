@@ -95,6 +95,7 @@ async def scan_ticket(
                        b.status::text as booking_status, b.trip_id::text as trip_id,
                        bt.status::text as trip_status, bt.driver_user_id::text as driver_user_id,
                        v.status::text as vehicle_status,
+                       v.operator_id::text as operator_id,
                        op.owner_user_id::text as operator_owner_user_id
                 from public.tickets t
                 join public.bookings b on b.id = t.booking_id
@@ -118,6 +119,22 @@ async def scan_ticket(
         if not (is_driver or is_operator):
             await session.rollback()
             raise HTTPException(status_code=403, detail="You are not assigned to this trip")
+
+        # Serialize operator ownership changes with admission. The vehicle row is
+        # already locked above; lock the owning operator row before accepting.
+        if is_operator and not is_driver:
+            operator_result = await session.execute(
+                text("""
+                    select id
+                    from public.operators
+                    where id = :operator_id and owner_user_id = :user_id
+                    for update
+                """),
+                {"operator_id": ticket["operator_id"], "user_id": user["user_id"]},
+            )
+            if not operator_result.mappings().first():
+                await session.rollback()
+                raise HTTPException(status_code=403, detail="You are not assigned to this trip")
 
         # Compare the full stored payload as well as its HMAC to prevent accepting
         # a valid but stale/replaced code that is no longer the database ticket.
