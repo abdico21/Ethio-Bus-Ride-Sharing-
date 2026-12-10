@@ -168,3 +168,78 @@ async def test_passenger_booking_and_reminder_http_routes_scope_queries_to_owner
     assert "and b.passenger_user_id = :user_id" in reminders_sql.lower()
     assert bookings_params["user_id"] == USER_ID
     assert reminders_params["user_id"] == USER_ID
+
+@pytest.mark.asyncio
+async def test_passenger_tracking_and_operator_location_http_routes_scope_to_owner():
+    """Exercise tracking endpoints through FastAPI and assert their owner predicates."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes.crew import router as crew_router
+    from app.core.auth import require_current_user
+    from app.core.db import get_session
+
+    booking_id = UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")
+    trip_id = UUID("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")
+
+    class MappingResult:
+        def __init__(self, row):
+            self.row = row
+
+        def first(self):
+            return self.row
+
+    class Result:
+        def __init__(self, row):
+            self.row = row
+
+        def mappings(self):
+            return MappingResult(self.row)
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+
+        async def execute(self, statement, params):
+            self.calls.append((str(statement), params))
+            return Result({
+                "booking_id": str(booking_id),
+                "trip_id": str(trip_id),
+                "trip_status": "in_progress",
+                "location_is_fresh": True,
+            })
+
+    session = Session()
+    app = FastAPI()
+    app.include_router(crew_router, prefix="/crew")
+
+    async def user_override():
+        return {
+            "user_id": USER_ID,
+            "account_status": "active",
+            "roles": ["passenger", "operator"],
+        }
+
+    async def session_override():
+        return session
+
+    app.dependency_overrides[require_current_user] = user_override
+    app.dependency_overrides[get_session] = session_override
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        passenger = await client.get(f"/crew/passenger/bookings/{booking_id}/tracking")
+        operator = await client.get(f"/crew/operator/trips/{trip_id}/location")
+
+    assert passenger.status_code == 200
+    assert operator.status_code == 200
+    assert len(session.calls) == 2
+
+    passenger_sql, passenger_params = session.calls[0]
+    operator_sql, operator_params = session.calls[1]
+    assert "b.passenger_user_id = :user_id" in passenger_sql.lower()
+    assert "b.status = 'confirmed'" in passenger_sql.lower()
+    assert passenger_params == {"booking_id": str(booking_id), "user_id": USER_ID}
+    assert "op.owner_user_id = :user_id" in operator_sql.lower()
+    assert operator_params == {"trip_id": str(trip_id), "user_id": USER_ID}
