@@ -185,9 +185,6 @@ async def test_role_matrix_rejects_every_cross_role_access(actual_roles, require
 @pytest.mark.parametrize("account_status", ["pending", "suspended", "rejected"])
 @pytest.mark.asyncio
 async def test_non_active_accounts_cannot_use_role_protected_endpoints(account_status):
-    # FastAPI resolves require_active_user through Depends when a route is called.
-    # Invoke that dependency directly here; calling require_roles directly would
-    # bypass FastAPI's dependency resolver and would not exercise this check.
     with pytest.raises(HTTPException) as error:
         await require_active_user(
             {
@@ -219,8 +216,6 @@ async def test_role_protection_through_fastapi_dependency_resolution(
             "roles": actual_roles,
         }
 
-    # Override the database-backed identity lookup, not require_active_user.
-    # This preserves the real account-status guard in the dependency chain.
     app.dependency_overrides[require_current_user] = current_user_override
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -228,3 +223,30 @@ async def test_role_protection_through_fastapi_dependency_resolution(
 
     should_allow = account_status == "active" and required_role in actual_roles
     assert response.status_code == (200 if should_allow else 403)
+
+
+@pytest.mark.parametrize("account_status", ["pending", "active", "suspended", "rejected"])
+@pytest.mark.asyncio
+async def test_transport_browsing_account_policy_through_fastapi(account_status):
+    app = FastAPI()
+
+    @app.get("/transport")
+    async def transport_endpoint(user: dict = Depends(require_accessible_user)):
+        return {"user_id": user["user_id"], "account_status": user["account_status"]}
+
+    async def current_user_override():
+        return {
+            "user_id": "transport-user",
+            "account_status": account_status,
+            "roles": ["passenger"],
+        }
+
+    app.dependency_overrides[require_current_user] = current_user_override
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/transport")
+
+    expected_status = 403 if account_status in {"suspended", "rejected"} else 200
+    assert response.status_code == expected_status
+    if expected_status == 200:
+        assert response.json()["account_status"] == account_status
