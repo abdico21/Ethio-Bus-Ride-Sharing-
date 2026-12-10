@@ -193,3 +193,12 @@ async def test_admin_completes_refund_and_closes_booking(monkeypatch):
     assert any("status = 'completed'" in sql for sql, _ in session.calls)
     assert session.commits == 1
     assert session.rollbacks == 0
+
+
+def test_cancellation_and_refund_review_routes_are_mounted():
+    from app.api.v1.router import api_router
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in api_router.routes}
+    assert ("/bookings/{booking_id}/cancellation-requests", ("POST",)) in routes
+    assert ("/admin/refund-reconciliation", ("GET",)) in routes
+    assert ("/admin/refund-reconciliation/{request_id}", ("PATCH",)) in routes
