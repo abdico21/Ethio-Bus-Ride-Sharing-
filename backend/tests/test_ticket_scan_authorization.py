@@ -152,7 +152,14 @@ async def test_first_valid_scan_records_one_acceptance_and_audit(monkeypatch):
 
     assert result["result"] == "accepted"
     assert result["ticket_code"] == "ETHIO-TEST-001"
-    assert "result = 'accepted'" in session.calls[2][0]
+    scan_sql, scan_params = session.calls[2]
+    assert "insert into public.ticket_scans" in scan_sql
+    assert "values (:ticket_id, :scanned_by, 'accepted', :device_id)" in scan_sql
+    assert scan_params == {
+        "ticket_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "scanned_by": "driver-1",
+        "device_id": "gate-device-2",
+    }
     assert "ticket.boarding.accepted" in session.calls[3][0]
     assert session.commits == 1
     assert session.rollbacks == 0
