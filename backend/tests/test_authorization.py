@@ -2,7 +2,13 @@ import httpx
 import pytest
 from fastapi import Depends, FastAPI, HTTPException
 
-from app.core.auth import load_user_context, require_accessible_user, require_active_user, require_roles
+from app.core.auth import (
+    load_user_context,
+    require_accessible_user,
+    require_active_user,
+    require_current_user,
+    require_roles,
+)
 
 
 class FakeMappings:
@@ -206,14 +212,16 @@ async def test_role_protection_through_fastapi_dependency_resolution(
     async def protected(user: dict = Depends(require_roles(required_role))):
         return {"user_id": user["user_id"]}
 
-    async def active_user_override():
+    async def current_user_override():
         return {
             "user_id": "integration-user",
             "account_status": account_status,
             "roles": actual_roles,
         }
 
-    app.dependency_overrides[require_active_user] = active_user_override
+    # Override the database-backed identity lookup, not require_active_user.
+    # This preserves the real account-status guard in the dependency chain.
+    app.dependency_overrides[require_current_user] = current_user_override
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/protected")
