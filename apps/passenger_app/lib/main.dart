@@ -63,6 +63,7 @@ class ApiClient {
     return Map<String, dynamic>.from(r.data);
   }
   Future<List<dynamic>> bookings() async { await authorize(); final r = await dio.get('/bookings/me'); return r.data['items'] as List<dynamic>; }
+  Future<Map<String, dynamic>> wallet() async { await authorize(); final r = await dio.get('/wallet/me'); return Map<String, dynamic>.from(r.data); }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -245,11 +246,12 @@ class _BookingsPageState extends State<BookingsPage> {
   late Future<List<dynamic>> providersFuture = widget.api.paymentProviders();
   late Future<Map<String, dynamic>> methodsFuture = widget.api.paymentMethods();
   late Future<List<dynamic>> remindersFuture = widget.api.tripReminders();
+  late Future<Map<String, dynamic>> walletFuture = widget.api.wallet();
   final Set<String> cancelling = {};
   final Set<String> requestingCancellation = {};
 
   Future<void> refresh() async {
-    setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); });
+    setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); walletFuture = widget.api.wallet(); });
     await future;
   }
 
@@ -335,6 +337,19 @@ class _BookingsPageState extends State<BookingsPage> {
           if (!providerSnapshot.hasData) return const LinearProgressIndicator();
           final names = providerSnapshot.data!;
           return Card(child: ListTile(leading: Icon(names.isEmpty ? Icons.lock_outline : Icons.payment, color: names.isEmpty ? Colors.orange : brandGreen), title: Text(names.isEmpty ? 'Online payments are not enabled yet' : 'Payment methods available'), subtitle: Text(names.isEmpty ? 'No payment provider is configured by the platform yet. Do not send money outside the app.' : names.join(' • '))));
+        }),
+        FutureBuilder<Map<String, dynamic>>(future: walletFuture, builder: (context, walletSnapshot) {
+          if (walletSnapshot.hasError) return const SizedBox.shrink();
+          if (!walletSnapshot.hasData) return const SizedBox.shrink();
+          final wallet = walletSnapshot.data!;
+          final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
+          return Card(child: ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined, color: brandGreen),
+            title: const Text('Wallet'),
+            subtitle: Text('${wallet['currency']} $balance available'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WalletPage(api: widget.api))),
+          ));
         }),
         FutureBuilder<List<dynamic>>(future: remindersFuture, builder: (context, reminderSnapshot) {
           if (reminderSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.notifications_none), title: Text('Trip reminders unavailable'), subtitle: Text('Reminder schedule will appear after the latest database migration is applied.')));
@@ -785,6 +800,62 @@ class _BookingChatPageState extends State<BookingChatPage> {
       })),
       SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
     ]),
+  );
+}
+
+class WalletPage extends StatefulWidget {
+  const WalletPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<WalletPage> createState() => _WalletPageState();
+}
+
+class _WalletPageState extends State<WalletPage> {
+  late Future<Map<String, dynamic>> future = widget.api.wallet();
+
+  Future<void> refresh() async {
+    final next = widget.api.wallet();
+    setState(() => future = next);
+    await next;
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('Wallet unavailable: ${snapshot.error}'),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: refresh, child: const Text('Try again')),
+      ])));
+      final wallet = snapshot.data!;
+      final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
+      final entries = List<dynamic>.from(wallet['entries'] ?? const []);
+      return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Available wallet balance'),
+          const SizedBox(height: 8),
+          Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
+          const SizedBox(height: 8),
+          Text(wallet['notice']?.toString() ?? 'Wallet funding and withdrawals are not enabled.'),
+        ]))),
+        const SizedBox(height: 16),
+        Text('Wallet history', style: Theme.of(context).textTheme.titleLarge),
+        if (entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No wallet transactions yet.'))),
+        ...entries.map((raw) {
+          final entry = Map<String, dynamic>.from(raw as Map);
+          final amount = ((entry['amount_minor'] as num) / 100).toStringAsFixed(2);
+          final credit = entry['direction'] == 'credit';
+          final date = DateFormat.yMMMd().add_jm().format(DateTime.parse(entry['created_at']).toLocal());
+          return Card(child: ListTile(
+            leading: Icon(credit ? Icons.south_west : Icons.north_east, color: credit ? brandGreen : Colors.orange),
+            title: Text('${credit ? '+' : '-'}${entry['currency']} $amount'),
+            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\n$date'),
+          ));
+        }),
+        const SizedBox(height: 12),
+        const Text('Adding money, withdrawals, and wallet payments are disabled until verified payment and payout services are configured.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ]));
+    },
   );
 }
 
