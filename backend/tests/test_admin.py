@@ -14,6 +14,9 @@ class FakeMappings:
 class FakeResult:
     def __init__(self, row=None): self.row = row
     def mappings(self): return FakeMappings(self.row)
+    def scalar_one(self):
+        if isinstance(self.row, dict): return next(iter(self.row.values()))
+        return self.row
 
 
 class FakeSession:
@@ -22,6 +25,7 @@ class FakeSession:
         self.calls.append((str(statement), params))
         return FakeResult(self.row)
     async def commit(self): self.calls.append(("COMMIT", {}))
+    async def rollback(self): self.calls.append(("ROLLBACK", {}))
 
 
 class SequencedFakeSession(FakeSession):
@@ -53,6 +57,45 @@ async def test_admin_cannot_suspend_own_account():
             {"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}, session)
     assert error.value.status_code == 400
     assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test_operator_cannot_be_suspended_while_active_trips_exist():
+    session = SequencedFakeSession([
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "display_name": "Operator", "status": "active"},
+        1,
+    ])
+    with pytest.raises(HTTPException) as error:
+        await admin.change_operator_status(
+            UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            admin.StatusChange(status="suspended", reason="Compliance review"),
+            {"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}, session,
+        )
+    assert error.value.status_code == 409
+    assert "join public.vehicles" in session.calls[1][0]
+    assert "scheduled", "boarding", "in_progress"  # expected active trip states
+    assert session.calls[-1][0] == "ROLLBACK"
+    assert not any("update public.operators" in sql for sql, _ in session.calls)
+
+
+@pytest.mark.asyncio
+async def test_operator_can_be_suspended_after_active_trips_are_cleared():
+    session = SequencedFakeSession([
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "display_name": "Operator", "status": "active"},
+        0,
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "display_name": "Operator", "status": "suspended"},
+        None,
+    ])
+    result = await admin.change_operator_status(
+        UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        admin.StatusChange(status="suspended", reason="Compliance review"),
+        {"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}, session,
+    )
+    assert result["status"] == "suspended"
+    assert "for update" in session.calls[0][0].lower()
+    assert "update public.operators" in session.calls[2][0]
+    assert "audit_logs" in session.calls[3][0]
+    assert session.calls[4][0] == "COMMIT"
 
 
 @pytest.mark.asyncio
