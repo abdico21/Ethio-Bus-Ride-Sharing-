@@ -191,3 +191,17 @@ async def test_concurrent_driver_application_insert_returns_conflict():
     assert error.value.status_code == 409
     assert session.rollbacks == 1
     assert session.commits == 0
+
+@pytest.mark.asyncio
+async def test_admin_driver_application_status_filter_casts_asyncpg_parameter():
+    session = Session([Result(rows=[{"id": "app-1", "status": "pending"}])])
+    result = await route.list_driver_applications(
+        status="pending",
+        admin={"user_id": "admin-1"},
+        session=session,
+    )
+    statement, params = session.calls[0]
+    assert "cast(:status as text) is null" in statement
+    assert "a.status::text = cast(:status as text)" in statement
+    assert params == {"status": "pending"}
+    assert result["items"] == [{"id": "app-1", "status": "pending"}]
