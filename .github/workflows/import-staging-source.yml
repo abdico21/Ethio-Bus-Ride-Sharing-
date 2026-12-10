@@ -53,12 +53,11 @@ jobs:
           PROJECT_DIR=/tmp/ethio-bus-source/project
           test -d "$PROJECT_DIR"
 
-          # Remove generated caches before examining the archive.
           for cache in .pytest_cache __pycache__ .dart_tool build; do
             find "$PROJECT_DIR" -type d -name "$cache" -prune -exec rm -rf {} +
           done
 
-          # Reject credential/configuration files and local data stores.
+          # Reject environment files except documented examples.
           while IFS= read -r -d '' file; do
             name="${file##*/}"
             lower_name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
@@ -73,15 +72,7 @@ jobs:
                   exit 1
                 fi
                 ;;
-              google-services.json|google-services.*.json|google-services*.json|google-service*.json|google-services.json.*|google-services*.json.*|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json)
-                echo "::error::Firebase client configuration file detected: $file"
-                exit 1
-                ;;
-              google-services.json|google-services.*|google-service*.json|google-services*.json|google-services*.json.*|google-services*.json|google-services*.json|google-services*.json|google-services*.json)
-                echo "::error::Firebase client configuration file detected: $file"
-                exit 1
-                ;;
-              *service-account*.json|*-service-account*.json|credentials.json|*.pem|*.key|*.p12|*.pfx|*.p7b|*.p7c|*.jks|*.keystore|*.db|*.sqlite|*.sqlite3|*.sqlitedb|*.dump|*.tfstate|*.tfstate.*|.npmrc|.pypirc|.netrc|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*)
+              google-services*.json|google-services*.json.*|google-service*.json|*service-account*.json|credentials.json|*.pem|*.key|*.p12|*.pfx|*.p7b|*.p7c|*.jks|*.keystore|*.db|*.sqlite|*.sqlite3|*.sqlitedb|*.dump|*.tfstate|*.tfstate.*|.npmrc|.pypirc|.netrc|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*)
                 echo "::error::Sensitive credential or local data file detected: $file"
                 exit 1
                 ;;
