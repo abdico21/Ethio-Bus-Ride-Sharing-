@@ -39,7 +39,7 @@ jobs:
       - checkout
       - restore_cache:
           keys:
-            - v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.lock" }}
+            - v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.yaml" }}
             - v1-flutter-<< parameters.app >>-
       - run:
           name: Resolve Flutter packages
@@ -47,7 +47,7 @@ jobs:
             cd apps/<< parameters.app >>
             flutter pub get
       - save_cache:
-          key: v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.lock" }}
+          key: v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.yaml" }}
           paths:
             - ~/.pub-cache
       - run:
