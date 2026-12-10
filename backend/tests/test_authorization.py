@@ -1,5 +1,6 @@
+import httpx
 import pytest
-from fastapi import HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 
 from app.core.auth import load_user_context, require_accessible_user, require_active_user, require_roles
 
@@ -190,3 +191,32 @@ async def test_non_active_accounts_cannot_use_role_protected_endpoints(account_s
             }
         )
     assert error.value.status_code == 403
+
+
+@pytest.mark.parametrize("account_status", ["pending", "active", "suspended", "rejected"])
+@pytest.mark.parametrize("actual_roles", [["passenger"], ["driver"], ["operator"], ["admin"]])
+@pytest.mark.parametrize("required_role", ["passenger", "driver", "operator", "admin"])
+@pytest.mark.asyncio
+async def test_role_protection_through_fastapi_dependency_resolution(
+    account_status, actual_roles, required_role
+):
+    app = FastAPI()
+
+    @app.get("/protected")
+    async def protected(user: dict = __import__("fastapi").Depends(require_roles(required_role))):
+        return {"user_id": user["user_id"]}
+
+    async def active_user_override():
+        return {
+            "user_id": "integration-user",
+            "account_status": account_status,
+            "roles": actual_roles,
+        }
+
+    app.dependency_overrides[require_active_user] = active_user_override
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/protected")
+
+    should_allow = account_status == "active" and required_role in actual_roles
+    assert response.status_code == (200 if should_allow else 403)
