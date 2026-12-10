@@ -349,16 +349,16 @@ async def cancel_my_booking(
                        b.status::text as status
                 from public.bookings b
                 where b.id = :booking_id
+                  and b.passenger_user_id = :user_id
                 for update
                 """
             ),
-            {"booking_id": str(booking_id)},
+            {"booking_id": str(booking_id), "user_id": str(user["user_id"])},
         )
         booking = result.mappings().first()
         if not booking:
+            # Do not reveal whether another passenger's booking ID exists.
             raise HTTPException(status_code=404, detail="Booking not found")
-        if booking["passenger_user_id"] != str(user["user_id"]):
-            raise HTTPException(status_code=403, detail="Booking does not belong to this passenger")
         if booking["status"] != "pending":
             raise HTTPException(status_code=409, detail="Only pending bookings can be cancelled here")
 
