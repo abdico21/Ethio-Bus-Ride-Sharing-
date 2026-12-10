@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_roles
@@ -871,6 +872,9 @@ async def review_refund_reconciliation(
     except HTTPException:
         await session.rollback()
         raise
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(409, "Refund reference is already recorded or the request conflicts with another update") from exc
     except Exception as exc:
         await session.rollback()
         raise HTTPException(503, "Refund review service is temporarily unavailable") from exc
