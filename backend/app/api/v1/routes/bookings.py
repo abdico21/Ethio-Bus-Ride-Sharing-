@@ -439,6 +439,20 @@ async def request_paid_booking_cancellation(
             raise HTTPException(status_code=403, detail="Booking does not belong to this passenger")
         if booking["status"] != "confirmed":
             raise HTTPException(status_code=409, detail="Only confirmed paid bookings can use the cancellation review workflow")
+        existing_result = await session.execute(text("""
+            select id::text as id, status, refund_amount_minor, currency,
+                   requested_at, reviewed_at, completed_at
+            from public.booking_cancellation_requests
+            where booking_id = :booking_id
+              and status in ('requested', 'approved', 'completed')
+            order by requested_at desc
+            limit 1
+        """), {"booking_id": str(booking_id)})
+        existing = existing_result.mappings().first()
+        if existing:
+            await session.commit()
+            return {"id": existing["id"], "booking_id": str(booking_id), **dict(existing), "already_exists": True}
+
         if booking["trip_status"] not in {"scheduled", "boarding"} or booking["departure_at"] is None or booking["departure_at"] <= datetime.now(timezone.utc):
             raise HTTPException(status_code=409, detail="This trip has started or departed; cancellation requests are closed")
 
@@ -453,20 +467,6 @@ async def request_paid_booking_cancellation(
         payment = payment_result.mappings().first()
         if not payment:
             raise HTTPException(status_code=409, detail="No successful payment was found for this booking")
-
-        existing_result = await session.execute(text("""
-            select id::text as id, status, refund_amount_minor, currency,
-                   requested_at, reviewed_at, completed_at
-            from public.booking_cancellation_requests
-            where booking_id = :booking_id
-              and status in ('requested', 'approved', 'completed')
-            order by requested_at desc
-            limit 1
-        """), {"booking_id": str(booking_id)})
-        existing = existing_result.mappings().first()
-        if existing:
-            await session.commit()
-            return {"id": existing["id"], "booking_id": str(booking_id), **dict(existing), "already_exists": True}
 
         if int(payment["amount_minor"]) != int(booking["amount_minor"]) or payment["currency"] != booking["currency"]:
             raise HTTPException(status_code=409, detail="Payment amount does not match the booking; manual reconciliation is required")
