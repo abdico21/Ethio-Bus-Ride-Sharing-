@@ -144,3 +144,96 @@ async def test_two_devices_cannot_accept_the_same_ticket_concurrently(isolated_s
         ),
     )
     assert sorted(results) == ["conflict", "inserted"]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_booking_releases_the_seat_for_a_new_passenger(isolated_schema):
+    database_url, schema = isolated_schema
+    admin = await asyncpg.connect(database_url)
+    try:
+        await admin.execute(
+            f'''
+            create table "{schema}".bookings (
+                trip_id uuid not null,
+                seat_id uuid not null,
+                status text not null
+            )
+            '''
+        )
+        await admin.execute(migration_index(
+            "20261204194602_0001_core_transport_schema.sql",
+            "one_live_booking_per_seat",
+            "bookings",
+            schema,
+        ))
+        trip_id = uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+        seat_id = uuid.UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+        await admin.execute(
+            "insert into bookings (trip_id, seat_id, status) values ($1, $2, 'pending')",
+            trip_id,
+            seat_id,
+        )
+        await admin.execute(
+            "update bookings set status = 'cancelled' where trip_id = $1 and seat_id = $2",
+            trip_id,
+            seat_id,
+        )
+        await admin.execute(
+            "insert into bookings (trip_id, seat_id, status) values ($1, $2, 'confirmed')",
+            trip_id,
+            seat_id,
+        )
+        count = await admin.fetchval(
+            "select count(*) from bookings where trip_id = $1 and seat_id = $2",
+            trip_id,
+            seat_id,
+        )
+        assert count == 2
+    finally:
+        await admin.close()
+
+
+@pytest.mark.asyncio
+async def test_duplicate_and_rejected_scans_remain_auditable_after_acceptance(isolated_schema):
+    database_url, schema = isolated_schema
+    admin = await asyncpg.connect(database_url)
+    try:
+        await admin.execute(
+            f'''
+            create table "{schema}".ticket_scans (
+                ticket_id uuid not null,
+                result text not null
+            )
+            '''
+        )
+        await admin.execute(migration_index(
+            "20261204202257_0005_ticket_scan_hardening.sql",
+            "ticket_scans_one_accepted_per_ticket_uidx",
+            "ticket_scans",
+            schema,
+        ))
+        ticket_id = uuid.UUID("cccccccc-cccc-cccc-cccc-cccccccccccc")
+        await admin.execute(
+            "insert into ticket_scans (ticket_id, result) values ($1, 'accepted')",
+            ticket_id,
+        )
+        await admin.execute(
+            "insert into ticket_scans (ticket_id, result) values ($1, 'duplicate')",
+            ticket_id,
+        )
+        await admin.execute(
+            "insert into ticket_scans (ticket_id, result) values ($1, 'rejected')",
+            ticket_id,
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            await admin.execute(
+                "insert into ticket_scans (ticket_id, result) values ($1, 'accepted')",
+                ticket_id,
+            )
+        count = await admin.fetchval(
+            "select count(*) from ticket_scans where ticket_id = $1",
+            ticket_id,
+        )
+        assert count == 3
+    finally:
+        await admin.close()
