@@ -19,7 +19,7 @@ jobs:
             python -m pip install --upgrade pip
             pip install -r requirements.txt
       - save_cache:
-          key: v1-python-{{ checksum "requirements.txt" }}
+          key: v1-python-{{ checksum "backend/requirements.txt" }}
           paths:
             - ~/.cache/pip
       - run:
