@@ -7,7 +7,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_roles
-from app.core.db import get_session\nfrom app.notifications.service import create_notification, dispatch_push
+from app.core.db import get_session
+from app.notifications.service import create_notification, dispatch_push
 
 router = APIRouter()
 
