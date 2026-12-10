@@ -1,7 +1,13 @@
 import pytest
 from pydantic import ValidationError
 
-from app.api.v1.routes.incidents import IncidentCreate, IncidentStatusChange
+from fastapi import HTTPException
+
+from app.api.v1.routes.incidents import (
+    IncidentCreate,
+    IncidentStatusChange,
+    validate_incident_transition,
+)
 
 
 def test_incident_payload_accepts_valid_gps_pair():
@@ -44,3 +50,22 @@ def test_incident_escalation_routes_are_registered_with_expected_methods():
     assert ("/{incident_id}/acknowledge", "PATCH") in routes
     assert ("/{incident_id}/status", "PATCH") in routes
     assert ("/operator", "GET") in routes
+
+
+@pytest.mark.parametrize(
+    ("current", "requested"),
+    [("open", "acknowledged"), ("open", "resolved"), ("acknowledged", "resolved")],
+)
+def test_incident_status_transition_accepts_valid_forward_changes(current, requested):
+    validate_incident_transition(current, requested)
+
+
+@pytest.mark.parametrize(
+    ("current", "requested"),
+    [("acknowledged", "acknowledged"), ("resolved", "acknowledged"),
+     ("resolved", "resolved"), ("open", "open")],
+)
+def test_incident_status_transition_rejects_duplicates_and_regressions(current, requested):
+    with pytest.raises(HTTPException) as exc:
+        validate_incident_transition(current, requested)
+    assert exc.value.status_code == 409
