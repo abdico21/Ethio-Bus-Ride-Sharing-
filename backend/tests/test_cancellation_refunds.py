@@ -101,7 +101,7 @@ class AdminRefundSession:
     async def execute(self, statement, params=None):
         sql = str(statement).lower()
         self.calls.append((sql, params or {}))
-        if "from public.booking_cancellation_requests r" in sql and "for update of r, pay" in sql:
+        if "from public.booking_cancellation_requests r" in sql and "for update of r" in sql:
             return Result({
                 "request_id": str(REQUEST_ID),
                 "booking_id": str(BOOKING_ID),
@@ -110,13 +110,13 @@ class AdminRefundSession:
                 "request_status": self.request_status,
                 "refund_amount_minor": 25000,
                 "currency": "ETB",
-                "payment_status": self.payment_status,
-                "booking_status": self.booking_status,
             })
         if "select id from public.tickets" in sql:
             return Result()
         if "select status::text as status" in sql and "from public.bookings" in sql:
             return Result({"status": self.booking_status})
+        if "from public.payments" in sql and "for update" in sql:
+            return Result({"status": self.payment_status})
         if "select exists" in sql and "ticket_scans" in sql:
             return Result(scalar=self.ticket_scanned)
         if "update public.payments" in sql:
@@ -222,7 +222,8 @@ async def test_admin_completes_refund_and_closes_booking(monkeypatch):
     assert any("update public.tickets" in sql and "revoked_at" in sql for sql, _ in session.calls)
     ticket_lock_index = next(i for i, (sql, _) in enumerate(session.calls) if "select id from public.tickets" in sql)
     booking_lock_index = next(i for i, (sql, _) in enumerate(session.calls) if "select status::text as status" in sql and "from public.bookings" in sql)
-    assert ticket_lock_index < booking_lock_index
+    payment_lock_index = next(i for i, (sql, _) in enumerate(session.calls) if "from public.payments" in sql and "for update" in sql)
+    assert ticket_lock_index < booking_lock_index < payment_lock_index
     assert any("status = 'completed'" in sql for sql, _ in session.calls)
     assert session.commits == 1
     assert session.rollbacks == 0
