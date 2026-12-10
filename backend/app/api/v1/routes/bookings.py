@@ -266,6 +266,8 @@ async def list_my_bookings(
                    t.departure_at, ts.seat_code,
                    cancellation.id::text as cancellation_request_id,
                    cancellation.status as cancellation_request_status,
+                   cancellation.refund_amount_minor as cancellation_refund_amount_minor,
+                   cancellation.refund_reference as cancellation_refund_reference,
                    (b.status = 'pending'
                      and b.created_at < now() - interval '10 minutes'
                      and not exists (
@@ -279,7 +281,7 @@ async def list_my_bookings(
             left join public.bus_trips t on t.id = b.trip_id
             left join public.trip_seats ts on ts.id = b.seat_id
             left join lateral (
-                select cr.id, cr.status
+                select cr.id, cr.status, cr.refund_amount_minor, cr.refund_reference
                 from public.booking_cancellation_requests cr
                 where cr.booking_id = b.id
                   and cr.passenger_user_id = :user_id
