@@ -49,10 +49,10 @@ async def get_my_wallet(
                    j.reference_type, j.reference_id
             from public.wallet_entries e
             join public.wallet_journals j on j.id = e.journal_id
-            where e.wallet_account_id = :account_id
+            where e.wallet_account_id = :account_id and e.currency = :currency
             order by e.created_at desc, e.id desc
             limit :limit
-        """), {"account_id": account["id"], "limit": limit})
+        """), {"account_id": account["id"], "currency": account["currency"], "limit": limit})
         entries = [dict(row) for row in entries_result.mappings().all()]
         await session.commit()
         return {
