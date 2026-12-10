@@ -106,3 +106,65 @@ async def test_booking_create_requires_idempotency_key_header_contract():
     constraints = parameter.default.metadata
     assert any(getattr(item, "min_length", None) == 8 for item in constraints)
     assert any(getattr(item, "max_length", None) == 128 for item in constraints)
+
+@pytest.mark.asyncio
+async def test_passenger_booking_and_reminder_http_routes_scope_queries_to_owner():
+    """Verify passenger booking and reminder lists enforce owner scope over HTTP."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes.bookings import router as bookings_router
+    from app.core.auth import require_current_user
+    from app.core.db import get_session
+
+    class QueryResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return []
+
+        def first(self):
+            return None
+
+    class OwnerScopeSession:
+        def __init__(self):
+            self.queries = []
+
+        async def execute(self, statement, params):
+            self.queries.append((str(statement), params))
+            return QueryResult()
+
+    session = OwnerScopeSession()
+    app = FastAPI()
+    app.include_router(bookings_router, prefix="/bookings")
+
+    async def current_user_override():
+        return {
+            "user_id": USER_ID,
+            "account_status": "active",
+            "roles": ["passenger"],
+        }
+
+    async def session_override():
+        return session
+
+    app.dependency_overrides[require_current_user] = current_user_override
+    app.dependency_overrides[get_session] = session_override
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        bookings_response = await client.get("/bookings/me")
+        reminders_response = await client.get("/bookings/me/reminders")
+
+    assert bookings_response.status_code == 200
+    assert reminders_response.status_code == 200
+    assert len(session.queries) == 2
+
+    bookings_sql, bookings_params = session.queries[0]
+    reminders_sql, reminders_params = session.queries[1]
+    assert "where b.passenger_user_id = :user_id" in bookings_sql.lower()
+    assert "where r.passenger_user_id = :user_id" in reminders_sql.lower()
+    assert "and b.passenger_user_id = :user_id" in reminders_sql.lower()
+    assert bookings_params["user_id"] == USER_ID
+    assert reminders_params["user_id"] == USER_ID
