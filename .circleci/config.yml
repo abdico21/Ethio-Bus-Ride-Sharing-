@@ -4,18 +4,18 @@ jobs:
   backend-tests:
     docker:
       - image: cimg/python:3.12
-    working_directory: ~/project/backend
+    working_directory: ~/project
     resource_class: medium
     steps:
-      - checkout:
-          path: ~/project
+      - checkout
       - restore_cache:
           keys:
-            - v1-python-{{ checksum "requirements.txt" }}
+            - v1-python-{{ checksum "backend/requirements.txt" }}
             - v1-python-
       - run:
           name: Install backend dependencies
           command: |
+            cd backend
             python -m pip install --upgrade pip
             pip install -r requirements.txt
       - save_cache:
@@ -24,7 +24,7 @@ jobs:
             - ~/.cache/pip
       - run:
           name: Run backend test suite
-          command: pytest -q
+          command: cd backend && pytest -q
 
   flutter-validation:
     parameters:
