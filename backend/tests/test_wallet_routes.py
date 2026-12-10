@@ -83,6 +83,9 @@ async def test_wallet_returns_ledger_balance_and_disables_unconfigured_money_flo
     assert session.commits == 1
     assert session.rollbacks == 0
     assert any("on conflict (user_id, currency) do nothing" in sql for sql, _ in session.calls)
+    history_query, history_params = next((sql, params) for sql, params in session.calls if "from public.wallet_entries e" in sql)
+    assert "e.currency = :currency" in history_query
+    assert history_params["currency"] == "ETB"
 
 
 def test_wallet_route_is_mounted():
