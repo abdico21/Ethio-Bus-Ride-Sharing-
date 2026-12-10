@@ -37,7 +37,6 @@ jobs:
           mapfile -t archives < <(find /tmp/ethio-bus-import -maxdepth 1 -type f -name 'ethio-bus-ride-sharing-v4-staging-reviewed*.zip' -print)
           if [ "${#archives[@]}" -ne 1 ]; then
             echo "Expected exactly one reviewed source ZIP; found ${#archives[@]}."
-            for archive in "${archives[@]}"; do echo "$archive"; done
             exit 1
           fi
           ARCHIVE="${archives[0]}"
@@ -46,24 +45,56 @@ jobs:
           unzip -tq "$ARCHIVE"
 
       - name: Extract and validate archive
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/ethio-bus-source
           unzip -q "$REVIEWED_ARCHIVE" -d /tmp/ethio-bus-source
-          test -d /tmp/ethio-bus-source/project
+          PROJECT_DIR=/tmp/ethio-bus-source/project
+          test -d "$PROJECT_DIR"
+
+          # Remove generated caches before examining the archive.
           for cache in .pytest_cache __pycache__ .dart_tool build; do
-            find /tmp/ethio-bus-source/project -type d -name "$cache" -prune -exec rm -rf {} +
+            find "$PROJECT_DIR" -type d -name "$cache" -prune -exec rm -rf {} +
           done
+
+          # Reject credential/configuration files and local data stores.
           while IFS= read -r -d '' file; do
-            case "$file" in
-              */.env|*/google-services.json|*service-account*.json|*.pem|*.p12|*.jks|*.keystore)
-                echo "Sensitive credential file detected: $file"
+            name="${file##*/}"
+            lower_name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+            case "$lower_name" in
+              .env)
+                echo "::error::Environment file detected: $file"
+                exit 1
+                ;;
+              .env.*)
+                if [ "$lower_name" != ".env.example" ] && [[ "$lower_name" != *.example ]]; then
+                  echo "::error::Non-example environment file detected: $file"
+                  exit 1
+                fi
+                ;;
+              google-services.json|google-services.*.json|google-services*.json|google-service*.json|google-services.json.*|google-services*.json.*|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json|google-services*.json)
+                echo "::error::Firebase client configuration file detected: $file"
+                exit 1
+                ;;
+              google-services.json|google-services.*|google-service*.json|google-services*.json|google-services*.json.*|google-services*.json|google-services*.json|google-services*.json|google-services*.json)
+                echo "::error::Firebase client configuration file detected: $file"
+                exit 1
+                ;;
+              *service-account*.json|*-service-account*.json|credentials.json|*.pem|*.key|*.p12|*.pfx|*.p7b|*.p7c|*.jks|*.keystore|*.db|*.sqlite|*.sqlite3|*.sqlitedb|*.dump|*.tfstate|*.tfstate.*|.npmrc|.pypirc|.netrc|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*)
+                echo "::error::Sensitive credential or local data file detected: $file"
                 exit 1
                 ;;
             esac
-          done < <(find /tmp/ethio-bus-source/project -type f -print0)
-          rm -rf /tmp/ethio-bus-source/project/.github/workflows
-          cp -a /tmp/ethio-bus-source/project/. .
+          done < <(find "$PROJECT_DIR" -type f -print0)
+
+          if find "$PROJECT_DIR" -type f -name 'GoogleService-Info.plist' -print -quit | grep -q .; then
+            echo "::error::Firebase iOS client configuration file detected."
+            exit 1
+          fi
+
+          rm -rf "$PROJECT_DIR/.github/workflows"
+          cp -a "$PROJECT_DIR"/. .
 
       - name: Normalize trailing whitespace in known source files
         run: |
