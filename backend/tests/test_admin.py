@@ -24,6 +24,17 @@ class FakeSession:
     async def commit(self): self.calls.append(("COMMIT", {}))
 
 
+class SequencedFakeSession(FakeSession):
+    def __init__(self, rows):
+        super().__init__()
+        self.rows = list(rows)
+
+    async def execute(self, statement, params):
+        self.calls.append((str(statement), params))
+        row = self.rows.pop(0) if self.rows else None
+        return FakeResult(row)
+
+
 @pytest.mark.asyncio
 async def test_admin_user_status_rejects_unknown_status_before_database_write():
     session = FakeSession()
@@ -46,13 +57,17 @@ async def test_admin_cannot_suspend_own_account():
 
 @pytest.mark.asyncio
 async def test_vehicle_status_change_is_audited_and_committed():
-    session = FakeSession({"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "plate_number": "AA-12345", "status": "verified"})
+    session = SequencedFakeSession([
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "plate_number": "AA-12345", "status": "pending"},
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "plate_number": "AA-12345", "status": "verified"},
+    ])
     result = await admin.change_vehicle_status(UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), admin.StatusChange(status="verified", reason="Documents checked"),
         {"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}, session)
     assert result["status"] == "verified"
-    assert len(session.calls) == 3
-    assert "audit_logs" in session.calls[1][0]
-    assert session.calls[2][0] == "COMMIT"
+    assert len(session.calls) == 4
+    assert "update public.vehicles" in session.calls[1][0]
+    assert "audit_logs" in session.calls[2][0]
+    assert session.calls[3][0] == "COMMIT"
 
 class FakeAllMappings:
     def all(self): return []
@@ -82,12 +97,16 @@ async def test_admin_resource_lists_are_bounded_and_query_expected_tables(endpoi
 
 @pytest.mark.asyncio
 async def test_route_activation_is_audited_and_committed():
-    session = FakeSession({"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "active": False})
-    result = await admin.set_route_active(UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), False,
+    session = SequencedFakeSession([
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "active": False},
+        {"id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "active": True},
+    ])
+    result = await admin.set_route_active(UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), True,
         {"user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}, session)
-    assert result["active"] is False
-    assert "audit_logs" in session.calls[1][0]
-    assert session.calls[2][0] == "COMMIT"
+    assert result["active"] is True
+    assert "update public.routes" in session.calls[1][0]
+    assert "audit_logs" in session.calls[2][0]
+    assert session.calls[3][0] == "COMMIT"
 
 
 @pytest.mark.asyncio
