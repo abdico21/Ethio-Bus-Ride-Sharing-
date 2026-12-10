@@ -775,6 +775,38 @@ def create_payment_router(
                 await _mark_event(db, event_id, "ignored", "provider_transaction_not_successful")
                 return {"accepted": True}
 
+            # Keep the global ticket -> booking -> payment lock order used by
+            # boarding and refund reconciliation. The first payment read is
+            # intentionally unlocked: it only discovers the immutable booking_id.
+            payment_lookup = await db.execute(
+                text("""
+                    select id::text as id, booking_id::text as booking_id
+                    from public.payments
+                    where provider = :provider and provider_reference = :reference
+                """),
+                {"provider": provider_code, "reference": event.provider_reference},
+            )
+            payment_hint = payment_lookup.mappings().first()
+            if not payment_hint:
+                await _mark_event(db, event_id, "ignored", "payment_reference_not_found")
+                return {"accepted": True}
+
+            # Lock an existing ticket first when one has already been issued.
+            # A missing ticket is valid for a first-time successful payment.
+            await db.execute(
+                text("select id from public.tickets where booking_id = :booking_id for update"),
+                {"booking_id": payment_hint["booking_id"]},
+            )
+            booking_result = await db.execute(
+                text("""
+                    select id::text as id, status::text as status, created_at
+                    from public.bookings where id = :booking_id for update
+                """),
+                {"booking_id": payment_hint["booking_id"]},
+            )
+            booking = booking_result.mappings().first()
+
+            # Re-read and lock the payment only after its booking lock is held.
             payment_result = await db.execute(
                 text("""
                     select id::text as id, booking_id::text as booking_id,
@@ -786,19 +818,14 @@ def create_payment_router(
                 {"provider": provider_code, "reference": event.provider_reference},
             )
             payment = payment_result.mappings().first()
-            if not payment:
+            if not payment or payment["booking_id"] != payment_hint["booking_id"]:
                 await _mark_event(db, event_id, "ignored", "payment_reference_not_found")
                 return {"accepted": True}
             if int(payment["amount_minor"]) != int(verified.amount_minor) or payment["currency"] != verified.currency:
                 await _mark_event(db, event_id, "failed", "amount_or_currency_mismatch")
                 return {"accepted": True}
             if payment["status"] == "succeeded":
-                confirmed_booking = await db.execute(
-                    text("select status::text as status from public.bookings where id = :booking_id for update"),
-                    {"booking_id": payment["booking_id"]},
-                )
-                confirmed = confirmed_booking.mappings().first()
-                booking_status = confirmed["status"] if confirmed else None
+                booking_status = booking["status"] if booking else None
                 if booking_status == "confirmed":
                     await issue_ticket_for_confirmed_booking(
                         db, booking_id=payment["booking_id"],
@@ -814,14 +841,6 @@ def create_payment_router(
                 await _mark_event(db, event_id, "failed", "payment_state_not_eligible_for_confirmation")
                 return {"accepted": True}
 
-            booking_result = await db.execute(
-                text("""
-                    select id::text as id, status::text as status, created_at
-                    from public.bookings where id = :booking_id for update
-                """),
-                {"booking_id": payment["booking_id"]},
-            )
-            booking = booking_result.mappings().first()
             await db.execute(
                 text("""
                     update public.payments
