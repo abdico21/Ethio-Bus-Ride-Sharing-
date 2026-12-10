@@ -237,3 +237,69 @@ async def test_ticket_scan_rejects_unverified_vehicle(monkeypatch):
     assert result["reason"] == "vehicle_not_verified"
     assert session.commits == 1
     assert len(session.writes) == 1
+
+@pytest.mark.asyncio
+async def test_passenger_ticket_http_routes_scope_reads_to_authenticated_owner():
+    """Exercise the real FastAPI ticket routes and assert owner scoping reaches SQL."""
+    import httpx
+    from fastapi import FastAPI
+
+    from app.api.v1.routes.tickets import router as tickets_router
+    from app.core.auth import require_current_user
+    from app.core.db import get_session
+
+    ticket_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+
+    class QueryResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return []
+
+        def first(self):
+            return None
+
+    class OwnerScopeSession:
+        def __init__(self):
+            self.queries = []
+
+        async def execute(self, statement, params):
+            self.queries.append((str(statement), params))
+            return QueryResult()
+
+    session = OwnerScopeSession()
+    app = FastAPI()
+    app.include_router(tickets_router, prefix="/tickets")
+
+    async def current_user_override():
+        return {
+            "user_id": "passenger-owner-a",
+            "account_status": "active",
+            "roles": ["passenger"],
+        }
+
+    async def session_override():
+        return session
+
+    app.dependency_overrides[require_current_user] = current_user_override
+    app.dependency_overrides[get_session] = session_override
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        list_response = await client.get("/tickets/me")
+        detail_response = await client.get(f"/tickets/{ticket_id}")
+
+    assert list_response.status_code == 200
+    assert detail_response.status_code == 404
+    assert len(session.queries) == 2
+
+    list_sql, list_params = session.queries[0]
+    detail_sql, detail_params = session.queries[1]
+    assert "where b.passenger_user_id = :user_id" in list_sql.lower()
+    assert "and b.passenger_user_id = :user_id" in detail_sql.lower()
+    assert list_params == {"user_id": "passenger-owner-a"}
+    assert detail_params == {
+        "ticket_id": ticket_id,
+        "user_id": "passenger-owner-a",
+    }
