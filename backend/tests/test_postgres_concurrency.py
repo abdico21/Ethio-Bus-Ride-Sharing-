@@ -149,7 +149,10 @@ async def test_two_devices_cannot_accept_the_same_ticket_concurrently(isolated_s
 @pytest.mark.asyncio
 async def test_cancelled_booking_releases_the_seat_for_a_new_passenger(isolated_schema):
     database_url, schema = isolated_schema
-    admin = await asyncpg.connect(database_url)
+    admin = await asyncpg.connect(
+        database_url,
+        server_settings={"search_path": schema},
+    )
     try:
         await admin.execute(
             f'''
@@ -196,7 +199,10 @@ async def test_cancelled_booking_releases_the_seat_for_a_new_passenger(isolated_
 @pytest.mark.asyncio
 async def test_duplicate_and_rejected_scans_remain_auditable_after_acceptance(isolated_schema):
     database_url, schema = isolated_schema
-    admin = await asyncpg.connect(database_url)
+    admin = await asyncpg.connect(
+        database_url,
+        server_settings={"search_path": schema},
+    )
     try:
         await admin.execute(
             f'''
