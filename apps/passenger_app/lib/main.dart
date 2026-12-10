@@ -357,6 +357,12 @@ class _BookingsPageState extends State<BookingsPage> {
             Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('Seat ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? 'expired' : b['status'].toString()))]),
             Text(departure), Text('${b['currency']} $amount'),
             Text('Booking ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            if (b['status'] == 'refunded')
+              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+            if (b['cancellation_refund_amount_minor'] != null)
+              Text('Refund amount: ${b['currency']} ${b['cancellation_refund_amount_minor']} minor units'),
+            if (b['cancellation_refund_reference'] != null)
+              Text('Refund reference: ${b['cancellation_refund_reference']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
             if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: const Text('Report incident')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Message driver')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Track bus'))]),
             if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == 'requested' || b['cancellation_request_status'] == 'approved'))
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(
