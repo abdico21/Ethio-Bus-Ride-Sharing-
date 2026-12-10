@@ -26,6 +26,17 @@ class IncidentStatusChange(BaseModel):
     resolution_note: str | None = Field(default=None, max_length=1000)
 
 
+def validate_incident_transition(current_status: str, requested_status: str) -> None:
+    """Enforce a one-way incident workflow and reject duplicate transitions."""
+    allowed = {
+        "open": {"acknowledged", "resolved"},
+        "acknowledged": {"resolved"},
+        "resolved": set(),
+    }
+    if requested_status not in allowed.get(current_status, set()):
+        raise HTTPException(status_code=409, detail="Incident status transition is not allowed")
+
+
 @router.post("", status_code=201)
 async def report_incident(
     payload: IncidentCreate,
@@ -137,16 +148,18 @@ async def update_incident_status(
         raise HTTPException(422, "A resolution note is required")
     context = await session.execute(text("""
         select i.reporter_user_id::text as reporter_user_id, i.trip_id::text as trip_id,
-               op.owner_user_id::text as operator_user_id
+               i.status::text as current_status, op.owner_user_id::text as operator_user_id
         from public.trip_incidents i
         join public.bus_trips t on t.id = i.trip_id
         left join public.vehicles v on v.id = t.vehicle_id
         left join public.operators op on op.id = v.operator_id
         where i.id = :id
+        for update of i
     """), {"id": str(incident_id)})
     incident_context = context.mappings().first()
     if not incident_context:
         raise HTTPException(404, "Incident not found")
+    validate_incident_transition(incident_context["current_status"], change.status)
     result = await session.execute(text("""
         update public.trip_incidents
         set status = :status,
