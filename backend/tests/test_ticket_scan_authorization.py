@@ -110,6 +110,33 @@ async def test_operator_must_own_trip_fleet_before_scanning(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_operator_ownership_is_rechecked_under_row_lock_before_scan(monkeypatch):
+    monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
+    qr = make_qr()
+    session = FakeSession([
+        FakeResult(ticket_row(qr)),
+        FakeResult(row=None),
+    ])
+
+    with pytest.raises(HTTPException) as error:
+        await tickets.scan_ticket(
+            tickets.TicketScanRequest(qr_payload=qr),
+            {"user_id": "operator-1", "roles": ["operator"]},
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert "from public.operators" in session.calls[1][0].lower()
+    assert "owner_user_id = :user_id" in session.calls[1][0].lower()
+    assert session.calls[1][1] == {
+        "operator_id": ticket_row(qr).get("operator_id"),
+        "user_id": "operator-1",
+    }
+    assert session.rollbacks == 1
+    assert session.commits == 0
+
+
+@pytest.mark.asyncio
 async def test_second_scan_is_recorded_as_duplicate(monkeypatch):
     monkeypatch.setattr(tickets.settings, "ticket_signing_secret", SECRET)
     qr = make_qr()
