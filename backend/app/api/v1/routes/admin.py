@@ -793,6 +793,16 @@ async def review_refund_reconciliation(
                 raise HTTPException(409, "Only successful payments can be marked refunded")
             if row["booking_status"] != "confirmed":
                 raise HTTPException(409, "Booking is not in a refundable confirmed state")
+            scanned_result = await session.execute(text("""
+                select exists (
+                    select 1
+                    from public.tickets t
+                    join public.ticket_scans s on s.ticket_id = t.id
+                    where t.booking_id = :booking_id and s.result = 'accepted'
+                )
+            """), {"booking_id": row["booking_id"]})
+            if scanned_result.scalar():
+                raise HTTPException(409, "This ticket has already been accepted for boarding; refund completion is blocked")
             payment_update = await session.execute(text("""
                 update public.payments
                 set status = 'refunded', updated_at = now()
