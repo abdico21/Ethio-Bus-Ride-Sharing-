@@ -1,0 +1,193 @@
+from datetime import datetime, timezone
+from uuid import UUID
+
+import pytest
+from fastapi import HTTPException
+
+from app.api.v1.routes import admin, bookings
+
+
+BOOKING_ID = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+PAYMENT_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+REQUEST_ID = UUID("cccccccc-cccc-cccc-cccc-cccccccccccc")
+PASSENGER_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+ADMIN_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+
+
+class Result:
+    def __init__(self, row=None):
+        self.row = row
+
+    def mappings(self):
+        return self
+
+    def first(self):
+        return self.row
+
+    def one(self):
+        return self.row
+
+
+class PassengerCancellationSession:
+    def __init__(self):
+        self.commits = 0
+        self.rollbacks = 0
+        self.inserted = False
+
+    async def execute(self, statement, params=None):
+        sql = str(statement).lower()
+        if "from public.bookings" in sql:
+            return Result({
+                "id": str(BOOKING_ID),
+                "passenger_user_id": PASSENGER_ID,
+                "status": "confirmed",
+                "amount_minor": 25000,
+                "currency": "ETB",
+            })
+        if "from public.payments" in sql:
+            return Result({"id": PAYMENT_ID, "amount_minor": 25000, "currency": "ETB"})
+        if "from public.booking_cancellation_requests" in sql and "select" in sql:
+            return Result()
+        if "insert into public.booking_cancellation_requests" in sql:
+            self.inserted = True
+            return Result({
+                "id": str(REQUEST_ID),
+                "status": "requested",
+                "refund_amount_minor": 25000,
+                "currency": "ETB",
+                "requested_at": datetime.now(timezone.utc),
+            })
+        raise AssertionError(f"Unexpected SQL: {sql}")
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+class AdminRefundSession:
+    def __init__(self, request_status="approved", payment_status="succeeded", booking_status="confirmed"):
+        self.request_status = request_status
+        self.payment_status = payment_status
+        self.booking_status = booking_status
+        self.calls = []
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def execute(self, statement, params=None):
+        sql = str(statement).lower()
+        self.calls.append((sql, params or {}))
+        if "from public.booking_cancellation_requests r" in sql and "for update of r, pay, b" in sql:
+            return Result({
+                "request_id": str(REQUEST_ID),
+                "booking_id": str(BOOKING_ID),
+                "payment_id": PAYMENT_ID,
+                "passenger_user_id": PASSENGER_ID,
+                "request_status": self.request_status,
+                "refund_amount_minor": 25000,
+                "currency": "ETB",
+                "payment_status": self.payment_status,
+                "booking_status": self.booking_status,
+            })
+        if "update public.payments" in sql:
+            return Result({"id": PAYMENT_ID})
+        if "update public.bookings" in sql:
+            return Result({"id": str(BOOKING_ID)})
+        if "update public.booking_cancellation_requests" in sql:
+            return Result()
+        if "insert into public.audit_logs" in sql:
+            return Result()
+        raise AssertionError(f"Unexpected SQL: {sql}")
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+@pytest.mark.asyncio
+async def test_passenger_can_request_review_for_confirmed_paid_booking(monkeypatch):
+    async def no_op(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(bookings, "create_notification", no_op)
+    monkeypatch.setattr(bookings, "dispatch_push", no_op)
+    session = PassengerCancellationSession()
+
+    result = await bookings.request_paid_booking_cancellation(
+        BOOKING_ID,
+        bookings.CancellationRequestCreate(reason="Unexpected travel change"),
+        {"user_id": PASSENGER_ID},
+        session,
+    )
+
+    assert result["id"] == str(REQUEST_ID)
+    assert result["status"] == "requested"
+    assert result["refund_amount_minor"] == 25000
+    assert session.inserted is True
+    assert session.commits == 1
+    assert session.rollbacks == 0
+
+
+@pytest.mark.asyncio
+async def test_refund_completion_requires_reference():
+    session = AdminRefundSession()
+    with pytest.raises(HTTPException) as error:
+        await admin.review_refund_reconciliation(
+            REQUEST_ID,
+            admin.RefundReviewAction(action="complete"),
+            {"user_id": ADMIN_ID},
+            session,
+        )
+    assert error.value.status_code == 422
+    assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_admin_cannot_complete_refund_before_approval(monkeypatch):
+    async def no_op(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(admin, "create_notification", no_op)
+    monkeypatch.setattr(admin, "dispatch_push", no_op)
+    session = AdminRefundSession(request_status="requested")
+
+    with pytest.raises(HTTPException) as error:
+        await admin.review_refund_reconciliation(
+            REQUEST_ID,
+            admin.RefundReviewAction(action="complete", refund_reference="BANK-REF-20261210"),
+            {"user_id": ADMIN_ID},
+            session,
+        )
+
+    assert error.value.status_code == 409
+    assert not any("update public.payments" in sql for sql, _ in session.calls)
+    assert session.rollbacks == 1
+    assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_admin_completes_refund_and_closes_booking(monkeypatch):
+    async def no_op(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(admin, "create_notification", no_op)
+    monkeypatch.setattr(admin, "dispatch_push", no_op)
+    session = AdminRefundSession()
+
+    result = await admin.review_refund_reconciliation(
+        REQUEST_ID,
+        admin.RefundReviewAction(action="complete", refund_reference="BANK-REF-20261210"),
+        {"user_id": ADMIN_ID},
+        session,
+    )
+
+    assert result["status"] == "completed"
+    assert result["refund_reference"] == "BANK-REF-20261210"
+    assert any("update public.payments" in sql for sql, _ in session.calls)
+    assert any("update public.bookings" in sql for sql, _ in session.calls)
+    assert any("status = 'completed'" in sql for sql, _ in session.calls)
+    assert session.commits == 1
+    assert session.rollbacks == 0
