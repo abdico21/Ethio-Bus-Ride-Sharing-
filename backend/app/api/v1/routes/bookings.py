@@ -430,13 +430,12 @@ async def request_paid_booking_cancellation(
             from public.bookings b
             left join public.bus_trips t on t.id = b.trip_id
             where b.id = :booking_id
+              and b.passenger_user_id = :user_id
             for update of b
-        """), {"booking_id": str(booking_id)})
+        """), {"booking_id": str(booking_id), "user_id": str(user["user_id"])})
         booking = booking_result.mappings().first()
         if not booking:
             raise HTTPException(status_code=404, detail="Booking not found")
-        if booking["passenger_user_id"] != str(user["user_id"]):
-            raise HTTPException(status_code=403, detail="Booking does not belong to this passenger")
         if booking["status"] != "confirmed":
             raise HTTPException(status_code=409, detail="Only confirmed paid bookings can use the cancellation review workflow")
         existing_result = await session.execute(text("""
