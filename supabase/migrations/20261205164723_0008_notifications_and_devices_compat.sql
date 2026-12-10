@@ -8,9 +8,9 @@ create table public.notification_devices (
     last_seen_at timestamptz not null default now(),
     created_at timestamptz not null default now()
 );
-create index notification_devices_user_idx on public.notification_devices(user_id);
+create index if not exists notification_devices_user_idx on public.notification_devices(user_id);
 
-create table public.notifications (
+create table if not exists public.notifications (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references public.profiles(id) on delete cascade,
     notification_type text not null,
@@ -20,8 +20,8 @@ create table public.notifications (
     read_at timestamptz,
     created_at timestamptz not null default now()
 );
-create index notifications_user_created_idx on public.notifications(user_id, created_at desc);
-create index notifications_unread_idx on public.notifications(user_id) where read_at is null;
+create index if not exists notifications_user_created_idx on public.notifications(user_id, created_at desc);
+create index if not exists notifications_unread_idx on public.notifications(user_id) where read_at is null;
 
 alter table public.notification_devices enable row level security;
 alter table public.notifications enable row level security;
