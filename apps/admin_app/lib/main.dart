@@ -105,6 +105,19 @@ class AdminApi {
     await dio.patch(path, data: {'status': approvedStatus, 'reason': 'Reviewed in Ethio Bus Admin App'});
   }
   Future<List<dynamic>> paymentReconciliation() async { await auth(); final r = await dio.get('/admin/payment-reconciliation'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> refundReconciliation({String? status}) async {
+    await auth();
+    final r = await dio.get('/admin/refund-reconciliation', queryParameters: {if (status != null) 'status': status});
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<void> reviewRefund(String id, String action, {String? adminNote, String? refundReference}) async {
+    await auth();
+    await dio.patch('/admin/refund-reconciliation/$id', data: {
+      'action': action,
+      if (adminNote != null && adminNote.trim().isNotEmpty) 'admin_note': adminNote.trim(),
+      if (refundReference != null && refundReference.trim().isNotEmpty) 'refund_reference': refundReference.trim(),
+    });
+  }
   Future<List<dynamic>> incidents() async { await auth(); final r = await dio.get('/incidents'); return List<dynamic>.from(r.data['items']); }
   Future<void> updateIncident(String id, String status, {String? note}) async {
     await auth();
@@ -216,6 +229,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text('Platform overview', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard('Total users', metrics['total_users']), MetricCard('Pending users', metrics['pending_users']), MetricCard('Pending operators', metrics['pending_operators']), MetricCard('Pending vehicles', metrics['pending_vehicles']), MetricCard('Active trips', metrics['active_trips']), MetricCard('Confirmed bookings', metrics['confirmed_bookings']), MetricCard('Successful payments', metrics['successful_payments']), MetricCard('Accepted scans', metrics['accepted_scans'])]),
       Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: const Text('Payment reconciliation'), subtitle: const Text('Review successful payments needing booking or refund investigation.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
+      Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: const Text('Booking cancellations & refunds'), subtitle: const Text('Review passenger requests and record refunds after external payout.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
       const SizedBox(height: 22), Text('Pending approvals', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
       if (pending.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending approvals.'))),
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: 'Review', onSelected: (v) => action(item, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text('Approve / activate')), PopupMenuItem(value: 'rejected', child: Text('Reject'))])))),
@@ -660,3 +674,121 @@ class _PaymentReconciliationPageState extends State<PaymentReconciliationPage> {
     },
   );
 }
+
+class RefundReviewPage extends StatefulWidget {
+  const RefundReviewPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<RefundReviewPage> createState() => _RefundReviewPageState();
+}
+
+class _RefundReviewPageState extends State<RefundReviewPage> {
+  late Future<List<dynamic>> future = widget.api.refundReconciliation();
+  final Set<String> busy = {};
+
+  Future<void> refresh() async {
+    final next = widget.api.refundReconciliation();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> review(Map<String, dynamic> item, String action) async {
+    final id = item['request_id'].toString();
+    String? note;
+    String? reference;
+    if (action == 'complete') {
+      final referenceController = TextEditingController();
+      final noteController = TextEditingController();
+      final result = await showDialog<Map<String, String>>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Record completed refund'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('First issue the refund outside this app through the appropriate bank or payment provider. Only continue after the money has actually been returned.'),
+          const SizedBox(height: 12),
+          TextField(controller: referenceController, decoration: const InputDecoration(labelText: 'Actual refund transaction/reference', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          TextField(controller: noteController, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Admin note (optional)', border: OutlineInputBorder())),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Not yet')),
+          FilledButton(onPressed: () {
+            final value = referenceController.text.trim();
+            if (value.length >= 6) Navigator.pop(context, {'reference': value, 'note': noteController.text.trim()});
+          }, child: const Text('Confirm refund recorded')),
+        ],
+      ));
+      referenceController.dispose();
+      noteController.dispose();
+      if (result == null) return;
+      reference = result['reference'];
+      note = result['note'];
+    } else {
+      final approved = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: Text(action == 'approve' ? 'Approve cancellation?' : 'Reject cancellation?'),
+        content: Text(action == 'approve'
+          ? 'This only approves the request for manual refund processing. It does not send money.'
+          : 'The passenger will be notified that this cancellation request was declined.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action == 'approve' ? 'Approve' : 'Reject')),
+        ],
+      ));
+      if (approved != true) return;
+    }
+
+    setState(() => busy.add(id));
+    try {
+      await widget.api.reviewRefund(id, action, adminNote: note, refundReference: reference);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+        action == 'complete' ? 'Refund completion recorded.' : action == 'approve' ? 'Cancellation approved for manual refund.' : 'Cancellation request rejected.',
+      )));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update refund review: $e')));
+    } finally {
+      if (mounted) setState(() => busy.remove(id));
+    }
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return ErrorPanel(error: 'Could not load cancellation/refund requests: ${snapshot.error}', retry: refresh);
+      final items = snapshot.data ?? [];
+      return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
+        Row(children: [Expanded(child: Text('Booking cancellations & refunds', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+        const Text('Approval does not issue money. Use the bank/provider separately, then record the real transaction reference to close the booking and payment as refunded.'),
+        const SizedBox(height: 12),
+        if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No cancellation requests.'))),
+        ...items.map((raw) {
+          final item = Map<String, dynamic>.from(raw as Map);
+          final id = item['request_id'].toString();
+          final amount = '${item['currency']} ${item['refund_amount_minor']} minor units';
+          final status = item['status'].toString();
+          return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? 'Passenger', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(status))]),
+            Text('Requested: ${item['requested_at'] == null ? '-' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['requested_at']).toLocal())}'),
+            Text('Reason: ${item['reason']}'),
+            Text('Refund amount: $amount'),
+            Text('Payment: ${item['provider']} • ${item['payment_status']}'),
+            Text('Booking: ${item['booking_status']}'),
+            Text('Booking ID: ${item['booking_id']}'),
+            if (item['admin_note'] != null) Text('Admin note: ${item['admin_note']}'),
+            if (item['refund_reference'] != null) Text('Refund reference: ${item['refund_reference']}'),
+            if (status == 'requested') Wrap(alignment: WrapAlignment.end, children: [
+              TextButton(onPressed: busy.contains(id) ? null : () => review(item, 'reject'), child: const Text('Reject')),
+              FilledButton(onPressed: busy.contains(id) ? null : () => review(item, 'approve'), child: const Text('Approve for refund')),
+            ]),
+            if (status == 'approved') Align(alignment: Alignment.centerRight, child: FilledButton.icon(
+              onPressed: busy.contains(id) ? null : () => review(item, 'complete'),
+              icon: const Icon(Icons.verified_outlined),
+              label: const Text('Record refund completed'),
+            )),
+            if (busy.contains(id)) const LinearProgressIndicator(),
+          ])));
+        }),
+      ]));
+    },
+  );
+}
+\n
