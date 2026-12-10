@@ -36,6 +36,30 @@ jobs:
           name: Run backend unit and PostgreSQL concurrency tests
           command: cd backend && pytest -q
 
+  supabase-migration-validation:
+    machine:
+      image: ubuntu-2204:current
+    resource_class: medium
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Install pinned Supabase CLI
+          command: |
+            set -euo pipefail
+            curl -fsSL https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz -o /tmp/supabase.tar.gz
+            echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  /tmp/supabase.tar.gz" | sha256sum -c -
+            tar -xzf /tmp/supabase.tar.gz -C /tmp supabase
+            sudo install -m 0755 /tmp/supabase /usr/local/bin/supabase
+            supabase --version
+      - run:
+          name: Rebuild clean local Supabase database from all migrations
+          command: |
+            set -euo pipefail
+            trap 'supabase stop --no-backup || true' EXIT
+            supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+            supabase db reset --local --no-seed
+
   flutter-validation:
     parameters:
       app:
@@ -74,6 +98,10 @@ workflows:
   staging-validation:
     jobs:
       - backend-tests:
+          filters:
+            branches:
+              only: staging
+      - supabase-migration-validation:
           filters:
             branches:
               only: staging
