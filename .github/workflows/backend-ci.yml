@@ -6,6 +6,7 @@ on:
     branches: [staging]
     paths:
       - "backend/**"
+      - "supabase/migrations/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [staging]
