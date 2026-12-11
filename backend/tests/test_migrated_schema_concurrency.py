@@ -42,7 +42,7 @@ async def _seed_case(connection, *, with_booking):
                 (id, aud, role, email, encrypted_password, email_confirmed_at,
                  raw_app_meta_data, raw_user_meta_data)
             values ($1, 'authenticated', 'authenticated', $2, '',
-                    now(), '{}'::jsonb, jsonb_build_object('full_name', $3))
+                    now(), '{}'::jsonb, jsonb_build_object('full_name', $3::text))
             """,
             user_id, f"{key}-{suffix}@test.invalid", f"Concurrency {key}",
         )
