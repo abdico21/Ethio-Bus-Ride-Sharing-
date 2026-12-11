@@ -120,10 +120,17 @@ class _PassengerAppState extends State<PassengerApp> {
   @override void initState() {
     super.initState();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      if (state.event != AuthChangeEvent.signedOut) return;
-      passengerNavigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const AuthPage()), (_) => false,
-      );
+      final navigator = passengerNavigatorKey.currentState;
+      if (navigator == null) return;
+      if (state.event == AuthChangeEvent.signedIn && state.session != null) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const PassengerHome()), (_) => false,
+        );
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const AuthPage()), (_) => false,
+        );
+      }
     });
   }
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
@@ -148,7 +155,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
       }
-      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const PassengerHome()));
+      // App-level auth state listener owns navigation after sign-in.
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
