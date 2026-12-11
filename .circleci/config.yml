@@ -246,9 +246,6 @@ jobs:
           path: /tmp/ethio-bus-release/deploy-marker.json
           destination: release-markers/staging-deploy.json
 
-  approve-staging-rollback:
-    type: approval
-
   rollback-staging:
     docker:
       - image: cimg/python:3.12
@@ -391,6 +388,7 @@ workflows:
       equal: [true, << pipeline.parameters.rollback >>]
     jobs:
       - approve-staging-rollback:
+          type: approval
           filters:
             branches:
               only: staging
