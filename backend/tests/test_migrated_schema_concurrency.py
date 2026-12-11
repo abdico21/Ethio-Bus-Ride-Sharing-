@@ -153,6 +153,9 @@ async def _cleanup_case(connection, ids, *, with_booking):
         await connection.execute("delete from public.tickets where id = $1", ids["ticket"])
         await connection.execute("delete from public.payments where id = $1", ids["payment"])
         await connection.execute("delete from public.bookings where id = $1", ids["booking"])
+    else:
+        # The race test may have committed a booking; remove it before deleting the trip.
+        await connection.execute("delete from public.bookings where trip_id = $1", ids["trip"])
     await connection.execute("delete from public.bus_trips where id = $1", ids["trip"])
     await connection.execute("delete from public.routes where id = $1", ids["route"])
     await connection.execute("delete from public.vehicles where id = $1", ids["vehicle"])
