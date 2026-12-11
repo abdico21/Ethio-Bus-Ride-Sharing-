@@ -373,11 +373,11 @@ workflows:
       - backend-tests:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail]
       - supabase-migration-validation:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail]
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
@@ -386,7 +386,7 @@ workflows:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail]
       - deploy-staging:
           context: ethio-bus-staging-deploy
           requires:
