@@ -365,6 +365,7 @@ workflows:
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
+            alias: flutter-validation
             parameters:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
@@ -375,10 +376,7 @@ workflows:
           requires:
             - backend-tests
             - supabase-migration-validation
-            - flutter-passenger_app
-            - flutter-driver_app
-            - flutter-operator_app
-            - flutter-admin_app
+            - flutter-validation
           filters:
             branches:
               only: staging
@@ -417,6 +415,7 @@ workflows:
       - flutter-validation:
           name: release-validation-<< matrix.app >>
           matrix:
+            alias: release-validation
             parameters:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
@@ -428,10 +427,7 @@ workflows:
           requires:
             - backend-tests
             - supabase-migration-validation
-            - release-validation-passenger_app
-            - release-validation-driver_app
-            - release-validation-operator_app
-            - release-validation-admin_app
+            - release-validation
           filters:
             branches:
               ignore: /.*/
