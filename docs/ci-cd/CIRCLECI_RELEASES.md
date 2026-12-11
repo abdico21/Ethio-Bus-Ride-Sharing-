@@ -20,7 +20,7 @@ This repository uses CircleCI for CI validation and controlled deployment of the
    - Service ID: `srv-dcaqpf2vcj2c73au1650`
    - URL: `https://ethio-bus-api-staging-90so.onrender.com`
    - Health check: `https://ethio-bus-api-staging-90so.onrender.com/health`
-5. The first successful staging deploy job changes this Render service's `autoDeployTrigger` to `off`. From then on, CircleCI is the deployment controller for this staging service. This does not change any production service.
+5. **Before merging this PR**, open the staging service in Render → Settings → Auto-Deploy and set it to **Off**. The service currently has commit-based autodeploy enabled, which could deploy the first merge before CircleCI finishes validation. The CircleCI deploy job also enforces `autoDeployTrigger: off` before each controlled deploy. From then on, CircleCI is the deployment controller for this staging service. This does not change any production service.
 
 ## Run a staging rollback
 
