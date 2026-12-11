@@ -53,23 +53,15 @@ jobs:
             sudo install -m 0755 /tmp/supabase /usr/local/bin/supabase
             supabase --version
       - run:
-          name: Rebuild clean local Supabase database from all migrations
+          name: Rebuild clean local Supabase database and test backend against migrations
           command: |
             set -euo pipefail
             trap 'supabase stop --no-backup || true' EXIT
             supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
             supabase db reset --local --no-seed
-      - run:
-          name: Install backend test dependencies
-          command: |
-            set -euo pipefail
             python3 -m venv /tmp/ethio-bus-venv
             /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
             /tmp/ethio-bus-venv/bin/pip install -r backend/requirements.txt
-      - run:
-          name: Run backend tests against the fully migrated Supabase database
-          command: |
-            set -euo pipefail
             TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests
 
   flutter-validation:
