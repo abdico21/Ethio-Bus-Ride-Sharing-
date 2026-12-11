@@ -16,6 +16,7 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const brandGreen = Color(0xff0F6F3A);
+const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -150,7 +151,7 @@ class _AuthPageState extends State<AuthPage> {
     setState(() { busy = true; error = null; info = null; });
     try {
       if (createAccount) {
-        final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text);
+        final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: passengerAuthRedirectUrl);
         if (result.session == null) { setState(() => info = 'Account created. Check your email to confirm it, then sign in.'); return; }
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
