@@ -122,11 +122,11 @@ workflows:
       - backend-tests:
           filters:
             branches:
-              only: staging
+              only: [staging, chunk/fix-cleanup-fk-violation-booking-trip]
       - supabase-migration-validation:
           filters:
             branches:
-              only: staging
+              only: [staging, chunk/fix-cleanup-fk-violation-booking-trip]
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
@@ -134,4 +134,4 @@ workflows:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
             branches:
-              only: staging
+              only: [staging, chunk/fix-cleanup-fk-violation-booking-trip]
