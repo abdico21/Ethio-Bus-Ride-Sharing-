@@ -62,6 +62,24 @@ jobs:
             python3 -m venv /tmp/ethio-bus-venv
             /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
             /tmp/ethio-bus-venv/bin/pip install -r backend/requirements.txt
+            echo "Supabase local status after migrations:"
+            supabase status
+            echo "Waiting for the migrated PostgreSQL service on 127.0.0.1:54322"
+            for attempt in $(seq 1 30); do
+              if pg_isready -h 127.0.0.1 -p 54322 -U postgres -d postgres; then
+                break
+              fi
+              if [ "$attempt" -eq 30 ]; then
+                echo "PostgreSQL did not become ready; Docker container state follows:"
+                docker ps -a
+                db_container="$(docker ps -aq --filter 'name=supabase_db_' | head -n 1)"
+                if [ -n "$db_container" ]; then
+                  docker logs "$db_container" || true
+                fi
+                exit 1
+              fi
+              sleep 2
+            done
             TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests
 
   flutter-validation:
