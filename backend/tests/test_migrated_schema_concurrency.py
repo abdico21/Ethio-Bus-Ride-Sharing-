@@ -385,7 +385,7 @@ async def test_real_schema_booking_creation_serializes_with_trip_cancellation():
         final = await admin.fetchrow(
             """
             select t.status::text as trip_status,
-                   count(b.id) filter (where b.status = 'pending')::int as pending_bookings
+                   (count(b.id) filter (where b.status = 'pending'))::int as pending_bookings
             from public.bus_trips t
             left join public.bookings b on b.trip_id = t.id
             where t.id = $1
