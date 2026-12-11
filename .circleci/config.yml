@@ -209,6 +209,12 @@ jobs:
               fi
               sleep 10
             done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
             for attempt in $(seq 1 12); do
               if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
                 cat /tmp/staging-health.json
