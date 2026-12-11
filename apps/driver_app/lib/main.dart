@@ -162,10 +162,17 @@ class _DriverAppState extends State<DriverApp> {
   @override void initState() {
     super.initState();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      if (state.event != AuthChangeEvent.signedOut) return;
-      driverNavigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false,
-      );
+      final navigator = driverNavigatorKey.currentState;
+      if (navigator == null) return;
+      if (state.event == AuthChangeEvent.signedIn && state.session != null) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const DriverHomePage()), (_) => false,
+        );
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false,
+        );
+      }
     });
   }
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
@@ -195,11 +202,7 @@ class _SignInPageState extends State<SignInPage> {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email.text.trim(), password: password.text,
       );
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const DriverHomePage()),
-        );
-      }
+      // App-level auth state listener owns navigation after sign-in.
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
