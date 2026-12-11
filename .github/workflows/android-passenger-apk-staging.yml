@@ -10,13 +10,12 @@ on:
       - '.github/scripts/patch_passenger_auth.py'
       - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/scripts/disable_android_release_lint.py'
   push:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
       - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/patch_passenger_auth.py'
       - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
   workflow_dispatch:
