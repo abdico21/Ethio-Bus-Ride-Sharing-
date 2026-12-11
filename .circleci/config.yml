@@ -122,11 +122,11 @@ workflows:
       - backend-tests:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh]
       - supabase-migration-validation:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh]
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
@@ -134,4 +134,4 @@ workflows:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation]
+              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh]
