@@ -5,9 +5,9 @@ This repository uses CircleCI for CI validation and controlled deployment of the
 ## What runs
 
 - **Staging validation:** backend tests against PostgreSQL, a clean local Supabase migration rebuild plus backend tests, and analyze/tests for Passenger, Driver, Operator, and Admin Flutter apps.
-- **Staging deployment:** after every staging validation job passes, CircleCI disables Render's direct commit autodeploy, deploys the exact validated `CIRCLE_SHA1` to the staging Render service, waits for the Render deploy to become `live`, then checks `/health`.
+- **Staging deployment:** after every staging validation job passes, CircleCI disables Render's direct commit autodeploy, deploys the exact validated `CIRCLE_SHA1` to the Render staging service, waits for the Render deploy to become `live`, then checks `/health`.
 - **Deployment marker:** the deploy job stores `release-markers/staging-deploy.json` as a CircleCI artifact. It records environment, commit, Render service/deploy IDs, health URL, workflow ID, and UTC timestamp.
-- **Rollback:** a separate parameterized workflow requires a manual approval, checks that the requested prior Render deploy is successful, disables autodeploy, invokes Render's rollback endpoint, waits for the rollback to become live, checks health, and stores a rollback marker artifact.
+- **Rollback:** a separate parameterized workflow requires a manual approval, checks that the requested prior Render deploy is successful, disables autodeploy, invokes the Render rollback endpoint, waits for the rollback to become live, checks health, and stores a rollback marker artifact.
 - **Version release validation:** tags matching `vMAJOR.MINOR.PATCH` run the backend, Supabase migration, and all four Flutter validation jobs. The tag must point to a commit already contained in `staging`. This workflow validates releases only; it does not deploy production.
 
 ## One-time CircleCI setup
@@ -20,7 +20,7 @@ This repository uses CircleCI for CI validation and controlled deployment of the
    - Service ID: `srv-dcaqpf2vcj2c73au1650`
    - URL: `https://ethio-bus-api-staging-90so.onrender.com`
    - Health check: `https://ethio-bus-api-staging-90so.onrender.com/health`
-5. **Before merging this PR**, open the staging service in Render → Settings → Auto-Deploy and set it to **Off**. The service currently has commit-based autodeploy enabled, which could deploy the first merge before CircleCI finishes validation. The CircleCI deploy job also enforces `autoDeployTrigger: off` before each controlled deploy. From then on, CircleCI is the deployment controller for this staging service. This does not change any production service.
+5. Render staging Auto-Deploy has been verified **Off** (`autoDeployTrigger: off`) on 2026-12-11. Keep it Off so CircleCI remains the only controlled deployment path. This setting applies only to the staging service and does not change production.
 
 ## Run a staging rollback
 
