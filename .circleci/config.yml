@@ -264,11 +264,26 @@ jobs:
             set -euo pipefail
             test "$CIRCLE_BRANCH" = "staging"
             test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
-            printf '%s' "<< pipeline.parameters.rollback_deploy_id >>" | grep -Eq '^dep-[A-Za-z0-9]+
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+$' || {
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            }
+            : "\${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+      - run:
+          name: Disable autodeploys and request Render rollback
           command: |
             set -euo pipefail
-            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
-            export RENDER_API_KEY
+            : "\${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
             curl --fail-with-body --silent --show-error \
               --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
               --header "Authorization: Bearer $RENDER_API_KEY" \
@@ -303,7 +318,10 @@ jobs:
               sleep 10
             done
             for attempt in $(seq 1 12); do
-              if curl --fail --silent --show-error "$STAGING_HEALTH_URL"; then exit 0; fi
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
               sleep 5
             done
             echo "Staging health check failed after rollback."
