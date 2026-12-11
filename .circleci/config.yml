@@ -269,7 +269,7 @@ jobs:
               echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
               exit 1
             }
-            : "\${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
             curl --fail-with-body --silent --show-error \
               --header "Authorization: Bearer $RENDER_API_KEY" \
               "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
@@ -283,7 +283,7 @@ jobs:
           name: Disable autodeploys and request Render rollback
           command: |
             set -euo pipefail
-            : "\${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
             curl --fail-with-body --silent --show-error \
               --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
               --header "Authorization: Bearer $RENDER_API_KEY" \
