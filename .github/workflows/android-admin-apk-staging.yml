@@ -30,10 +30,8 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out staging source
+      - name: Check out pull request source (or staging on push)
         uses: actions/checkout@v4
-        with:
-          ref: staging
       - name: Validate staging app configuration
         shell: bash
         run: |
