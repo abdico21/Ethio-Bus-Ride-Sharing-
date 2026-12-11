@@ -7,6 +7,7 @@ on:
     paths:
       - 'apps/passenger_app/**'
       - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/patch_passenger_auth.py'
       - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
       - '.github/scripts/sign_android_apk.sh'
@@ -57,6 +58,8 @@ jobs:
       - name: Generate isolated staging Android package
         working-directory: apps/passenger_app
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+      - name: Configure Passenger Supabase email confirmation deep link
+        run: python3 .github/scripts/patch_passenger_auth.py
       - name: Work around Android release-lint parser crash in image_picker
         run: python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
       - name: Verify unique package ID
