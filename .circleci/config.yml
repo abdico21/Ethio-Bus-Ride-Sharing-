@@ -235,17 +235,32 @@ jobs:
 # ─── Workflows ────────────────────────────────────────────────────────────────
 workflows:
 
-  # Runs on every push to every branch
+  # Runs on every push; source-dependent jobs gated to branches with imported source
   ci:
     jobs:
-      # Backend pipeline — runs fully in parallel with Flutter
-      - backend-lint
+      # Backend pipeline — only runs on branches that contain the imported source
+      - backend-lint:
+          filters:
+            branches:
+              only:
+                - main
+                - staging
       - backend-test:
           requires:
             - backend-lint
+          filters:
+            branches:
+              only:
+                - main
+                - staging
 
-      # Flutter pipeline — analysis on all branches
-      - flutter-analyze
+      # Flutter pipeline — only runs on branches that contain the imported source
+      - flutter-analyze:
+          filters:
+            branches:
+              only:
+                - main
+                - staging
 
       # APK builds only on main/staging to save credits
       - flutter-build-apk:
