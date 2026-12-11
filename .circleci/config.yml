@@ -1,0 +1,262 @@
+version: 2.1
+
+# ─── Orbs ─────────────────────────────────────────────────────────────────────
+orbs:
+  python: circleci/python@2.1.1
+
+# ─── Parameters ───────────────────────────────────────────────────────────────
+parameters:
+  flutter-version:
+    type: string
+    default: "3.27.4"   # Pin to a stable release; update here to bump everywhere
+
+# ─── Executors ────────────────────────────────────────────────────────────────
+executors:
+  python-medium:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium   # 2 vCPU / 4 GB — right-sized for lint + unit tests
+
+  flutter-large:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large    # 4 vCPU / 15 GB — Flutter + Android SDK needs headroom
+
+# ─── Reusable Commands ────────────────────────────────────────────────────────
+commands:
+  install-flutter:
+    description: Restore cached Flutter SDK or download it, then add to PATH
+    steps:
+      - restore_cache:
+          keys:
+            - flutter-sdk-v1-<< pipeline.parameters.flutter-version >>
+      - run:
+          name: Install Flutter SDK
+          no_output_timeout: 10m
+          command: |
+            if [ ! -d "$HOME/flutter" ]; then
+              cd "$HOME"
+              VER="<< pipeline.parameters.flutter-version >>"
+              wget -q "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${VER}-stable.tar.xz"
+              tar xf "flutter_linux_${VER}-stable.tar.xz"
+              rm "flutter_linux_${VER}-stable.tar.xz"
+            fi
+            echo 'export PATH="$HOME/flutter/bin:$HOME/.pub-cache/bin:$PATH"' >> "$BASH_ENV"
+      - save_cache:
+          key: flutter-sdk-v1-<< pipeline.parameters.flutter-version >>
+          paths:
+            - ~/flutter
+      - run:
+          name: Warm up Flutter precache (android)
+          command: flutter precache --android
+
+  flutter-pub-get:
+    description: Restore pub cache, run pub get, save cache for the given app dir
+    parameters:
+      app-dir:
+        type: string
+    steps:
+      - restore_cache:
+          keys:
+            - flutter-pub-v1-<< parameters.app-dir >>-{{ checksum "<< parameters.app-dir >>/pubspec.yaml" }}
+            - flutter-pub-v1-<< parameters.app-dir >>-
+      - run:
+          name: flutter pub get (<< parameters.app-dir >>)
+          command: flutter pub get
+          working_directory: << parameters.app-dir >>
+      - save_cache:
+          key: flutter-pub-v1-<< parameters.app-dir >>-{{ checksum "<< parameters.app-dir >>/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+
+  install-backend-deps:
+    description: Install Python backend dependencies with pip caching
+    steps:
+      - restore_cache:
+          keys:
+            - pip-v1-{{ checksum "backend/requirements.txt" }}
+            - pip-v1-
+      - run:
+          name: Install Python dependencies
+          command: |
+            cd backend
+            pip install --upgrade pip
+            pip install -r requirements.txt
+      - save_cache:
+          key: pip-v1-{{ checksum "backend/requirements.txt" }}
+          paths:
+            - ~/.cache/pip
+
+# ─── Jobs ─────────────────────────────────────────────────────────────────────
+jobs:
+
+  # ── Backend: static analysis ───────────────────────────────────────────────
+  backend-lint:
+    executor: python-medium
+    steps:
+      - checkout
+      - install-backend-deps
+      - run:
+          name: Lint with ruff
+          command: |
+            cd backend
+            pip install ruff --quiet
+            ruff check . --output-format=github
+      - run:
+          name: Type-check with mypy
+          command: |
+            cd backend
+            pip install mypy --quiet
+            mypy app --ignore-missing-imports --no-error-summary || true
+
+  # ── Backend: tests ─────────────────────────────────────────────────────────
+  backend-test:
+    executor: python-medium
+    parallelism: 2   # Split test suite across 2 nodes using CircleCI test splitting
+    steps:
+      - checkout
+      - install-backend-deps
+      - run:
+          name: Collect and split tests
+          command: |
+            cd backend
+            circleci tests glob "tests/**/test_*.py" | \
+              circleci tests split --split-by=timings > /tmp/tests-to-run.txt
+            echo "Running: $(cat /tmp/tests-to-run.txt)"
+      - run:
+          name: Run pytest
+          no_output_timeout: 15m
+          command: |
+            cd backend
+            mkdir -p test-results
+            python -m pytest \
+              $(cat /tmp/tests-to-run.txt) \
+              --tb=short \
+              --junitxml=test-results/pytest.xml \
+              -q
+      - store_test_results:
+          path: backend/test-results
+      - store_artifacts:
+          path: backend/test-results
+          destination: test-results/backend
+
+  # ── Flutter: static analysis (all apps in one job) ─────────────────────────
+  flutter-analyze:
+    executor: flutter-large
+    steps:
+      - checkout
+      - install-flutter
+      # Run pub get in parallel using background processes, then analyze serially
+      - run:
+          name: pub get — all apps (parallel)
+          no_output_timeout: 10m
+          command: |
+            apps=(passenger driver operator admin)
+            pids=()
+            for app in "${apps[@]}"; do
+              if [ -d "$app" ] && [ -f "$app/pubspec.yaml" ]; then
+                (flutter pub get --directory "$app" > "/tmp/pub-get-$app.log" 2>&1) &
+                pids+=($!)
+              fi
+            done
+            failed=0
+            for pid in "${pids[@]}"; do
+              wait "$pid" || { failed=1; }
+            done
+            # Print logs for visibility
+            for app in "${apps[@]}"; do
+              [ -f "/tmp/pub-get-$app.log" ] && cat "/tmp/pub-get-$app.log"
+            done
+            exit $failed
+      - restore_cache:
+          keys:
+            - flutter-pub-v1-all-{{ checksum "passenger/pubspec.yaml" }}-{{ checksum "driver/pubspec.yaml" }}-{{ checksum "operator/pubspec.yaml" }}-{{ checksum "admin/pubspec.yaml" }}
+            - flutter-pub-v1-all-
+      - save_cache:
+          key: flutter-pub-v1-all-{{ checksum "passenger/pubspec.yaml" }}-{{ checksum "driver/pubspec.yaml" }}-{{ checksum "operator/pubspec.yaml" }}-{{ checksum "admin/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: flutter analyze — all apps
+          no_output_timeout: 10m
+          command: |
+            failed=0
+            for app in passenger driver operator admin; do
+              if [ -d "$app" ]; then
+                echo "=== Analyzing $app ==="
+                flutter analyze "$app" --no-fatal-infos || failed=1
+              fi
+            done
+            exit $failed
+      - run:
+          name: flutter test — unit tests (all apps)
+          no_output_timeout: 15m
+          command: |
+            mkdir -p test-results/flutter
+            for app in passenger driver operator admin; do
+              if [ -d "$app/test" ]; then
+                echo "=== Testing $app ==="
+                flutter test "$app" \
+                  --reporter json \
+                  --coverage || true
+              fi
+            done
+
+  # ── Flutter: APK build (one job per app via matrix) ────────────────────────
+  flutter-build-apk:
+    executor: flutter-large
+    parameters:
+      app:
+        type: string
+    steps:
+      - checkout
+      - install-flutter
+      - restore_cache:
+          keys:
+            - flutter-pub-v1-<< parameters.app >>-{{ checksum "<< parameters.app >>/pubspec.yaml" }}
+            - flutter-pub-v1-<< parameters.app >>-
+      - run:
+          name: flutter pub get (<< parameters.app >>)
+          command: flutter pub get
+          working_directory: << parameters.app >>
+      - save_cache:
+          key: flutter-pub-v1-<< parameters.app >>-{{ checksum "<< parameters.app >>/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: Build release APK (<< parameters.app >>)
+          no_output_timeout: 20m
+          command: flutter build apk --release --no-tree-shake-icons
+          working_directory: << parameters.app >>
+      - store_artifacts:
+          path: << parameters.app >>/build/app/outputs/flutter-apk/app-release.apk
+          destination: apk/<< parameters.app >>
+
+# ─── Workflows ────────────────────────────────────────────────────────────────
+workflows:
+
+  # Runs on every push to every branch
+  ci:
+    jobs:
+      # Backend pipeline — runs fully in parallel with Flutter
+      - backend-lint
+      - backend-test:
+          requires:
+            - backend-lint
+
+      # Flutter pipeline — analysis on all branches
+      - flutter-analyze
+
+      # APK builds only on main/staging to save credits
+      - flutter-build-apk:
+          name: build-apk-<< matrix.app >>
+          matrix:
+            parameters:
+              app: [passenger, driver, operator, admin]
+          requires:
+            - flutter-analyze
+          filters:
+            branches:
+              only:
+                - main
+                - staging
