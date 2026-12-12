@@ -1,5 +1,5 @@
 name: Android Passenger APK (staging v2)
-# Staging signing diagnostic refresh: 2026-12-09
+# Staging signing diagnostic refresh: 2026-12-12
 
 on:
   pull_request:
@@ -10,13 +10,12 @@ on:
       - '.github/scripts/patch_passenger_auth.py'
       - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/scripts/disable_android_release_lint.py'
   push:
     branches: [staging]
     paths:
       - 'apps/passenger_app/**'
       - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/patch_passenger_auth.py'
       - '.github/scripts/disable_android_release_lint.py'
       - '.github/workflows/android-passenger-apk-staging.yml'
   workflow_dispatch:
@@ -47,6 +46,22 @@ jobs:
           test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
           test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
           test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - name: Validate staging signing secrets before building
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required staging signing secret: ${name}"
+              exit 1
+            fi
+          done
+          echo "All required staging signing secrets are present; values were not printed."
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -88,7 +103,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
-
       - name: Upload Passenger APK
         uses: actions/upload-artifact@v4
         with:
