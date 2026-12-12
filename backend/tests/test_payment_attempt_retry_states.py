@@ -1,9 +1,12 @@
 from app.payments.router import _payment_attempt_retry_action
 
 
-def test_successful_or_refunded_payment_returns_existing_attempt():
+def test_successful_payment_returns_existing_attempt():
     assert _payment_attempt_retry_action("succeeded", None) == "return_existing"
-    assert _payment_attempt_retry_action("refunded", None) == "return_existing"
+
+
+def test_refunded_payment_is_terminal_and_is_not_retried():
+    assert _payment_attempt_retry_action("refunded", None) == "reject_terminal"
 
 
 def test_pending_payment_with_checkout_returns_existing_attempt():
