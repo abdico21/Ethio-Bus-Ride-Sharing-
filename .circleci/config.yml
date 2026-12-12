@@ -395,13 +395,13 @@ workflows:
             branches:
               only:
                 - staging
-                - /^(chunk|fix|feat)\/.*/
+                - /^(chunk|fix|feat|test)\/.*/
       - supabase-migration-validation:
           filters:
             branches:
               only:
                 - staging
-                - /^(chunk|fix|feat)\/.*/
+                - /^(chunk|fix|feat|test)\/.*/
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
@@ -412,7 +412,7 @@ workflows:
             branches:
               only:
                 - staging
-                - /^(chunk|fix|feat)\/.*/
+                - /^(chunk|fix|feat|test)\/.*/
       - deploy-staging:
           context: ethio-bus-staging-deploy
           requires:
