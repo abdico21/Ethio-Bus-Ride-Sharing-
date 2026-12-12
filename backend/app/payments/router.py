@@ -30,6 +30,17 @@ def _successful_payment_reconciliation_code(booking_status: str | None) -> str |
     return None
 
 
+def _payment_attempt_retry_action(payment_status: str, checkout_url: str | None) -> str:
+    """Classify an idempotent checkout retry without reviving terminal attempts."""
+    if payment_status in {"succeeded", "refunded"}:
+        return "return_existing"
+    if payment_status == "pending" and checkout_url:
+        return "return_existing"
+    if payment_status in {"initiated", "pending"}:
+        return "retry_checkout"
+    return "reject_terminal"
+
+
 def _payment_state_can_be_confirmed(payment_status: str) -> bool:
     """Only an open payment attempt may transition to succeeded."""
     return payment_status in {"initiated", "pending"}
@@ -590,14 +601,22 @@ def create_payment_router(
                         or payment["amount_minor"] != booking["amount_minor"]
                         or payment["currency"] != booking["currency"]):
                     raise HTTPException(409, "Idempotency-Key was already used for a different payment")
-                if payment["status"] in {"succeeded", "refunded"}:
+                retry_action = _payment_attempt_retry_action(
+                    str(payment["status"]), payment["checkout_url"]
+                )
+                if retry_action == "return_existing":
                     await db.commit()
                     response.status_code = status.HTTP_200_OK
                     return _safe_payment(payment)
-                if payment["status"] == "pending" and payment["checkout_url"]:
-                    await db.commit()
-                    response.status_code = status.HTTP_200_OK
-                    return _safe_payment(payment)
+                if retry_action == "reject_terminal":
+                    raise HTTPException(
+                        status_code=409,
+                        detail={
+                            "code": "payment_attempt_terminal",
+                            "payment_id": payment["id"],
+                            "payment_status": str(payment["status"]),
+                        },
+                    )
                 payment_id = payment["id"]
             else:
                 open_result = await db.execute(
@@ -649,7 +668,7 @@ def create_payment_router(
             )
             if not checkout.provider_reference or not checkout.checkout_url.startswith("https://"):
                 raise ValueError("Provider returned an invalid checkout session")
-            await db.execute(
+            update_result = await db.execute(
                 text("""
                     update public.payments
                     set provider_reference = :reference,
@@ -665,7 +684,15 @@ def create_payment_router(
                     "payment_id": payment_id,
                 },
             )
+            if update_result.rowcount != 1:
+                raise HTTPException(
+                    status_code=409,
+                    detail={"code": "payment_attempt_state_changed", "payment_id": payment_id},
+                )
             await db.commit()
+        except HTTPException:
+            await db.rollback()
+            raise
         except Exception as exc:
             # Leave the attempt in initiated state if provider outcome is ambiguous.
             # A retry reuses payment_id; the provider must honor that idempotency key.
