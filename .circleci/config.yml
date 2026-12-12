@@ -239,7 +239,7 @@ jobs:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -351,7 +351,7 @@ jobs:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -556,7 +556,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -671,7 +671,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -858,7 +858,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1063,7 +1063,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1178,7 +1178,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1353,7 +1353,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1558,7 +1558,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1673,7 +1673,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -1860,7 +1860,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -2065,7 +2065,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
@@ -2180,7 +2180,7 @@ workflows:
             set -euo pipefail
             source "$BASH_ENV"
             mkdir -p /tmp/ethio-bus-release
-            python3 - \<<'PY'
+            python3 - <<'PY'
             import json, os, datetime
             marker = {
               "environment": "staging",
