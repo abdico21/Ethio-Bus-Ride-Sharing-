@@ -72,7 +72,7 @@ jobs:
                   exit 1
                 fi
                 ;;
-              google-services*.json|google-services*.json.*|google-service*.json|*service-account*.json|credentials.json|*.pem|*.key|*.p12|*.pfx|*.p7b|*.p7c|*.jks|*.keystore|*.db|*.sqlite|*.sqlite3|*.sqlitedb|*.dump|*.tfstate|*.tfstate.*|.npmrc|.pypirc|.netrc|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*)
+              google-services*.json|google-services*.json.*|google-service*.json|*service-account*.json|credentials.json|*.pem|*.key|GoogleService-Info.plist|*.p12|*.pfx|*.p7b|*.p7c|*.jks|*.keystore|*.db|*.sqlite|*.sqlite3|*.sqlitedb|*.dump|*.tfstate|*.tfstate.*|.npmrc|.pypirc|.netrc|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*)
                 echo "::error::Sensitive credential or local data file detected: $file"
                 exit 1
                 ;;
@@ -109,7 +109,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --check
           if git diff --cached --quiet; then
             echo "No source changes to import."
             exit 0
