@@ -143,11 +143,1837 @@ jobs:
           name: Validate semantic version tag and staging ancestry
           command: |
             set -euo pipefail
-            test -n "${CIRCLE_TAG:-}" || { echo "Release validation requires a Git tag."; exit 1; }
-            printf '%s' "$CIRCLE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || {
+            if [ -z "${CIRCLE_TAG:-}" ]; then
+              echo "Release validation requires a Git tag."
+              exit 1
+            fi
+            if ! printf '%s' "$CIRCLE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+
+            git fetch origin staging
+            if ! git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging; then
+              echo "Release tag must point to a commit already contained in staging."
+              exit 1
+            fi
+            echo "Validated release marker: $CIRCLE_TAG at $CIRCLE_SHA1"
+
+  deploy-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Verify staging-only deployment target
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            printf '%s' "$CIRCLE_SHA1" | grep -Eq '^[0-9a-f]{40}$'
+      - run:
+          name: Disable direct Render autodeploys and deploy this validated commit
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            export RENDER_API_KEY
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"commitId\":\"$CIRCLE_SHA1\"}")"
+            echo "$response" > /tmp/render-deploy.json
+            DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy.json"))["id"])')"
+            test -n "$DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Wait for Render deploy to become live
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Render deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then
+                break
+              fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled)
+                  echo "Render deploy ended unsuccessfully: $status"
+                  exit 1
+                  ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Render deploy."
+                exit 1
+              fi
+              sleep 10
+            done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health endpoint did not become healthy."
+            exit 1
+      - run:
+          name: Write immutable staging deployment marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "deploy",
+              "repository": os.environ.get("CIRCLE_PROJECT_USERNAME", "") + "/" + os.environ.get("CIRCLE_PROJECT_REPONAME", ""),
+              "branch": os.environ.get("CIRCLE_BRANCH", ""),
+              "commit": os.environ["CIRCLE_SHA1"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "render_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/deploy-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/deploy-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/deploy-marker.json
+          destination: release-markers/staging-deploy.json
+
+  rollback-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Validate rollback target and staging-only service
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            if ! printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            if ! printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
               echo "Expected release tag format vMAJOR.MINOR.PATCH (for example v1.2.3)."
               exit 1
+            fi
+            git fetch origin staging
+            git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging || {
+              echo "Release tag must point to a commit already contained in staging."
+              exit 1
             }
+            echo "Validated release marker: $CIRCLE_TAG at $CIRCLE_SHA1"
+
+  deploy-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Verify staging-only deployment target
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            printf '%s' "$CIRCLE_SHA1" | grep -Eq '^[0-9a-f]{40}$'
+      - run:
+          name: Disable direct Render autodeploys and deploy this validated commit
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            export RENDER_API_KEY
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"commitId\":\"$CIRCLE_SHA1\"}")"
+            echo "$response" > /tmp/render-deploy.json
+            DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy.json"))["id"])')"
+            test -n "$DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Wait for Render deploy to become live
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Render deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then
+                break
+              fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled)
+                  echo "Render deploy ended unsuccessfully: $status"
+                  exit 1
+                  ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Render deploy."
+                exit 1
+              fi
+              sleep 10
+            done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health endpoint did not become healthy."
+            exit 1
+      - run:
+          name: Write immutable staging deployment marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "deploy",
+              "repository": os.environ.get("CIRCLE_PROJECT_USERNAME", "") + "/" + os.environ.get("CIRCLE_PROJECT_REPONAME", ""),
+              "branch": os.environ.get("CIRCLE_BRANCH", ""),
+              "commit": os.environ["CIRCLE_SHA1"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "render_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/deploy-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/deploy-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/deploy-marker.json
+          destination: release-markers/staging-deploy.json
+
+  rollback-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Validate rollback target and staging-only service
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+$' || {
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            }
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            fi
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Expected release tag format vMAJOR.MINOR.PATCH (for example v1.2.3)."
+              exit 1
+            fi
+            git fetch origin staging
+            git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging || {
+              echo "Release tag must point to a commit already contained in staging."
+              exit 1
+            }
+            echo "Validated release marker: $CIRCLE_TAG at $CIRCLE_SHA1"
+
+  deploy-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Verify staging-only deployment target
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            printf '%s' "$CIRCLE_SHA1" | grep -Eq '^[0-9a-f]{40}$'
+      - run:
+          name: Disable direct Render autodeploys and deploy this validated commit
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            export RENDER_API_KEY
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"commitId\":\"$CIRCLE_SHA1\"}")"
+            echo "$response" > /tmp/render-deploy.json
+            DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy.json"))["id"])')"
+            test -n "$DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Wait for Render deploy to become live
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Render deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then
+                break
+              fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled)
+                  echo "Render deploy ended unsuccessfully: $status"
+                  exit 1
+                  ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Render deploy."
+                exit 1
+              fi
+              sleep 10
+            done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health endpoint did not become healthy."
+            exit 1
+      - run:
+          name: Write immutable staging deployment marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "deploy",
+              "repository": os.environ.get("CIRCLE_PROJECT_USERNAME", "") + "/" + os.environ.get("CIRCLE_PROJECT_REPONAME", ""),
+              "branch": os.environ.get("CIRCLE_BRANCH", ""),
+              "commit": os.environ["CIRCLE_SHA1"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "render_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/deploy-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/deploy-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/deploy-marker.json
+          destination: release-markers/staging-deploy.json
+
+  rollback-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Validate rollback target and staging-only service
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+$' || {
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            }
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Refusing rollback: target deploy has an invalid commit SHA."
+              exit 1
+            fi
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Expected release tag format vMAJOR.MINOR.PATCH (for example v1.2.3)."
+              exit 1
+            fi
+            git fetch origin staging
+            git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging || {
+              echo "Release tag must point to a commit already contained in staging."
+              exit 1
+            }
+            echo "Validated release marker: $CIRCLE_TAG at $CIRCLE_SHA1"
+
+  deploy-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Verify staging-only deployment target
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            printf '%s' "$CIRCLE_SHA1" | grep -Eq '^[0-9a-f]{40}$'
+      - run:
+          name: Disable direct Render autodeploys and deploy this validated commit
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            export RENDER_API_KEY
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"commitId\":\"$CIRCLE_SHA1\"}")"
+            echo "$response" > /tmp/render-deploy.json
+            DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy.json"))["id"])')"
+            test -n "$DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Wait for Render deploy to become live
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Render deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then
+                break
+              fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled)
+                  echo "Render deploy ended unsuccessfully: $status"
+                  exit 1
+                  ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Render deploy."
+                exit 1
+              fi
+              sleep 10
+            done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health endpoint did not become healthy."
+            exit 1
+      - run:
+          name: Write immutable staging deployment marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "deploy",
+              "repository": os.environ.get("CIRCLE_PROJECT_USERNAME", "") + "/" + os.environ.get("CIRCLE_PROJECT_REPONAME", ""),
+              "branch": os.environ.get("CIRCLE_BRANCH", ""),
+              "commit": os.environ["CIRCLE_SHA1"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "render_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/deploy-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/deploy-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/deploy-marker.json
+          destination: release-markers/staging-deploy.json
+
+  rollback-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Validate rollback target and staging-only service
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+$' || {
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            }
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            fi
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+; then
+              echo "Expected release tag format vMAJOR.MINOR.PATCH (for example v1.2.3)."
+              exit 1
+            fi
             git fetch origin staging
             git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging || {
               echo "Release tag must point to a commit already contained in staging."
