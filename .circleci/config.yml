@@ -136,10 +136,14 @@ jobs:
             cd apps/<< parameters.app >>
             flutter analyze --no-pub --no-fatal-infos
       - run:
-          name: Run Flutter tests
+          name: Run Flutter tests and generate JUnit report
           command: |
+            set -o pipefail
+            mkdir -p test-results
             cd apps/<< parameters.app >>
-            flutter test --no-pub
+            flutter test --machine --no-pub | dart ../../tool/flutter_machine_to_junit.dart > ../../test-results/<< parameters.app >>-tests.xml
+      - store_test_results:
+          path: test-results
 
   release-tag-validation:
     docker:
