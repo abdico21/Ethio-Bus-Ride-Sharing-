@@ -32,7 +32,7 @@ def _successful_payment_reconciliation_code(booking_status: str | None) -> str |
 
 def _payment_attempt_retry_action(payment_status: str, checkout_url: str | None) -> str:
     """Classify an idempotent checkout retry without reviving terminal attempts."""
-    if payment_status in {"succeeded", "refunded"}:
+    if payment_status == "succeeded":
         return "return_existing"
     if payment_status == "pending" and checkout_url:
         return "return_existing"
