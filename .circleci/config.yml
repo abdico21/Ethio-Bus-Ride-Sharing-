@@ -42,7 +42,12 @@ jobs:
           command: dockerize -wait tcp://localhost:5432 -timeout 1m
       - run:
           name: Run backend unit and PostgreSQL concurrency tests
-          command: cd backend && pytest -q
+          command: |
+            mkdir -p test-results
+            cd backend
+            pytest -q --junitxml=../test-results/backend-tests.xml
+      - store_test_results:
+          path: test-results
 
   supabase-migration-validation:
     machine:
@@ -93,7 +98,10 @@ jobs:
             python3 -m venv /tmp/ethio-bus-venv
             /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
             /tmp/ethio-bus-venv/bin/pip install --cache-dir ~/.cache/pip -r backend/requirements.txt
-            TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests
+            mkdir -p test-results
+            TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests --junitxml=test-results/supabase-migration-tests.xml
+      - store_test_results:
+          path: test-results
       - save_cache:
           key: v1-supabase-python-{{ checksum "backend/requirements.txt" }}
           paths:
