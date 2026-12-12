@@ -47,10 +47,14 @@ jobs:
   supabase-migration-validation:
     machine:
       image: ubuntu-2204:current
-    resource_class: medium
+    resource_class: large
     working_directory: ~/project
     steps:
       - checkout
+      - restore_cache:
+          keys:
+            - v1-supabase-python-{{ checksum "backend/requirements.txt" }}
+            - v1-supabase-python-
       - run:
           name: Install pinned Supabase CLI
           command: |
@@ -61,15 +65,13 @@ jobs:
             sudo install -m 0755 /tmp/supabase /usr/local/bin/supabase
             supabase --version
       - run:
-          name: Rebuild clean local Supabase database and test backend against migrations
+          name: Start local Supabase and apply migrations
+          no_output_timeout: 10m
           command: |
             set -euo pipefail
             trap 'supabase stop --no-backup || true' EXIT
             supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
             supabase db reset --local --no-seed
-            python3 -m venv /tmp/ethio-bus-venv
-            /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
-            /tmp/ethio-bus-venv/bin/pip install -r backend/requirements.txt
             echo "Supabase local status after migrations:"
             supabase status
             echo "Waiting for the migrated PostgreSQL service on 127.0.0.1:54322"
@@ -88,7 +90,14 @@ jobs:
               fi
               sleep 2
             done
+            python3 -m venv /tmp/ethio-bus-venv
+            /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
+            /tmp/ethio-bus-venv/bin/pip install --cache-dir ~/.cache/pip -r backend/requirements.txt
             TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests
+      - save_cache:
+          key: v1-supabase-python-{{ checksum "backend/requirements.txt" }}
+          paths:
+            - ~/.cache/pip
 
   flutter-validation:
     parameters:
@@ -373,11 +382,15 @@ workflows:
       - backend-tests:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail, fix/staging-passenger-confirmation-deeplink]
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
       - supabase-migration-validation:
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail, fix/staging-passenger-confirmation-deeplink]
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
       - flutter-validation:
           name: flutter-<< matrix.app >>
           matrix:
@@ -386,7 +399,9 @@ workflows:
               app: [passenger_app, driver_app, operator_app, admin_app]
           filters:
             branches:
-              only: [staging, chunk/fix-cleanup-race-booking-fk, fix/staging-backend-ci-migration-paths, fix/staging-admin-apk-pr-validation, fix/staging-auth-event-navigation, fix/staging-admin-pr-trigger-refresh, fix/staging-auth-navigation-refresh, fix/staging-auth-navigation-rebased, feat/staging-circleci-release-pipelines, fix/staging-circleci-config-duplicate-tail, fix/staging-passenger-confirmation-deeplink]
+              only:
+                - staging
+                - /^(chunk|fix|feat)\/.*/
       - deploy-staging:
           context: ethio-bus-staging-deploy
           requires:
