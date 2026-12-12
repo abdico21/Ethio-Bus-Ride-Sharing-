@@ -292,7 +292,10 @@ jobs:
               *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
             esac
             target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
-            printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "Refusing rollback: target deploy has an invalid commit SHA."; exit 1; }
+            if ! printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "Refusing rollback: target deploy has an invalid commit SHA."
+              exit 1
+            fi
             printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
             echo "Rollback target commit: $target_commit"
       - run:
