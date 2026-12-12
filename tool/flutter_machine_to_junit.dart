@@ -117,14 +117,14 @@ Future<void> main() async {
     failures += suiteFailures;
     skipped += suiteSkipped;
     totalSeconds += suiteSeconds;
-    output.writeln('  <testsuite name="\${xml(entry.key)}" tests="\${cases.length}" failures="$suiteFailures" errors="0" skipped="$suiteSkipped" time="\${suiteSeconds.toStringAsFixed(3)}">');
+    output.writeln('  <testsuite name="${xml(entry.key)}" tests="${cases.length}" failures="$suiteFailures" errors="0" skipped="$suiteSkipped" time="${suiteSeconds.toStringAsFixed(3)}">');
     for (final test in cases) {
-      output.write('    <testcase classname="\${xml(test.suite)}" name="\${xml(test.name)}" time="\${test.seconds.toStringAsFixed(3)}">');
+      output.write('    <testcase classname="${xml(test.suite)}" name="${xml(test.name)}" time="${test.seconds.toStringAsFixed(3)}">');
       if (test.status == 'skipped') {
         output.write('<skipped/>');
       } else if (test.status == 'failed') {
         final detail = test.detail.isEmpty ? 'Flutter test failed.' : test.detail;
-        output.write('<failure message="\${xml(detail.split('\n').first)}">\${xml(detail)}</failure>');
+        output.write('<failure message="${xml(detail.split('\n').first)}">${xml(detail)}</failure>');
       }
       output.writeln('</testcase>');
     }
@@ -132,12 +132,12 @@ Future<void> main() async {
   }
   if (globalErrors.isNotEmpty) {
     output.writeln('  <testsuite name="Flutter test runner" tests="1" failures="1" errors="0" skipped="0" time="0.000">');
-    output.writeln('    <testcase classname="Flutter test runner" name="unhandled runner error" time="0.000"><failure message="\${xml(globalErrors.first)}">\${xml(globalErrors.join('\n'))}</failure></testcase>');
+    output.writeln('    <testcase classname="Flutter test runner" name="unhandled runner error" time="0.000"><failure message="${xml(globalErrors.first)}">${xml(globalErrors.join('\n'))}</failure></testcase>');
     output.writeln('  </testsuite>');
     total += 1;
     failures += 1;
   }
   output.writeln('</testsuites>');
   stdout.write(output.toString());
-  stderr.writeln('JUnit summary: $total tests, $failures failures, $skipped skipped, \${totalSeconds.toStringAsFixed(3)} seconds.');
+  stderr.writeln('JUnit summary: $total tests, $failures failures, $skipped skipped, ${totalSeconds.toStringAsFixed(3)} seconds.');
 }
