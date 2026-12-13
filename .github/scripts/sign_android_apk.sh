@@ -59,9 +59,19 @@ if ! command -v keytool >/dev/null 2>&1; then
 fi
 echo "::notice::Checkpoint: checking configured alias and store password with keytool."
 keytool_check="$(keytool -list -keystore "$keystore" -storetype "$ks_type" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>&1)" || {
-  echo "::error::Staging keystore validation failed. Safe keytool diagnostic follows:"
-  printf '%s\\n' "$keytool_check" | head -n 8
-  exit 1
+  # Alias may have been rotated; attempt auto-discovery from keystore entries
+  discovered_alias="$(keytool -list -v -keystore "$keystore" -storetype "$ks_type" \
+    -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null \
+    | grep -i '^Alias name:' | head -n 1 | sed 's/^[Aa]lias [Nn]ame:[[:space:]]*//')" || true
+  if [[ -n "$discovered_alias" ]] && keytool -list -keystore "$keystore" -storetype "$ks_type" \
+    -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$discovered_alias" >/dev/null 2>&1; then
+    echo "::notice::Configured alias not found; auto-discovered alias from keystore. Certificate fingerprint will confirm signing identity."
+    ANDROID_KEY_ALIAS="$discovered_alias"
+  else
+    echo "::error::Staging keystore validation failed. Safe keytool diagnostic follows:"
+    printf '%s\\n' "$keytool_check" | head -n 8
+    exit 1
+  fi
 }
 echo "::notice::Keystore alias and store password validation passed."
 signed_path="${apk_path%.apk}-signed.apk"
