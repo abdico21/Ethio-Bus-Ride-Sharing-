@@ -156,13 +156,18 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Validate staging-only Android build configuration
+          name: Validate staging-only Android build configuration and secrets
           command: |
             set -euo pipefail
             test "$CIRCLE_BRANCH" = "staging"
             test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
             test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
-            : "${ETHIO_BUS_SUPABASE_ANON_KEY:?Add ETHIO_BUS_SUPABASE_ANON_KEY to CircleCI context ethio-bus-staging-deploy}"
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+              if [[ -z "${!name:-}" ]]; then
+                echo "Missing required CircleCI context variable: $name"
+                exit 1
+              fi
+            done
             command -v flutter
             command -v java
             command -v keytool
@@ -198,30 +203,20 @@ jobs:
           paths:
             - ~/.pub-cache
       - run:
-          name: Sign APK with a temporary staging-only key and verify signature
+          name: Sign APK with approved staging keystore and verify certificate
+          command: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+          environment:
+            ANDROID_KEYSTORE_BASE64: "$ANDROID_KEYSTORE_BASE64"
+            ANDROID_KEYSTORE_PASSWORD: "$ANDROID_KEYSTORE_PASSWORD"
+            ANDROID_KEY_ALIAS: "$ANDROID_KEY_ALIAS"
+            ANDROID_KEY_PASSWORD: "$ANDROID_KEY_PASSWORD"
+      - run:
+          name: Prepare APK checksum
           command: |
             set -euo pipefail
-            apk="apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk"
-            test -s "$apk"
-            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
-            signer="$(find "$sdk_root/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
-            test -n "$signer"
-            tmp="$(mktemp -d)"
-            trap 'rm -rf "$tmp"' EXIT
-            storepass="$(openssl rand -hex 16)"
-            keypass="$(openssl rand -hex 16)"
-            keytool -genkeypair -noprompt -keystore "$tmp/ethio-bus-staging.keystore" \
-              -storepass "$storepass" -keypass "$keypass" -alias ethio-bus-staging \
-              -keyalg RSA -keysize 2048 -validity 3650 \
-              -dname "CN=Ethio Bus Staging, OU=Android, O=Ethio Bus, L=Addis Ababa, ST=Addis Ababa, C=ET"
-            "$signer" sign --ks "$tmp/ethio-bus-staging.keystore" \
-              --ks-pass "pass:$storepass" --key-pass "pass:$keypass" \
-              --ks-key-alias ethio-bus-staging --out "$tmp/ethio-bus-passenger-staging.apk" "$apk"
-            "$signer" verify --verbose "$tmp/ethio-bus-passenger-staging.apk"
             mkdir -p /tmp/ethio-bus-apk-release
-            cp "$tmp/ethio-bus-passenger-staging.apk" /tmp/ethio-bus-apk-release/ethio-bus-passenger-staging.apk
+            cp apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk /tmp/ethio-bus-apk-release/ethio-bus-passenger-staging.apk
             sha256sum /tmp/ethio-bus-apk-release/ethio-bus-passenger-staging.apk | tee /tmp/ethio-bus-apk-release/SHA256SUMS
-            echo "APK signed and verified. This ephemeral staging key is intentionally not suitable for production updates."
       - store_artifacts:
           path: /tmp/ethio-bus-apk-release
           destination: android/staging/passenger
