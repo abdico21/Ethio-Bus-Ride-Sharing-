@@ -6,7 +6,7 @@ apk_path="${1:?Usage: sign_android_apk.sh path/to/app-release.apk}"
 : "${ANDROID_KEYSTORE_PASSWORD:?Missing Actions secret ANDROID_KEYSTORE_PASSWORD}"
 : "${ANDROID_KEY_ALIAS:?Missing Actions secret ANDROID_KEY_ALIAS}"
 : "${ANDROID_KEY_PASSWORD:?Missing Actions secret ANDROID_KEY_PASSWORD}"
-EXPECTED_CERT_SHA256="4470bd7de073b64485eae05403b0c84a16d4575f6c6d3d5e4f45448428efca40"
+EXPECTED_CERT_SHA256="65b45912d2af0e2f946e95ae465e040b4f79e84c44b1161054a381ebc14a514b"
 if [[ ! -f "$apk_path" ]]; then
   echo "::error::Unsigned APK not found: $apk_path"
   exit 1
