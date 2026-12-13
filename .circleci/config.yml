@@ -189,7 +189,7 @@ jobs:
             set -euo pipefail
             properties="apps/passenger_app/android/gradle.properties"
             test -f "$properties"
-            python3 - "$properties" <<'PY'
+            python3 - "$properties" \<<'PY'
             from pathlib import Path
             import sys
             path = Path(sys.argv[1])
