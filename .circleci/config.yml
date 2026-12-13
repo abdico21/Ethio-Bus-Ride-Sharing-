@@ -149,7 +149,7 @@ jobs:
     docker:
       - image: ghcr.io/cirruslabs/flutter:stable
     working_directory: ~/project
-    resource_class: large
+    resource_class: xlarge
     environment:
       API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
@@ -180,6 +180,7 @@ jobs:
             set -euo pipefail
             cd apps/passenger_app
             flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+            echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m' >> android/gradle.properties
             cd ../..
             python3 .github/scripts/patch_passenger_auth.py
             python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
