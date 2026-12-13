@@ -171,7 +171,9 @@ jobs:
             command -v flutter
             command -v java
             command -v keytool
-            test -d "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk_root"
+            test -d "$sdk_root/build-tools"
       - run:
           name: Generate isolated staging Android project and auth deep link
           command: |
