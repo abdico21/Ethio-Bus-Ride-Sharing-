@@ -1,5 +1,6 @@
 name: Android Passenger APK (staging v2)
 # Staging signing diagnostic refresh: 2026-12-12
+# Zero-cost staging build trigger: 2026-12-13
 
 on:
   pull_request:
@@ -92,9 +93,9 @@ jobs:
       - name: Build staging release APK
         working-directory: apps/passenger_app
         run: |
-          flutter build apk --release \
-            --dart-define=API_BASE_URL="${API_BASE_URL}" \
-            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+          flutter build apk --release \\
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \\
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \\
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
       - name: Sign and verify staging APK
         env:
