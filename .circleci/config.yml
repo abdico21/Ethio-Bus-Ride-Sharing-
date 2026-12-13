@@ -205,11 +205,6 @@ jobs:
       - run:
           name: Sign APK with approved staging keystore and verify certificate
           command: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
-          environment:
-            ANDROID_KEYSTORE_BASE64: "$ANDROID_KEYSTORE_BASE64"
-            ANDROID_KEYSTORE_PASSWORD: "$ANDROID_KEYSTORE_PASSWORD"
-            ANDROID_KEY_ALIAS: "$ANDROID_KEY_ALIAS"
-            ANDROID_KEY_PASSWORD: "$ANDROID_KEY_PASSWORD"
       - run:
           name: Prepare APK checksum
           command: |
