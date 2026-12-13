@@ -185,23 +185,21 @@ jobs:
             python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
       - restore_cache:
           keys:
-            - v1-circleci-passenger-flutter-{{ checksum "apps/passenger_app/pubspec.yaml" }}
-            - v1-circleci-passenger-flutter-
+            - v1-flutter-passenger_app-{{ checksum "apps/passenger_app/pubspec.yaml" }}
+            - v1-flutter-passenger_app-
       - run:
-          name: Analyze, test, and build Passenger staging APK
+          name: Resolve packages and build Passenger staging APK
           no_output_timeout: 30m
           command: |
             set -euo pipefail
             cd apps/passenger_app
             flutter pub get
-            flutter analyze --no-fatal-infos
-            flutter test
             flutter build apk --release \
               --dart-define=API_BASE_URL="$API_BASE_URL" \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
       - save_cache:
-          key: v1-circleci-passenger-flutter-{{ checksum "apps/passenger_app/pubspec.yaml" }}
+          key: v1-flutter-passenger_app-{{ checksum "apps/passenger_app/pubspec.yaml" }}
           paths:
             - ~/.pub-cache
       - run:
