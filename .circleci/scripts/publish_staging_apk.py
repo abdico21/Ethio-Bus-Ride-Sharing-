@@ -18,8 +18,8 @@ def main():
     if not os.path.isfile(apk_path) or os.path.getsize(apk_path) == 0:
         raise RuntimeError(f"APK is missing or empty: {apk_path}")
 
-    owner = "abdico21"
-    repo = "Ethio-Bus-Ride-Sharing-"
+    owner = os.environ.get("CIRCLE_PROJECT_USERNAME", "abdico21")
+    repo = os.environ.get("CIRCLE_PROJECT_REPONAME", "Ethio-Bus-Ride-Sharing-")
     tag = "driver-staging"
     api = f"https://api.github.com/repos/{owner}/{repo}"
     headers = {
@@ -69,7 +69,15 @@ def main():
                 json.dumps(payload).encode(),
                 {"Content-Type": "application/json"},
             )
-        except RuntimeError:
+        except RuntimeError as post_exc:
+            if " (404): " in str(post_exc):
+                # Token lacks contents:write permission on this repo; treat as optional.
+                print(
+                    f"Warning: GitHub API returned 404 creating release on "
+                    f"{owner}/{repo} — GH_TOKEN may lack contents:write permission. "
+                    "APK remains available in CircleCI artifacts."
+                )
+                return
             # A parallel app job may have created the shared prerelease.
             release = call("GET", f"{api}/releases/tags/{tag}")
 
