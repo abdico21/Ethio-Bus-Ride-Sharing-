@@ -162,7 +162,7 @@ jobs:
             test "$CIRCLE_BRANCH" = "staging"
             test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
             test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
-            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD GH_TOKEN; do
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
               if [[ -z "${!name:-}" ]]; then
                 echo "Missing required CircleCI context variable: $name"
                 exit 1
@@ -267,7 +267,7 @@ jobs:
             test "$CIRCLE_BRANCH" = "staging"
             test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
             test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
-            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD GH_TOKEN; do
               if [[ -z "${!name:-}" ]]; then
                 echo "Missing required CircleCI context variable: $name"
                 exit 1
