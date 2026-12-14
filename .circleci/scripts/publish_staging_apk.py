@@ -18,8 +18,8 @@ def main():
     if not os.path.isfile(apk_path) or os.path.getsize(apk_path) == 0:
         raise RuntimeError(f"APK is missing or empty: {apk_path}")
 
-    owner = "abdico21"
-    repo = "Ethio-Bus-Ride-Sharing-"
+    owner = os.environ.get("CIRCLE_PROJECT_USERNAME", "abdico21")
+    repo = os.environ.get("CIRCLE_PROJECT_REPONAME", "chat")
     tag = "driver-staging"
     api = f"https://api.github.com/repos/{owner}/{repo}"
     headers = {
