@@ -69,8 +69,11 @@ def main():
                 json.dumps(payload).encode(),
                 {"Content-Type": "application/json"},
             )
-        except RuntimeError:
-            # A parallel app job may have created the shared prerelease.
+        except RuntimeError as post_exc:
+            # Only treat HTTP 422 as "already created by a parallel job"; re-raise
+            # any other error (auth, 404, etc.) so the real failure is visible.
+            if " (422): " not in str(post_exc):
+                raise
             release = call("GET", f"{api}/releases/tags/{tag}")
 
     for asset in release.get("assets", []):
