@@ -288,6 +288,36 @@ jobs:
             cd ../..
             python3 .github/scripts/disable_android_release_lint.py "apps/<< parameters.app >>/android/app"
       - run:
+          name: Limit Gradle memory and worker concurrency for staging APK build
+          command: |
+            set -euo pipefail
+            properties="apps/<< parameters.app >>/android/gradle.properties"
+            test -f "$properties"
+            python3 - "$properties" \<<'PY'
+            from pathlib import Path
+            import sys
+            path = Path(sys.argv[1])
+            managed = {
+                "org.gradle.jvmargs",
+                "org.gradle.workers.max",
+                "org.gradle.parallel",
+                "kotlin.daemon.jvmargs",
+            }
+            existing = path.read_text().splitlines()
+            kept = [
+                line for line in existing
+                if not any(line.strip().startswith(key + "=") for key in managed)
+            ]
+            kept.extend([
+                "org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+                "org.gradle.workers.max=2",
+                "org.gradle.parallel=false",
+                "kotlin.daemon.jvmargs=-Xmx512m",
+            ])
+            path.write_text("\n".join(kept) + "\n")
+            print("Applied bounded Gradle memory and worker settings for this CI build.")
+            PY
+      - run:
           name: Build << parameters.app >> staging APK
           no_output_timeout: 30m
           command: |
