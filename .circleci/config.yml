@@ -267,7 +267,7 @@ jobs:
             test "$CIRCLE_BRANCH" = "staging"
             test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
             test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
-            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD GH_TOKEN; do
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
               if [[ -z "${!name:-}" ]]; then
                 echo "Missing required CircleCI context variable: $name"
                 exit 1
@@ -315,7 +315,10 @@ jobs:
           name: Publish << parameters.app >> APK to GitHub staging release
           command: |
             set -euo pipefail
-            : "${GH_TOKEN:?Set GH_TOKEN in CircleCI context ethio-bus-staging-deploy with repository Contents write permission}"
+            if [[ -z "${GH_TOKEN:-}" ]]; then
+              echo "GH_TOKEN is not configured; keeping the APK in CircleCI artifacts (free path) and skipping optional GitHub Release upload."
+              exit 0
+            fi
             export GH_TOKEN
             export APK_PATH="/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk"
             export APK_ASSET_NAME="ethio-bus-<< parameters.app >>-staging.apk"
