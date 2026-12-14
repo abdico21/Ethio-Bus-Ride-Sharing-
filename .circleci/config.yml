@@ -246,6 +246,72 @@ jobs:
           path: /tmp/ethio-bus-apk-release
           destination: android/staging/passenger
 
+  build-supporting-apk:
+    parameters:
+      app:
+        type: enum
+        enum: [driver_app, operator_app, admin_app]
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    working_directory: ~/project
+    resource_class: large
+    environment:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+    steps:
+      - checkout
+      - run:
+          name: Validate staging-only Android build configuration and signing secrets
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+            test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+              if [[ -z "${!name:-}" ]]; then
+                echo "Missing required CircleCI context variable: $name"
+                exit 1
+              fi
+            done
+            command -v flutter
+            command -v java
+            command -v keytool
+            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk_root"
+            test -d "$sdk_root/build-tools"
+      - run:
+          name: Generate isolated staging Android project
+          command: |
+            set -euo pipefail
+            cd "apps/<< parameters.app >>"
+            flutter create --platforms=android --org et.ethiobus.staging --project-name << parameters.app >> .
+            cd ../..
+            python3 .github/scripts/disable_android_release_lint.py "apps/<< parameters.app >>/android/app"
+      - run:
+          name: Build << parameters.app >> staging APK
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            cd "apps/<< parameters.app >>"
+            flutter pub get
+            flutter build apk --release \
+              --dart-define=API_BASE_URL="$API_BASE_URL" \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
+      - run:
+          name: Sign and verify << parameters.app >> staging APK
+          command: ANDROID_KEY_ALIAS=ethio_bus_staging_2026 bash .github/scripts/sign_android_apk.sh "apps/<< parameters.app >>/build/app/outputs/flutter-apk/app-release.apk"
+      - run:
+          name: Prepare << parameters.app >> APK checksum
+          command: |
+            set -euo pipefail
+            mkdir -p /tmp/ethio-bus-apk-release
+            cp "apps/<< parameters.app >>/build/app/outputs/flutter-apk/app-release-signed.apk" "/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk"
+            sha256sum "/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk" | tee /tmp/ethio-bus-apk-release/SHA256SUMS
+      - store_artifacts:
+          path: /tmp/ethio-bus-apk-release
+          destination: android/staging/<< parameters.app >>
+
   release-tag-validation:
     docker:
       - image: cimg/base:stable
@@ -524,6 +590,22 @@ workflows:
             - backend-tests
             - supabase-migration-validation
             - flutter-passenger_app
+          filters:
+            branches:
+              only: staging
+      - build-supporting-apk:
+          name: build-<< matrix.app >>-apk
+          matrix:
+            alias: build-supporting-apk
+            parameters:
+              app: [driver_app, operator_app, admin_app]
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-driver_app
+            - flutter-operator_app
+            - flutter-admin_app
           filters:
             branches:
               only: staging
