@@ -53,7 +53,7 @@ def test_payment_method_catalog_keeps_all_unconfigured_methods_disabled():
     result = asyncio.run(route.endpoint(Principal()))
 
     methods = {item["code"]: item for item in result["items"]}
-    assert set(methods) == {"bank_transfer", "telebirr", "chapa", "awash_bank_pro", "cbe_birr"}
+    assert set(methods) == {"bank_transfer", "telebirr", "awash_bank_pro", "cbe_birr"}
     assert all(item["enabled"] is False for item in methods.values())
     assert result["payments_enabled"] is False
     assert result["live_payments_enabled"] is False
