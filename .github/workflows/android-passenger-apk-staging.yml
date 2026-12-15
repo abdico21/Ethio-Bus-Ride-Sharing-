@@ -1,0 +1,17 @@
+name: Android Passenger APK (staging v2)
+
+# Default-branch registration shim.
+# The full staging build workflow lives on the staging branch.
+# In GitHub Actions, choose the staging branch before running this workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  staging-branch-reminder:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the staging branch
+        run: |
+          echo "::error::This is a staging-only workflow. Select branch 'staging' in the Run workflow menu."
+          exit 1
