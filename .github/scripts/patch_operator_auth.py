@@ -43,9 +43,9 @@ if activity is None:
     raise SystemExit("Could not find Flutter MainActivity in AndroidManifest.xml.")
 
 already_configured = any(
-    item.get("scheme") == "et.ethiobus.staging.operator"
-    and item.get("host") == "auth-callback"
-    for item in activity.findall("intent-filter/data")
+    item.get(f"{{{android_ns}}}scheme") == "et.ethiobus.staging.operator"
+    and item.get(f"{{{android_ns}}}host") == "auth-callback"
+    for item in activity.findall("./intent-filter/data")
 )
 if not already_configured:
     intent = ET.SubElement(activity, "intent-filter")
