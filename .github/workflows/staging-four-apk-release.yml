@@ -32,13 +32,15 @@ jobs:
           ref: staging
           fetch-depth: 1
 
-      - name: Start all four staging APK workflows
+      - name: Dispatch backend tests, Flutter tests, and four APK builds
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           workflows=(
+            backend-ci.yml
+            flutter-ci.yml
             android-passenger-apk-staging.yml
             android-driver-apk-staging.yml
             android-operator-apk-staging.yml
@@ -49,7 +51,7 @@ jobs:
             gh workflow run "$workflow" --ref staging
           done
 
-      - name: Wait for all four builds and download their artifacts
+      - name: Wait for tests and four APK builds; collect APK artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -60,36 +62,41 @@ jobs:
             local workflow="$1"
             local run_id=""
             local deadline=$((SECONDS + 3300))
-            echo "Locating run for $workflow at commit $GITHUB_SHA"
+            local status=""
+            local state=""
+            local conclusion=""
+            echo "Locating run for $workflow at commit $GITHUB_SHA" >&2
             while [[ -z "$run_id" && $SECONDS -lt $deadline ]]; do
-              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 10 --json databaseId,headSha,createdAt \
+              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 20 --json databaseId,headSha,createdAt \
                 | jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last | .databaseId // empty')"
               [[ -n "$run_id" ]] || sleep 10
             done
             if [[ -z "$run_id" ]]; then
-              echo "::error::Timed out locating workflow run for $workflow"
+              echo "::error::Timed out locating workflow run for $workflow" >&2
               return 1
             fi
-            echo "Waiting for $workflow run $run_id"
+            echo "Waiting for $workflow run $run_id" >&2
             while [[ $SECONDS -lt $deadline ]]; do
               status="$(gh run view "$run_id" --json status,conclusion --jq '[.status,.conclusion // ""] | @tsv')"
               IFS=$'\t' read -r state conclusion <<< "$status"
               if [[ "$state" == "completed" ]]; then
                 if [[ "$conclusion" != "success" ]]; then
                   gh run view "$run_id" --log-failed || true
-                  echo "::error::$workflow completed with conclusion: $conclusion"
+                  echo "::error::$workflow completed with conclusion: $conclusion" >&2
                   return 1
                 fi
-                echo "$workflow succeeded: run $run_id"
+                echo "$workflow succeeded: run $run_id" >&2
                 printf '%s\n' "$run_id"
                 return 0
               fi
               sleep 20
             done
-            echo "::error::Timed out waiting for $workflow"
+            echo "::error::Timed out waiting for $workflow" >&2
             return 1
           }
 
+          backend_run="$(wait_for_run backend-ci.yml)"
+          flutter_run="$(wait_for_run flutter-ci.yml)"
           passenger_run="$(wait_for_run android-passenger-apk-staging.yml)"
           driver_run="$(wait_for_run android-driver-apk-staging.yml)"
           operator_run="$(wait_for_run android-operator-apk-staging.yml)"
@@ -115,6 +122,33 @@ jobs:
           copy_one_apk /tmp/ethio-bus-apks/driver ethio-bus-driver-staging.apk
           copy_one_apk /tmp/ethio-bus-apks/operator ethio-bus-operator-staging.apk
           copy_one_apk /tmp/ethio-bus-apks/admin ethio-bus-admin-staging.apk
+
+      - name: Deploy FastAPI backend to Render staging
+        env:
+          RENDER_STAGING_DEPLOY_HOOK_URL: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${RENDER_STAGING_DEPLOY_HOOK_URL}" ]]; then
+            echo "::error::Missing repository Actions secret RENDER_STAGING_DEPLOY_HOOK_URL. Add the Render staging service deploy-hook URL; do not place it in source code."
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "${RENDER_STAGING_DEPLOY_HOOK_URL}" >/dev/null
+          health_url="https://ethio-bus-api-staging-90so.onrender.com/health"
+          healthy=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error "$health_url" >/tmp/ethio-bus-health.json; then
+              cat /tmp/ethio-bus-health.json
+              healthy=1
+              break
+            fi
+            echo "Waiting for staging API health check ($attempt/60)..."
+            sleep 20
+          done
+          if [[ "$healthy" -ne 1 ]]; then
+            echo "::error::Staging API did not become healthy after the Render deploy request."
+            exit 1
+          fi
 
       - name: Verify APK files and create checksummed ZIP
         shell: bash
