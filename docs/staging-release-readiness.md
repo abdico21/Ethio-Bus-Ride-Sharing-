@@ -21,7 +21,7 @@ Production policy: `main` is registration/guard configuration only; no productio
 
 Project `Ethio-Bus-Ride-Sharing` (`dsfgquxloatkaewcrobl`) is `ACTIVE_HEALTHY`.
 
-- 28 migration history entries are recorded through `20261212123624` (`harden_trip_reminder_trigger_search_path`). The history includes migrations for trip tracking, notifications, messages, reminders, incidents, bank-transfer review, and later security hardening.
+- 29 migration history entries are recorded through `20261212123624` (`harden_trip_reminder_trigger_search_path`). The history includes migrations for trip tracking, notifications, messages, reminders, incidents, bank-transfer review, and later security hardening.
 - All 31 inspected public base tables have RLS enabled.
 - Backend-managed tables with no RLS policies also have no `anon` or `authenticated` table grants in the live privilege check. Do not add broad client policies to clear informational linter notices.
 - Supabase security advisor warning: leaked-password protection is disabled. Enable it in Supabase Auth password/security settings.
