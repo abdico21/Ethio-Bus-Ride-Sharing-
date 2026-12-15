@@ -12,6 +12,7 @@ Production policy: `main` is registration/guard configuration only; no productio
 - Added default-branch guards to the four APK workflow registration copies and the release coordinator so selecting `main` cannot run staging APK builds or staging deployment.
 - Made the Operator Android project name explicit and kept its isolated v3 package ID deterministic.
 - Hardened the four-APK coordinator with a required-secret preflight, a dispatch timestamp filter to avoid mistaking an old same-commit workflow run for a new run, and both process-health and database-readiness checks after Render deployment.
+- Fixed the optional operator-application admin status filter by omitting the SQL predicate when no filter is supplied and using a typed bound parameter when it is supplied. This addresses an observed Render 500 (`asyncpg.exceptions.AmbiguousParameterError`) on `GET /api/v1/operator-applications/admin?status=pending` in 9 Dec logs; regression tests were updated. The fix still needs a passing backend CI run and staging deployment.
 - Added payment retry regression tests for terminal payment states, including asserting that failed, cancelled, and refunded attempts do not call the provider adapter.
 - Removed Chapa from the staging payment-method catalog. Telebirr remains disabled until official merchant onboarding and a reviewed adapter are available.
 - Corrected Firebase setup documentation to match the current Operator/Admin v3 package IDs and recorded the missing backend Firebase Admin credential.
@@ -45,7 +46,8 @@ Environment-variable names observed (values were not read): `DATABASE_URL`, `SUP
 4. **Payments:** no payment adapter is registered. Telebirr requires approved merchant onboarding, official API documentation, test credentials, webhook verification, and end-to-end reconciliation tests. No live payment collection is enabled.
 5. **Ride-sharing:** database tables exist for shared rides and ride requests, but the current mounted FastAPI v1 router does not mount a dedicated shared-rides/ride-requests API module. This is a functional feature gap.
 6. **Mobile validation:** the four APKs still require successful CI builds, package/signature inspection, installation/update checks, and real-device testing of sign-in, booking, QR scanning, incident escalation, GPS, notifications, and messaging.
-7. **Operations:** verify backup/restore, monitoring/alerts, privacy policy, terms, support escalation, and local emergency guidance before any public launch.
+7. **Backend deployment validation:** deploy the latest staging commit, then verify `/ready` and retest the operator application admin filter to confirm the historical asyncpg 500 is gone.
+8. **Operations:** verify backup/restore, monitoring/alerts, privacy policy, terms, support escalation, and local emergency guidance before any public launch.
 
 ## Release decision
 
