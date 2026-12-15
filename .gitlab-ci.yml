@@ -1,0 +1,95 @@
+# Ethio Bus Ride-Sharing — GitLab CI for staging Android APKs only.
+# This pipeline never runs on main and never deploys production services.
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - when: never
+
+stages:
+  - build
+
+.android_staging_template:
+  stage: build
+  image: ghcr.io/cirruslabs/flutter:stable
+  timeout: 45m
+  variables:
+    API_BASE_URL: "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+    SUPABASE_URL: "https://dsfgquxloatkaewcrobl.supabase.co"
+    PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+  cache:
+    key:
+      files:
+        - "$APP_PATH/pubspec.yaml"
+    paths:
+      - .pub-cache/
+  before_script:
+    - set -euo pipefail
+    - test "$CI_COMMIT_BRANCH" = "staging"
+    - test -n "${ETHIO_BUS_SUPABASE_ANON_KEY:-}" || { echo "Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+    - for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do if [ -z "${!name:-}" ]; then echo "Missing protected GitLab CI/CD variable: $name"; exit 1; fi; done
+    - command -v flutter
+    - command -v java
+    - command -v keytool
+    - flutter --version
+  script:
+    - cd "$APP_PATH"
+    - flutter create --platforms=android --org et.ethiobus.staging --project-name "$FLUTTER_PROJECT_NAME" .
+    - cd "$CI_PROJECT_DIR"
+    - |
+      case "$APP_KIND" in
+        passenger) python3 .github/scripts/patch_passenger_auth.py ;;
+        operator) python3 .github/scripts/patch_operator_auth.py ;;
+        driver|admin) echo "No app-specific auth patch required." ;;
+        *) echo "Unknown APP_KIND: $APP_KIND"; exit 1 ;;
+      esac
+    - python3 .github/scripts/disable_android_release_lint.py "$APP_PATH/android/app"
+    - cd "$APP_PATH"
+    - flutter pub get
+    - flutter analyze --no-pub --no-fatal-infos
+    - flutter test --no-pub
+    - |
+      flutter build apk --release --build-number="$CI_PIPELINE_IID" \
+        --dart-define=API_BASE_URL="$API_BASE_URL" \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
+    - cd "$CI_PROJECT_DIR"
+    - bash .github/scripts/sign_android_apk.sh "$APP_PATH/build/app/outputs/flutter-apk/app-release.apk"
+    - mkdir -p "release/$APP_KIND"
+    - cp "$APP_PATH/build/app/outputs/flutter-apk/app-release-signed.apk" "release/$APP_KIND/ethio-bus-$APP_KIND-staging.apk"
+    - cd "release/$APP_KIND"
+    - sha256sum "ethio-bus-$APP_KIND-staging.apk" | tee SHA256SUMS.txt
+  artifacts:
+    name: "ethio-bus-$APP_KIND-staging-$CI_PIPELINE_IID"
+    when: on_success
+    expire_in: 14 days
+    paths:
+      - "release/"
+
+build_passenger_apk:
+  extends: .android_staging_template
+  variables:
+    APP_KIND: "passenger"
+    APP_PATH: "apps/passenger_app"
+    FLUTTER_PROJECT_NAME: "ethio_bus_passenger_v2"
+
+build_driver_apk:
+  extends: .android_staging_template
+  variables:
+    APP_KIND: "driver"
+    APP_PATH: "apps/driver_app"
+    FLUTTER_PROJECT_NAME: "ethio_bus_driver_v2"
+
+build_operator_apk:
+  extends: .android_staging_template
+  variables:
+    APP_KIND: "operator"
+    APP_PATH: "apps/operator_app"
+    FLUTTER_PROJECT_NAME: "ethio_bus_operator"
+
+build_admin_apk:
+  extends: .android_staging_template
+  variables:
+    APP_KIND: "admin"
+    APP_PATH: "apps/admin_app"
+    FLUTTER_PROJECT_NAME: "ethio_bus_admin_v3"
