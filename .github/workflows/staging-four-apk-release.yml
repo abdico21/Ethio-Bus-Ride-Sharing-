@@ -1,6 +1,10 @@
 name: Staging — Build and package all four Android APKs
 
 on:
+  push:
+    branches: [staging]
+    paths:
+      - '.github/workflows/staging-four-apk-release.yml'
   workflow_dispatch:
     inputs:
       release_title:
