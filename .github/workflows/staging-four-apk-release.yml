@@ -1,19 +1,23 @@
-name: Staging — Build and package all four Android APKs
+name: Staging — Build and release all four Android APKs
 
 on:
-  push:
-    branches: [staging]
-    paths:
-      - '.github/workflows/staging-four-apk-release.yml'
   workflow_dispatch:
     inputs:
       release_title:
         description: Optional title for this staging prerelease
         required: false
         type: string
+  push:
+    branches: [staging]
+    paths:
+      - 'apps/passenger_app/**'
+      - 'apps/driver_app/**'
+      - 'apps/operator_app/**'
+      - 'apps/admin_app/**'
+      - '.github/scripts/**'
+      - '.github/workflows/staging-four-apk-release.yml'
 
 permissions:
-  actions: write
   contents: write
 
 concurrency:
@@ -21,215 +25,229 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  dispatch-builds:
+  build:
     if: github.ref == 'refs/heads/staging'
-    name: Dispatch four existing APK builds
+    name: Build ${{ matrix.label }} staging APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - app: passenger
+            label: Passenger
+            path: apps/passenger_app
+            project: ethio_bus_passenger_v2
+            artifact: ethio-bus-passenger-staging-v2
+          - app: driver
+            label: Driver
+            path: apps/driver_app
+            project: ethio_bus_driver_v2
+            artifact: ethio-bus-driver-staging-v2
+          - app: operator
+            label: Operator
+            path: apps/operator_app
+            project: ethio_bus_operator
+            artifact: ethio-bus-operator-staging-v3-unique-package
+          - app: admin
+            label: Admin
+            path: apps/admin_app
+            project: ethio_bus_admin_v3
+            artifact: ethio-bus-admin-staging-v3-unique-package
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Preflight staging release secrets
-        shell: bash
-        env:
-          RENDER_STAGING_DEPLOY_HOOK_URL: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
-          ETHIO_BUS_SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in RENDER_STAGING_DEPLOY_HOOK_URL ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [[ -z "${!name}" ]]; then
-              echo "::error::Missing required repository Actions secret: ${name}"
-              exit 1
-            fi
-          done
-          echo "Required staging deployment, Supabase, and Android signing secrets are present."
-
       - name: Check out staging source
         uses: actions/checkout@v4
         with:
           ref: staging
-          fetch-depth: 1
 
-      - name: Dispatch the four Android APK builds
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Validate staging secrets and target
         shell: bash
         run: |
           set -euo pipefail
-          date -u +%Y-%m-%dT%H:%M:%SZ > /tmp/ethio-bus-dispatch-started-at
-          workflows=(
-            android-passenger-apk-staging.yml
-            android-driver-apk-staging.yml
-            android-operator-apk-staging.yml
-            android-admin-apk-staging.yml
-          )
-          for workflow in "${workflows[@]}"; do
-            echo "Dispatching $workflow against staging..."
-            gh workflow run "$workflow" --ref staging
-          done
-
-      - name: Wait for tests and four APK builds; collect APK artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/ethio-bus-apks/{passenger,driver,operator,admin}
-          wait_for_run() {
-            local workflow="$1"
-            local run_id=""
-            local deadline=$((SECONDS + 3300))
-            local status=""
-            local state=""
-            local conclusion=""
-            echo "Locating run for $workflow at commit $GITHUB_SHA" >&2
-            while [[ -z "$run_id" && $SECONDS -lt $deadline ]]; do
-              dispatch_started_at="$(cat /tmp/ethio-bus-dispatch-started-at)"
-              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 50 --json databaseId,headSha,createdAt \
-                | jq -r --arg sha "$GITHUB_SHA" --arg since "$dispatch_started_at" '[.[] | select(.headSha == $sha and .createdAt >= $since)] | sort_by(.createdAt) | last | .databaseId // empty')"
-              [[ -n "$run_id" ]] || sleep 10
-            done
-            if [[ -z "$run_id" ]]; then
-              echo "::error::Timed out locating workflow run for $workflow" >&2
-              return 1
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing repository Actions secret ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required repository Actions secret: ${name}"
+              exit 1
             fi
-            echo "Waiting for $workflow run $run_id" >&2
-            while [[ $SECONDS -lt $deadline ]]; do
-              status="$(gh run view "$run_id" --json status,conclusion --jq '[.status,.conclusion // ""] | @tsv')"
-              IFS=$'\t' read -r state conclusion <<< "$status"
-              if [[ "$state" == "completed" ]]; then
-                if [[ "$conclusion" != "success" ]]; then
-                  gh run view "$run_id" --log-failed || true
-                  echo "::error::$workflow completed with conclusion: $conclusion" >&2
-                  return 1
-                fi
-                echo "$workflow succeeded: run $run_id" >&2
-                printf '%s\n' "$run_id"
-                return 0
-              fi
-              sleep 20
-            done
-            echo "::error::Timed out waiting for $workflow" >&2
-            return 1
+          done
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate isolated staging Android project
+        working-directory: ${{ matrix.path }}
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
+
+      - name: Configure Passenger auth callback
+        if: matrix.app == 'passenger'
+        run: python3 .github/scripts/patch_passenger_auth.py
+
+      - name: Configure Operator auth callback
+        if: matrix.app == 'operator'
+        run: python3 .github/scripts/patch_operator_auth.py
+
+      - name: Assign collision-free Operator package ID
+        if: matrix.app == 'operator'
+        working-directory: ${{ matrix.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
+          if len(files) != 1:
+              raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
+          path = files[0]
+          source = path.read_text()
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
+          if count != 1:
+              raise SystemExit('Could not safely set the expected Operator staging applicationId')
+          path.write_text(source)
+          PY
+
+      - name: Apply Android release lint compatibility patch
+        run: python3 .github/scripts/disable_android_release_lint.py "${{ matrix.path }}/android/app"
+
+      - name: Verify app source exists
+        run: test -f "${{ matrix.path }}/pubspec.yaml"
+
+      - name: Resolve dependencies, analyze, and test
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze --no-pub --no-fatal-infos
+          flutter test --no-pub
+
+      - name: Build staging release APK
+        working-directory: ${{ matrix.path }}
+        env:
+          CI: true
+        run: |
+          set -euo pipefail
+          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh "${{ matrix.path }}/build/app/outputs/flutter-apk/app-release.apk"
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.ref == 'refs/heads/staging'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download all four APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ethio-bus-*-staging-*
+          path: release-apks
+          merge-multiple: false
+
+      - name: Verify APKs and package release ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          copy_apk() {
+            local folder="$1"
+            local output="$2"
+            mapfile -t matches < <(find "release-apks/$folder" -type f -name '*-signed.apk' -print)
+            if [[ "${#matches[@]}" -ne 1 ]]; then
+              echo "::error::Expected one signed APK in $folder; found ${#matches[@]}"
+              find "release-apks/$folder" -type f -print
+              exit 1
+            fi
+            cp "${matches[0]}" "release/$output"
           }
-
-          passenger_run="$(wait_for_run android-passenger-apk-staging.yml)"
-          driver_run="$(wait_for_run android-driver-apk-staging.yml)"
-          operator_run="$(wait_for_run android-operator-apk-staging.yml)"
-          admin_run="$(wait_for_run android-admin-apk-staging.yml)"
-
-          gh run download "$passenger_run" --name ethio-bus-passenger-staging-v2 --dir /tmp/ethio-bus-apks/passenger
-          gh run download "$driver_run" --name ethio-bus-driver-staging-v2 --dir /tmp/ethio-bus-apks/driver
-          gh run download "$operator_run" --name ethio-bus-operator-staging-v3-unique-package --dir /tmp/ethio-bus-apks/operator
-          gh run download "$admin_run" --name ethio-bus-admin-staging-v3-unique-package --dir /tmp/ethio-bus-apks/admin
-
-          copy_one_apk() {
-            local source_dir="$1"
-            local target="$2"
-            mapfile -t found < <(find "$source_dir" -type f -name '*.apk' -print)
-            if [[ "${#found[@]}" -ne 1 ]]; then
-              echo "::error::Expected exactly one APK in $source_dir; found ${#found[@]}"
-              find "$source_dir" -maxdepth 3 -type f -print
-              return 1
-            fi
-            cp "${found[0]}" "/tmp/ethio-bus-apks/$target"
-          }
-          copy_one_apk /tmp/ethio-bus-apks/passenger ethio-bus-passenger-staging.apk
-          copy_one_apk /tmp/ethio-bus-apks/driver ethio-bus-driver-staging.apk
-          copy_one_apk /tmp/ethio-bus-apks/operator ethio-bus-operator-staging.apk
-          copy_one_apk /tmp/ethio-bus-apks/admin ethio-bus-admin-staging.apk
-
-      - name: Deploy FastAPI backend to Render staging
-        env:
-          RENDER_STAGING_DEPLOY_HOOK_URL: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "${RENDER_STAGING_DEPLOY_HOOK_URL}" ]]; then
-            echo "::error::Missing repository Actions secret RENDER_STAGING_DEPLOY_HOOK_URL. Add the Render staging service deploy-hook URL; do not place it in source code."
-            exit 1
-          fi
-          curl --fail --silent --show-error --request POST "${RENDER_STAGING_DEPLOY_HOOK_URL}" >/dev/null
-          health_url="https://ethio-bus-api-staging-90so.onrender.com/health"
-          ready_url="https://ethio-bus-api-staging-90so.onrender.com/ready"
-          ready=0
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error "$health_url" >/tmp/ethio-bus-health.json \
-              && curl --fail --silent --show-error "$ready_url" >/tmp/ethio-bus-ready.json; then
-              cat /tmp/ethio-bus-health.json
-              cat /tmp/ethio-bus-ready.json
-              ready=1
-              break
-            fi
-            echo "Waiting for staging API and database readiness ($attempt/60)..."
-            sleep 20
-          done
-          if [[ "$ready" -ne 1 ]]; then
-            echo "::error::Staging API process or database did not become ready after the Render deploy request."
-            exit 1
-          fi
-
-      - name: Verify APK files and create checksummed ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /tmp/ethio-bus-apks
-          for apk in ethio-bus-passenger-staging.apk ethio-bus-driver-staging.apk ethio-bus-operator-staging.apk ethio-bus-admin-staging.apk; do
-            test -s "$apk"
-          done
-          sha256sum ethio-bus-*-staging.apk > SHA256SUMS.txt
+          copy_apk ethio-bus-passenger-staging-v2 ethio-bus-passenger-staging.apk
+          copy_apk ethio-bus-driver-staging-v2 ethio-bus-driver-staging.apk
+          copy_apk ethio-bus-operator-staging-v3-unique-package ethio-bus-operator-staging.apk
+          copy_apk ethio-bus-admin-staging-v3-unique-package ethio-bus-admin-staging.apk
+          cd release
+          sha256sum ./*.apk > SHA256SUMS.txt
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZIP_DEFLATED, ZipFile
-          root = Path("/tmp/ethio-bus-apks")
+          root = Path('.')
           names = [
-              "ethio-bus-passenger-staging.apk",
-              "ethio-bus-driver-staging.apk",
-              "ethio-bus-operator-staging.apk",
-              "ethio-bus-admin-staging.apk",
-              "SHA256SUMS.txt",
+              'ethio-bus-passenger-staging.apk',
+              'ethio-bus-driver-staging.apk',
+              'ethio-bus-operator-staging.apk',
+              'ethio-bus-admin-staging.apk',
+              'SHA256SUMS.txt',
           ]
-          archive = root / "ethio-bus-staging-apks-all-four.zip"
-          with ZipFile(archive, "w", ZIP_DEFLATED) as zf:
+          archive = root / 'ethio-bus-staging-apks-all-four.zip'
+          with ZipFile(archive, 'w', ZIP_DEFLATED) as zf:
               for name in names:
                   zf.write(root / name, arcname=name)
           with ZipFile(archive) as zf:
-              bad = zf.testzip()
-              if bad:
-                  raise SystemExit(f"ZIP integrity failure: {bad}")
-              if set(zf.namelist()) != set(names):
-                  raise SystemExit("ZIP contents do not match the four-APK release manifest")
-          print(f"Verified {archive} ({archive.stat().st_size} bytes)")
+              if zf.testzip() is not None or set(zf.namelist()) != set(names):
+                  raise SystemExit('APK ZIP integrity or manifest validation failed')
+          print(f'Validated {archive} ({archive.stat().st_size} bytes)')
           PY
-          (cd /tmp/ethio-bus-apks && sha256sum ethio-bus-staging-apks-all-four.zip > ZIP-SHA256.txt)
+          sha256sum ethio-bus-staging-apks-all-four.zip > ZIP-SHA256.txt
 
-      - name: Publish one staging prerelease with all four APKs
+      - name: Publish staging prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
         shell: bash
         run: |
           set -euo pipefail
-          TAG="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
-          TITLE="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target staging --prerelease --title "$TITLE" \
-              --notes "Staging-only release built by GitHub Actions. Source commit: $GITHUB_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
-          fi
-          gh release upload "$TAG" --clobber \
-            /tmp/ethio-bus-apks/ethio-bus-passenger-staging.apk \
-            /tmp/ethio-bus-apks/ethio-bus-driver-staging.apk \
-            /tmp/ethio-bus-apks/ethio-bus-operator-staging.apk \
-            /tmp/ethio-bus-apks/ethio-bus-admin-staging.apk \
-            /tmp/ethio-bus-apks/ethio-bus-staging-apks-all-four.zip \
-            /tmp/ethio-bus-apks/SHA256SUMS.txt \
-            /tmp/ethio-bus-apks/ZIP-SHA256.txt
+          tag="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
+          title="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
+          gh release create "$tag" --target staging --prerelease --title "$title" \
+            --notes "Staging-only APK release. Source commit: ${GITHUB_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
+            release/ethio-bus-passenger-staging.apk \
+            release/ethio-bus-driver-staging.apk \
+            release/ethio-bus-operator-staging.apk \
+            release/ethio-bus-admin-staging.apk \
+            release/ethio-bus-staging-apks-all-four.zip \
+            release/SHA256SUMS.txt \
+            release/ZIP-SHA256.txt
           {
             echo "## Staging APK release"
-            echo "- Release: $TAG"
+            echo "- Tag: $tag"
             echo "- Source commit: $GITHUB_SHA"
-            echo "- Four APKs built successfully, signed, and packaged."
-            echo "- ZIP integrity and SHA-256 manifest generated."
+            echo "- Four signed APKs packaged and checksummed."
+            echo "- No production deployment was performed."
           } >> "$GITHUB_STEP_SUMMARY"
