@@ -302,3 +302,25 @@ def test_operator_bank_transfer_review_locks_ticket_booking_payment_submission_i
     assert all("for update" in session.statements[i].lower() for i in lock_positions)
     assert session.commits == 1
     assert session.rollbacks == 0
+
+
+def test_checkout_retry_classifier_never_retries_terminal_payment_attempts():
+    from app.payments.router import _payment_attempt_retry_action
+
+    assert _payment_attempt_retry_action("succeeded", None) == "return_existing"
+    assert _payment_attempt_retry_action("pending", "https://checkout.example/pay") == "return_existing"
+    assert _payment_attempt_retry_action("initiated", None) == "retry_checkout"
+    assert _payment_attempt_retry_action("pending", None) == "retry_checkout"
+
+    for terminal_status in ("failed", "cancelled", "refunded", "expired", "rejected"):
+        assert _payment_attempt_retry_action(terminal_status, None) == "reject_terminal"
+        assert _payment_attempt_retry_action(terminal_status, "https://checkout.example/pay") == "reject_terminal"
+
+
+def test_payment_confirmation_only_accepts_open_attempt_states():
+    from app.payments.router import _payment_state_can_be_confirmed
+
+    assert _payment_state_can_be_confirmed("initiated") is True
+    assert _payment_state_can_be_confirmed("pending") is True
+    for terminal_status in ("succeeded", "failed", "cancelled", "refunded", "expired"):
+        assert _payment_state_can_be_confirmed(terminal_status) is False
