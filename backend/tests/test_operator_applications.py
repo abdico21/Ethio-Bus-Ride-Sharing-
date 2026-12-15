@@ -156,8 +156,12 @@ async def test_admin_list_explicitly_types_optional_status_parameter(status):
     session = Session([Result(rows=[])])
     result = await route.list_applications(status, {"user_id": "admin-1"}, session)
     sql, params = session.calls[0]
-    assert "cast(:status as text) is null" in sql
-    assert params == {"status": status}
+    if status is None:
+        assert "where a.status = :status" not in sql
+        assert params == {}
+    else:
+        assert "where a.status = :status" in sql
+        assert params == {"status": status}
     assert result == {"items": []}
 
 @pytest.mark.asyncio
