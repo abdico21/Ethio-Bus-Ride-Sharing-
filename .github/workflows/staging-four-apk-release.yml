@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   dispatch-builds:
+    if: github.ref == 'refs/heads/staging'
     name: Dispatch four existing APK builds
     runs-on: ubuntu-latest
     timeout-minutes: 60
