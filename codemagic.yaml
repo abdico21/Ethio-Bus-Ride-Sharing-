@@ -9,7 +9,7 @@ workflows:
   passenger_staging_apk:
     name: Passenger — Staging APK
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       flutter: stable
       java: 17
@@ -35,7 +35,7 @@ workflows:
   driver_staging_apk:
     name: Driver — Staging APK
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       flutter: stable
       java: 17
@@ -61,7 +61,7 @@ workflows:
   operator_staging_apk:
     name: Operator — Staging APK
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       flutter: stable
       java: 17
@@ -87,7 +87,7 @@ workflows:
   admin_staging_apk:
     name: Admin — Staging APK
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       flutter: stable
       java: 17
