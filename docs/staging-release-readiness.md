@@ -34,7 +34,7 @@ The Render service `ethio-bus-api-staging-90so` is on branch `staging`, Free pla
 
 Environment-variable names observed (values were not read): `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_ISSUER`, `SUPABASE_AUDIENCE`, `TICKET_SIGNING_SECRET`, and `REMINDER_JOB_SECRET`, among others.
 
-- `FIREBASE_SERVICE_ACCOUNT_JSON` is absent from the service's configured environment-variable names. Backend FCM push delivery is therefore not configured/verified.
+- `FIREBASE_SERVICE_ACCOUNT_JSON` is not listed among the service's directly configured environment-variable names. The Render key-list API omits linked environment-group keys, so check whether a linked group supplies it before concluding it is absent. Backend FCM push delivery remains unverified.
 - Render logs show successful `GET /health` responses and successful scheduled reminder dispatch requests. The historical deployment check only polled `/health`; the coordinator now also requires `/ready` before reporting deployment success.
 - The Render service is a Free staging instance and has no production SLA.
 
