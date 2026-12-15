@@ -102,20 +102,3 @@ jobs:
           path: apps/admin_app/build/app/outputs/flutter-apk/app-release-signed.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Publish Admin APK to staging GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG="ethio-bus-staging-apks-2026-12-15"
-          TITLE="Ethio Bus Ride-Sharing Staging APKs — 15 Dec 2026"
-          for attempt in {1..10}; do
-            if gh release view "$TAG" >/dev/null 2>&1; then break; fi
-            if gh release create "$TAG" --target staging --prerelease --title "$TITLE" --notes "Staging-only Android APKs built by GitHub Actions. Passenger app validated separately; Driver, Operator and Admin require device testing."; then break; fi
-            sleep 5
-          done
-          gh release view "$TAG" >/dev/null
-          cp apps/admin_app/build/app/outputs/flutter-apk/app-release-signed.apk ethio-bus-admin-staging.apk
-          gh release upload "$TAG" ethio-bus-admin-staging.apk --clobber
