@@ -22,10 +22,30 @@ concurrency:
 
 jobs:
   dispatch-builds:
+    if: github.ref == 'refs/heads/staging'
     name: Dispatch four existing APK builds
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Preflight staging release secrets
+        shell: bash
+        env:
+          RENDER_STAGING_DEPLOY_HOOK_URL: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
+          ETHIO_BUS_SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in RENDER_STAGING_DEPLOY_HOOK_URL ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required repository Actions secret: ${name}"
+              exit 1
+            fi
+          done
+          echo "Required staging deployment, Supabase, and Android signing secrets are present."
+
       - name: Check out staging source
         uses: actions/checkout@v4
         with:
@@ -38,6 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          date -u +%Y-%m-%dT%H:%M:%SZ > /tmp/ethio-bus-dispatch-started-at
           workflows=(
             backend-ci.yml
             flutter-ci.yml
@@ -67,8 +88,9 @@ jobs:
             local conclusion=""
             echo "Locating run for $workflow at commit $GITHUB_SHA" >&2
             while [[ -z "$run_id" && $SECONDS -lt $deadline ]]; do
-              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 20 --json databaseId,headSha,createdAt \
-                | jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last | .databaseId // empty')"
+              dispatch_started_at="$(cat /tmp/ethio-bus-dispatch-started-at)"
+              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 50 --json databaseId,headSha,createdAt \
+                | jq -r --arg sha "$GITHUB_SHA" --arg since "$dispatch_started_at" '[.[] | select(.headSha == $sha and .createdAt >= $since)] | sort_by(.createdAt) | last | .databaseId // empty')"
               [[ -n "$run_id" ]] || sleep 10
             done
             if [[ -z "$run_id" ]]; then
