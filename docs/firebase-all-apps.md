@@ -20,8 +20,8 @@ Register four separate Android apps in the dedicated Ethio Bus Firebase project 
 
 - Passenger: `et.ethiobus.staging.ethio_bus_passenger_v2`
 - Driver: `et.ethiobus.staging.ethio_bus_driver_v2`
-- Operator: `et.ethiobus.staging.ethio_bus_operator_v2`
-- Admin: `et.ethiobus.staging.ethio_bus_admin_v2`
+- Operator: `et.ethiobus.staging.ethio_bus_operator_v3`
+- Admin: `et.ethiobus.staging.ethio_bus_admin_v3`
 
 For each registration, download its matching `google-services.json` into that app's `android/app/` directory. Configure the Google Services Gradle plugin and Android notification permission according to the current Firebase Android setup instructions. Never reuse one app's JSON for another package unless the Firebase registration matches that package exactly.
 
@@ -50,3 +50,8 @@ Then apply the Firebase Android configuration for that app before building. The 
 - Verify that one user's notification cannot be read by another user.
 
 The staging APK CI success proves compilation and artifact upload only. It does not prove Firebase registration, push delivery, or physical-device behavior.
+
+
+Current staging build identifiers were checked against the GitHub Actions workflows on 15 Dec 2026. Operator and Admin use the v3 package IDs above; do not register the older v2 identifiers for these builds.
+
+The connected Render staging service currently does not list `FIREBASE_SERVICE_ACCOUNT_JSON` among its configured environment-variable names. Backend push delivery therefore remains unverified and should be treated as disabled until the Firebase Admin service-account secret is configured securely in Render. Do not add this credential to GitHub source or mobile build secrets.
