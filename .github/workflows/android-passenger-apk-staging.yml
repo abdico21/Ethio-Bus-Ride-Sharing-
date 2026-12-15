@@ -86,7 +86,7 @@ jobs:
       - name: Build staging release APK
         working-directory: apps/passenger_app
         run: |
-          flutter build apk --release \
+          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
