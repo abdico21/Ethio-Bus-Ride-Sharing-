@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-admin-apk:
+    if: github.ref == 'refs/heads/staging'
     name: Build staging Admin APK v2 (unique package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
