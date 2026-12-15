@@ -22,11 +22,27 @@ concurrency:
 
 jobs:
   dispatch-builds:
-    if: github.ref == 'refs/heads/staging'
     name: Dispatch four existing APK builds
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Validate staging-only trigger
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" && "$EVENT_REF" != "refs/heads/staging" ]]; then
+            echo "::error::Push-triggered staging releases are only permitted from refs/heads/staging."
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" != "push" && "$EVENT_NAME" != "workflow_dispatch" ]]; then
+            echo "::error::Unsupported event for the staging APK release: $EVENT_NAME"
+            exit 1
+          fi
+          echo "Trigger accepted; all source and release operations remain pinned to staging."
+
       - name: Preflight staging release secrets
         shell: bash
         env:
@@ -52,6 +68,16 @@ jobs:
           ref: staging
           fetch-depth: 1
 
+      - name: Record the checked-out staging source commit
+        id: staging_source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --abbrev-ref HEAD)" = "staging"
+          source_sha="$(git rev-parse HEAD)"
+          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Building staging source commit: $source_sha"
+
       - name: Dispatch the four Android APK builds
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +99,7 @@ jobs:
       - name: Wait for tests and four APK builds; collect APK artifacts
         env:
           GH_TOKEN: ${{ github.token }}
+          STAGING_SOURCE_SHA: ${{ steps.staging_source.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -84,11 +111,11 @@ jobs:
             local status=""
             local state=""
             local conclusion=""
-            echo "Locating run for $workflow at commit $GITHUB_SHA" >&2
+            echo "Locating run for $workflow at staging commit $STAGING_SOURCE_SHA" >&2
             while [[ -z "$run_id" && $SECONDS -lt $deadline ]]; do
               dispatch_started_at="$(cat /tmp/ethio-bus-dispatch-started-at)"
               run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 50 --json databaseId,headSha,createdAt \
-                | jq -r --arg sha "$GITHUB_SHA" --arg since "$dispatch_started_at" '[.[] | select(.headSha == $sha and .createdAt >= $since)] | sort_by(.createdAt) | last | .databaseId // empty')"
+                | jq -r --arg sha "$STAGING_SOURCE_SHA" --arg since "$dispatch_started_at" '[.[] | select(.headSha == $sha and .createdAt >= $since)] | sort_by(.createdAt) | last | .databaseId // empty')"
               [[ -n "$run_id" ]] || sleep 10
             done
             if [[ -z "$run_id" ]]; then
@@ -209,6 +236,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
+          STAGING_SOURCE_SHA: ${{ steps.staging_source.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -216,7 +244,7 @@ jobs:
           TITLE="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --target staging --prerelease --title "$TITLE" \
-              --notes "Staging-only release built by GitHub Actions. Source commit: $GITHUB_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
+              --notes "Staging-only release built by GitHub Actions. Source commit: $STAGING_SOURCE_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
           fi
           gh release upload "$TAG" --clobber \
             /tmp/ethio-bus-apks/ethio-bus-passenger-staging.apk \
@@ -229,7 +257,7 @@ jobs:
           {
             echo "## Staging APK release"
             echo "- Release: $TAG"
-            echo "- Source commit: $GITHUB_SHA"
+            echo "- Source commit: $STAGING_SOURCE_SHA"
             echo "- Four APKs built successfully, signed, and packaged."
             echo "- ZIP integrity and SHA-256 manifest generated."
           } >> "$GITHUB_STEP_SUMMARY"
