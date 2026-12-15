@@ -155,4 +155,4 @@ jobs:
           done
           gh release view "$TAG" >/dev/null
           cp apps/operator_app/build/app/outputs/flutter-apk/app-release-signed.apk ethio-bus-operator-staging.apk
-gh release upload "$TAG" ethio-bus-operator-staging.apk --clobber
+          gh release upload "$TAG" ethio-bus-operator-staging.apk --clobber
