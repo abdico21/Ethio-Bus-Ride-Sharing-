@@ -1,17 +1,113 @@
 name: Android Passenger APK (staging v2)
+# Staging signing diagnostic refresh: 2026-12-12
+# Zero-cost staging build trigger: 2026-12-13
 
-# Default-branch registration shim.
-# The full staging build workflow lives on the staging branch.
-# In GitHub Actions, choose the staging branch before running this workflow.
 on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'apps/passenger_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/patch_passenger_auth.py'
+      - '.github/scripts/disable_android_release_lint.py'
+      - '.github/workflows/android-passenger-apk-staging.yml'
+  push:
+    branches: [staging]
+    paths:
+      - 'apps/passenger_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/scripts/patch_passenger_auth.py'
+      - '.github/scripts/disable_android_release_lint.py'
+      - '.github/workflows/android-passenger-apk-staging.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-passenger-apk-staging-v2
+  cancel-in-progress: false
+
 jobs:
-  staging-branch-reminder:
-    if: github.ref == 'refs/heads/main'
+  build-passenger-apk:
+    name: Build Passenger staging APK v2
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Require the staging branch
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate staging configuration
+        shell: bash
         run: |
-          echo "::error::This is a staging-only workflow. Select branch 'staging' in the Run workflow menu."
-          exit 1
+          set -euo pipefail
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - name: Validate staging signing secrets before building
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required staging signing secret: ${name}"
+              exit 1
+            fi
+          done
+          echo "All required staging signing secrets are present; values were not printed."
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate isolated staging Android package
+        working-directory: apps/passenger_app
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+      - name: Configure Passenger Supabase email confirmation deep link
+        run: python3 .github/scripts/patch_passenger_auth.py
+      - name: Work around Android release-lint parser crash in image_picker
+        run: python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
+      - name: Verify unique package ID
+        working-directory: apps/passenger_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_passenger_v2"' android/app
+      - name: Resolve dependencies and analyze
+        working-directory: apps/passenger_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build staging release APK
+        working-directory: apps/passenger_app
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+      - name: Upload Passenger APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethio-bus-passenger-staging-v2
+          path: apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
