@@ -48,12 +48,12 @@ only for privileged operations. Enable RLS on every exposed Supabase table.
 
 ## Latest development stage: passenger-driver messaging
 
-The source now includes booking-scoped messaging for the passenger who owns a confirmed booking and the driver assigned to its trip. Both Flutter clients include conversation screens; the backend enforces participant access, active-trip send rules, a 2,000-character message limit, and a 20-message-per-minute sender limit. Migration `0009_booking_messages` must be applied before enabling these endpoints. See `docs/messaging.md`.
+The source now includes booking-scoped messaging for the passenger who owns a confirmed booking and the driver assigned to its trip. Both Flutter clients include conversation screens; the backend enforces participant access, active-trip send rules, a 2,000-character message limit, and a 20-message-per-minute sender limit. Migration `0009_booking_messages` is recorded in the current staging database; verify migration history separately in any other environment before enabling these endpoints. See `docs/messaging.md`.
 
 ## Current implementation status
 
 - Dedicated Supabase project: created and healthy (`dsfgquxloatkaewcrobl`).
-- Database foundation: 21 core public tables with RLS enabled. Migrations 0001–0006 were previously recorded on the dedicated Ethio Bus Supabase project. Migrations 0007–0010 (tracking, notifications, messages, reminders and incidents) are included in source and must be applied in order before those features are deployed; their live application has not been verified.
+- Database foundation: the dedicated Ethio Bus Supabase project is currently ACTIVE_HEALTHY. Its live migration history contains 29 entries through `20261212123624` (`harden_trip_reminder_trigger_search_path`), including tracking, notifications, messages, reminders, incidents, bank-transfer review, and later security hardening. The public schema has 31 base tables and all inspected tables have RLS enabled. Verify the migration history before applying anything; do not reapply recorded migrations.
 - Signup: new Supabase Auth users receive a default passenger profile and passenger role.
 - Security: profile status and role assignments cannot be changed by ordinary authenticated clients; wallet journals are append-only and balanced at transaction commit.
 - FastAPI authentication: Supabase JWT verification through the project's JWKS endpoint.
@@ -178,7 +178,7 @@ The passenger inbox and authenticated FCM device registration are documented in 
 Passenger and driver apps include trip-linked incident reporting and personal report
 history. Operators can view incidents for their own fleet only; admins can acknowledge
 and resolve reports with a required resolution note. The feature depends on migration
-`20261205120000_0010_reminders_and_incidents`. The app forms currently do not capture
+`20261205120000_0010_reminders_and_incidents`, which is recorded in the current staging database. The app forms currently do not capture
 GPS automatically, and Flutter Android builds/device tests have not been run.
 
 
