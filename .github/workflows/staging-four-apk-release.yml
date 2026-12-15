@@ -155,9 +155,11 @@ jobs:
           set -euo pipefail
           TAG="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
           TITLE="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
-          gh release create "$TAG" --target staging --prerelease --title "$TITLE" \
-            --notes "Staging-only release built by GitHub Actions. Source commit: $GITHUB_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
-          gh release upload "$TAG" \
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target staging --prerelease --title "$TITLE" \
+              --notes "Staging-only release built by GitHub Actions. Source commit: $GITHUB_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
+          fi
+          gh release upload "$TAG" --clobber \
             /tmp/ethio-bus-apks/ethio-bus-passenger-staging.apk \
             /tmp/ethio-bus-apks/ethio-bus-driver-staging.apk \
             /tmp/ethio-bus-apks/ethio-bus-operator-staging.apk \
