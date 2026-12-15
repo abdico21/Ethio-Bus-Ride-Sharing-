@@ -324,3 +324,118 @@ def test_payment_confirmation_only_accepts_open_attempt_states():
     assert _payment_state_can_be_confirmed("pending") is True
     for terminal_status in ("succeeded", "failed", "cancelled", "refunded", "expired"):
         assert _payment_state_can_be_confirmed(terminal_status) is False
+
+
+def test_terminal_payment_idempotency_retry_returns_conflict_without_provider_call():
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+
+    from fastapi import HTTPException, Response
+
+    from app.payments.contracts import CheckoutSession
+    from app.payments.router import PaymentCreateBody, create_payment_router
+
+    booking_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    now = datetime.now(timezone.utc)
+
+    class Result:
+        def __init__(self, row):
+            self.row = row
+
+        def mappings(self):
+            return self
+
+        def first(self):
+            return self.row
+
+    class Principal:
+        user_id = "passenger-test"
+
+    class Provider:
+        def __init__(self):
+            self.calls = 0
+
+        async def create_checkout(self, **kwargs):
+            self.calls += 1
+            return CheckoutSession("should-not-be-created", "https://invalid.example/checkout")
+
+        async def verify_webhook(self, **kwargs):
+            raise AssertionError("Webhook verification is not part of checkout retry")
+
+        async def lookup_transaction(self, **kwargs):
+            raise AssertionError("Transaction lookup is not part of checkout retry")
+
+    class Session:
+        def __init__(self, terminal_status):
+            self.terminal_status = terminal_status
+            self.rollbacks = 0
+            self.commits = 0
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            if "from public.bookings b" in sql:
+                return Result({
+                    "id": str(booking_id),
+                    "passenger_user_id": "passenger-test",
+                    "trip_id": "trip-test",
+                    "booking_status": "pending",
+                    "amount_minor": 25000,
+                    "currency": "ETB",
+                    "created_at": now,
+                    "trip_status": "scheduled",
+                    "departure_at": now + timedelta(hours=3),
+                })
+            if "from public.payments" in sql and "idempotency_key" in sql:
+                return Result({
+                    "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "booking_id": str(booking_id),
+                    "provider": "testpay",
+                    "status": self.terminal_status,
+                    "amount_minor": 25000,
+                    "currency": "ETB",
+                    "provider_reference": "terminal-reference",
+                    "checkout_url": None,
+                    "expires_at": None,
+                })
+            raise AssertionError(f"Unexpected SQL in terminal retry test: {sql}")
+
+        async def commit(self):
+            self.commits += 1
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    for terminal_status in ("failed", "cancelled", "refunded"):
+        provider = Provider()
+        session = Session(terminal_status)
+        router = create_payment_router(
+            get_db_session=lambda: None,
+            require_passenger=lambda: Principal(),
+            user_id_getter=lambda principal: principal.user_id,
+            providers=PaymentProviderRegistry(providers={"testpay": provider}),
+        )
+        endpoint = next(
+            route.endpoint for route in router.routes
+            if route.path == "/bookings/{booking_id}/payments"
+        )
+
+        try:
+            asyncio.run(endpoint(
+                booking_id,
+                PaymentCreateBody(provider="testpay"),
+                Response(),
+                "retry-key-2026-001",
+                Principal(),
+                session,
+            ))
+        except HTTPException as exc:
+            assert exc.status_code == 409
+            assert exc.detail["code"] == "payment_attempt_terminal"
+            assert exc.detail["payment_status"] == terminal_status
+        else:
+            raise AssertionError(f"Expected terminal conflict for {terminal_status}")
+
+        assert provider.calls == 0
+        assert session.rollbacks == 1
+        assert session.commits == 0
