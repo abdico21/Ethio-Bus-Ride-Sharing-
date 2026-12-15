@@ -1,0 +1,174 @@
+name: Staging — Build and package all four Android APKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_title:
+        description: Optional title for this staging prerelease
+        required: false
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: ethio-bus-four-apk-staging-release
+  cancel-in-progress: false
+
+jobs:
+  dispatch-builds:
+    name: Dispatch four existing APK builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out staging source
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          fetch-depth: 1
+
+      - name: Start all four staging APK workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          workflows=(
+            android-passenger-apk-staging.yml
+            android-driver-apk-staging.yml
+            android-operator-apk-staging.yml
+            android-admin-apk-staging.yml
+          )
+          for workflow in "${workflows[@]}"; do
+            echo "Dispatching $workflow against staging..."
+            gh workflow run "$workflow" --ref staging
+          done
+
+      - name: Wait for all four builds and download their artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ethio-bus-apks/{passenger,driver,operator,admin}
+          wait_for_run() {
+            local workflow="$1"
+            local run_id=""
+            local deadline=$((SECONDS + 3300))
+            echo "Locating run for $workflow at commit $GITHUB_SHA"
+            while [[ -z "$run_id" && $SECONDS -lt $deadline ]]; do
+              run_id="$(gh run list --workflow "$workflow" --branch staging --event workflow_dispatch --limit 10 --json databaseId,headSha,createdAt \
+                | jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last | .databaseId // empty')"
+              [[ -n "$run_id" ]] || sleep 10
+            done
+            if [[ -z "$run_id" ]]; then
+              echo "::error::Timed out locating workflow run for $workflow"
+              return 1
+            fi
+            echo "Waiting for $workflow run $run_id"
+            while [[ $SECONDS -lt $deadline ]]; do
+              status="$(gh run view "$run_id" --json status,conclusion --jq '[.status,.conclusion // ""] | @tsv')"
+              IFS=$'\t' read -r state conclusion <<< "$status"
+              if [[ "$state" == "completed" ]]; then
+                if [[ "$conclusion" != "success" ]]; then
+                  gh run view "$run_id" --log-failed || true
+                  echo "::error::$workflow completed with conclusion: $conclusion"
+                  return 1
+                fi
+                echo "$workflow succeeded: run $run_id"
+                printf '%s\n' "$run_id"
+                return 0
+              fi
+              sleep 20
+            done
+            echo "::error::Timed out waiting for $workflow"
+            return 1
+          }
+
+          passenger_run="$(wait_for_run android-passenger-apk-staging.yml)"
+          driver_run="$(wait_for_run android-driver-apk-staging.yml)"
+          operator_run="$(wait_for_run android-operator-apk-staging.yml)"
+          admin_run="$(wait_for_run android-admin-apk-staging.yml)"
+
+          gh run download "$passenger_run" --name ethio-bus-passenger-staging-v2 --dir /tmp/ethio-bus-apks/passenger
+          gh run download "$driver_run" --name ethio-bus-driver-staging-v2 --dir /tmp/ethio-bus-apks/driver
+          gh run download "$operator_run" --name ethio-bus-operator-staging-v3-unique-package --dir /tmp/ethio-bus-apks/operator
+          gh run download "$admin_run" --name ethio-bus-admin-staging-v3-unique-package --dir /tmp/ethio-bus-apks/admin
+
+          copy_one_apk() {
+            local source_dir="$1"
+            local target="$2"
+            mapfile -t found < <(find "$source_dir" -type f -name '*.apk' -print)
+            if [[ "${#found[@]}" -ne 1 ]]; then
+              echo "::error::Expected exactly one APK in $source_dir; found ${#found[@]}"
+              find "$source_dir" -maxdepth 3 -type f -print
+              return 1
+            fi
+            cp "${found[0]}" "/tmp/ethio-bus-apks/$target"
+          }
+          copy_one_apk /tmp/ethio-bus-apks/passenger ethio-bus-passenger-staging.apk
+          copy_one_apk /tmp/ethio-bus-apks/driver ethio-bus-driver-staging.apk
+          copy_one_apk /tmp/ethio-bus-apks/operator ethio-bus-operator-staging.apk
+          copy_one_apk /tmp/ethio-bus-apks/admin ethio-bus-admin-staging.apk
+
+      - name: Verify APK files and create checksummed ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/ethio-bus-apks
+          for apk in ethio-bus-passenger-staging.apk ethio-bus-driver-staging.apk ethio-bus-operator-staging.apk ethio-bus-admin-staging.apk; do
+            test -s "$apk"
+          done
+          sha256sum ethio-bus-*-staging.apk > SHA256SUMS.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          root = Path("/tmp/ethio-bus-apks")
+          names = [
+              "ethio-bus-passenger-staging.apk",
+              "ethio-bus-driver-staging.apk",
+              "ethio-bus-operator-staging.apk",
+              "ethio-bus-admin-staging.apk",
+              "SHA256SUMS.txt",
+          ]
+          archive = root / "ethio-bus-staging-apks-all-four.zip"
+          with ZipFile(archive, "w", ZIP_DEFLATED) as zf:
+              for name in names:
+                  zf.write(root / name, arcname=name)
+          with ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity failure: {bad}")
+              if set(zf.namelist()) != set(names):
+                  raise SystemExit("ZIP contents do not match the four-APK release manifest")
+          print(f"Verified {archive} ({archive.stat().st_size} bytes)")
+          PY
+          (cd /tmp/ethio-bus-apks && sha256sum ethio-bus-staging-apks-all-four.zip > ZIP-SHA256.txt)
+
+      - name: Publish one staging prerelease with all four APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
+          TITLE="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
+          gh release create "$TAG" --target staging --prerelease --title "$TITLE" \
+            --notes "Staging-only release built by GitHub Actions. Source commit: $GITHUB_SHA. Four signed APKs and SHA-256 manifests are attached. Test on Android devices before any production use."
+          gh release upload "$TAG" \
+            /tmp/ethio-bus-apks/ethio-bus-passenger-staging.apk \
+            /tmp/ethio-bus-apks/ethio-bus-driver-staging.apk \
+            /tmp/ethio-bus-apks/ethio-bus-operator-staging.apk \
+            /tmp/ethio-bus-apks/ethio-bus-admin-staging.apk \
+            /tmp/ethio-bus-apks/ethio-bus-staging-apks-all-four.zip \
+            /tmp/ethio-bus-apks/SHA256SUMS.txt \
+            /tmp/ethio-bus-apks/ZIP-SHA256.txt
+          {
+            echo "## Staging APK release"
+            echo "- Release: $TAG"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Four APKs built successfully, signed, and packaged."
+            echo "- ZIP integrity and SHA-256 manifest generated."
+          } >> "$GITHUB_STEP_SUMMARY"
