@@ -233,3 +233,5 @@ jobs:
             echo "- Four APKs built successfully, signed, and packaged."
             echo "- ZIP integrity and SHA-256 manifest generated."
           } >> "$GITHUB_STEP_SUMMARY"
+
+# Staging release trigger verification: harmless change to exercise the staging push trigger.
