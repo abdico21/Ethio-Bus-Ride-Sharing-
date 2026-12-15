@@ -56,6 +56,6 @@ mkdir -p "release/$APP_KIND"
 cp "$SIGNED" "release/$APP_KIND/ethio-bus-$APP_KIND-staging.apk"
 (
   cd "release/$APP_KIND"
-  sha256sum "ethio-bus-$APP_KIND-staging.apk" | tee SHA256SUMS.txt
+  shasum -a 256 "ethio-bus-$APP_KIND-staging.apk" | tee SHA256SUMS.txt
 )
 echo "Completed staging APK build: $APP_KIND"
