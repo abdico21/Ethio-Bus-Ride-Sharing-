@@ -23,7 +23,6 @@ concurrency:
 jobs:
   build-operator-apk:
     if: github.ref == 'refs/heads/staging'
-    if: github.ref == 'refs/heads/staging'
     name: Build staging Operator APK (separate package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
