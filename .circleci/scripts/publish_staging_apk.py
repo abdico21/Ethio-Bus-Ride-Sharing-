@@ -46,6 +46,18 @@ def main():
                 f"GitHub API {method} failed ({exc.code}): {detail}"
             ) from exc
 
+    # A private repository can return 404 when GH_TOKEN lacks repository access.
+    try:
+        call("GET", api)
+    except RuntimeError as exc:
+        if " (404): " in str(exc):
+            raise RuntimeError(
+                "GH_TOKEN cannot access the private repository "
+                f"{owner}/{repo}. Replace it with a token authorized for this repo "
+                "and grant Contents: Read and write. Do not paste the token into logs."
+            ) from exc
+        raise
+
     try:
         release = call("GET", f"{api}/releases/tags/{tag}")
     except RuntimeError as exc:
@@ -69,7 +81,14 @@ def main():
                 json.dumps(payload).encode(),
                 {"Content-Type": "application/json"},
             )
-        except RuntimeError:
+        except RuntimeError as create_error:
+            if " (404): " in str(create_error):
+                raise RuntimeError(
+                    "GitHub found the repository but refused release creation (404). "
+                    "GH_TOKEN likely lacks Contents: Read and write permission for "
+                    f"{owner}/{repo}, or an organization/repository policy blocks it. "
+                    "Check the token's repository access and Contents permission."
+                ) from create_error
             # A parallel app job may have created the shared prerelease.
             release = call("GET", f"{api}/releases/tags/{tag}")
 
