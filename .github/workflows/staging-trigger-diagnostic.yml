@@ -1,0 +1,22 @@
+name: Staging trigger diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [staging]
+    paths:
+      - '.github/workflows/staging-trigger-diagnostic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-check:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub Actions event delivery
+        run: |
+          echo "Staging trigger diagnostic started."
+          echo "Branch: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
