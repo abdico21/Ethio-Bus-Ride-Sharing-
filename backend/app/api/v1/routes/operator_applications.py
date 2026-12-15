@@ -106,16 +106,21 @@ async def list_applications(
     admin: dict = Depends(require_roles("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    result = await session.execute(text("""
+    query = """
         select a.id, a.applicant_user_id, p.full_name as applicant_name,
                p.phone_e164 as profile_phone, a.legal_name, a.display_name,
                a.registration_number, a.contact_phone, a.contact_email,
                a.notes, a.status, a.review_note, a.created_at
         from public.operator_applications a
         join public.profiles p on p.id = a.applicant_user_id
-        where (cast(:status as text) is null or a.status = :status)
-        order by a.created_at desc limit 100
-    """), {"status": status})
+    """
+    params: dict[str, Any] = {}
+    if status is not None:
+        # Avoid an untyped NULL parameter in asyncpg's prepared statement.
+        query += "\nwhere a.status = :status"
+        params["status"] = status
+    query += "\norder by a.created_at desc limit 100"
+    result = await session.execute(text(query), params)
     return {"items": [dict(row) for row in result.mappings().all()]}
 
 
