@@ -1,0 +1,694 @@
+version: 2.1
+
+parameters:
+  rollback:
+    type: boolean
+    default: false
+  rollback_deploy_id:
+    type: string
+    default: ""
+
+jobs:
+  backend-tests:
+    docker:
+      - image: cimg/python:3.12
+      - image: postgres:16-alpine
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ethio_bus_test
+    environment:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ethio_bus_test
+    working_directory: ~/project
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Guard backend validation when reviewed source is not imported
+          command: |
+            if [ ! -f backend/requirements.txt ] || [ ! -d backend/tests ]; then
+              echo "Backend source is not present on this branch; skipping backend tests. Import the reviewed source before expecting application test coverage."
+              circleci-agent step halt
+            fi
+      - restore_cache:
+          keys:
+            - v1-python-{{ checksum "backend/requirements.txt" }}
+            - v1-python-
+      - run:
+          name: Install backend dependencies
+          command: |
+            cd backend
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+      - save_cache:
+          key: v1-python-{{ checksum "backend/requirements.txt" }}
+          paths:
+            - ~/.cache/pip
+      - run:
+          name: Wait for isolated PostgreSQL test service
+          command: dockerize -wait tcp://localhost:5432 -timeout 1m
+      - run:
+          name: Run backend unit and PostgreSQL concurrency tests
+          command: |
+            mkdir -p test-results
+            cd backend
+            pytest -q --junitxml=../test-results/backend-tests.xml
+      - store_test_results:
+          path: test-results
+
+  supabase-migration-validation:
+    machine:
+      image: ubuntu-2204:current
+    resource_class: large
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Guard migration validation when reviewed source is not imported
+          command: |
+            if [ ! -f supabase/config.toml ] || [ ! -d supabase/migrations ] || [ ! -f backend/requirements.txt ]; then
+              echo "Supabase/backend source is not present on this branch; skipping local migration validation. Import the reviewed source before expecting migration coverage."
+              circleci-agent step halt
+            fi
+      - restore_cache:
+          keys:
+            - v1-supabase-python-{{ checksum "backend/requirements.txt" }}
+            - v1-supabase-python-
+      - run:
+          name: Install pinned Supabase CLI
+          command: |
+            set -euo pipefail
+            curl -fsSL https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz -o /tmp/supabase.tar.gz
+            echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  /tmp/supabase.tar.gz" | sha256sum -c -
+            tar -xzf /tmp/supabase.tar.gz -C /tmp supabase
+            sudo install -m 0755 /tmp/supabase /usr/local/bin/supabase
+            supabase --version
+      - run:
+          name: Start local Supabase and apply migrations
+          no_output_timeout: 10m
+          command: |
+            set -euo pipefail
+            trap 'supabase stop --no-backup || true' EXIT
+            supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+            supabase db reset --local --no-seed
+            echo "Supabase local status after migrations:"
+            supabase status
+            echo "Waiting for the migrated PostgreSQL service on 127.0.0.1:54322"
+            for attempt in $(seq 1 30); do
+              if bash -c 'echo "" > /dev/tcp/127.0.0.1/54322' 2>/dev/null; then
+                break
+              fi
+              if [ "$attempt" -eq 30 ]; then
+                echo "PostgreSQL did not become ready; Docker container state follows:"
+                docker ps -a
+                db_container="$(docker ps -aq --filter 'name=supabase_db_' | head -n 1)"
+                if [ -n "$db_container" ]; then
+                  docker logs "$db_container" || true
+                fi
+                exit 1
+              fi
+              sleep 2
+            done
+            python3 -m venv /tmp/ethio-bus-venv
+            /tmp/ethio-bus-venv/bin/python -m pip install --upgrade pip
+            /tmp/ethio-bus-venv/bin/pip install --cache-dir ~/.cache/pip -r backend/requirements.txt
+            mkdir -p test-results
+            TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres /tmp/ethio-bus-venv/bin/python -m pytest -q backend/tests --junitxml=test-results/supabase-migration-tests.xml
+      - store_test_results:
+          path: test-results
+      - save_cache:
+          key: v1-supabase-python-{{ checksum "backend/requirements.txt" }}
+          paths:
+            - ~/.cache/pip
+
+  flutter-validation:
+    parameters:
+      app:
+        type: enum
+        enum: [passenger_app, driver_app, operator_app, admin_app]
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Guard Flutter validation when this app source is not imported
+          command: |
+            if [ ! -f "apps/<< parameters.app >>/pubspec.yaml" ]; then
+              echo "Flutter source for << parameters.app >> is not present on this branch; skipping this app's analysis and tests."
+              circleci-agent step halt
+            fi
+      - restore_cache:
+          keys:
+            - v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.yaml" }}
+            - v1-flutter-<< parameters.app >>-
+      - run:
+          name: Resolve Flutter packages
+          command: |
+            cd apps/<< parameters.app >>
+            flutter pub get
+      - save_cache:
+          key: v1-flutter-<< parameters.app >>-{{ checksum "apps/<< parameters.app >>/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: Analyze Flutter app
+          command: |
+            cd apps/<< parameters.app >>
+            flutter analyze --no-pub --no-fatal-infos
+      - run:
+          name: Run Flutter tests and generate JUnit report
+          command: |
+            set -o pipefail
+            mkdir -p test-results
+            cd apps/<< parameters.app >>
+            flutter test --machine --no-pub | dart ../../tool/flutter_machine_to_junit.dart > ../../test-results/<< parameters.app >>-tests.xml
+      - store_test_results:
+          path: test-results
+
+  build-passenger-apk:
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    working_directory: ~/project
+    resource_class: large
+    environment:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+    steps:
+      - checkout
+      - run:
+          name: Validate staging-only Android build configuration and secrets
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+            test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+              if [[ -z "${!name:-}" ]]; then
+                echo "Missing required CircleCI context variable: $name"
+                exit 1
+              fi
+            done
+            command -v flutter
+            command -v java
+            command -v keytool
+            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk_root"
+            test -d "$sdk_root/build-tools"
+      - run:
+          name: Generate isolated staging Android project and auth deep link
+          command: |
+            set -euo pipefail
+            cd apps/passenger_app
+            flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_passenger_v2 .
+            cd ../..
+            python3 .github/scripts/patch_passenger_auth.py
+            python3 .github/scripts/disable_android_release_lint.py apps/passenger_app/android/app
+      - run:
+          name: Limit Gradle memory and worker concurrency for staging APK build
+          command: |
+            set -euo pipefail
+            properties="apps/passenger_app/android/gradle.properties"
+            test -f "$properties"
+            python3 - "$properties" \<<'PY'
+            from pathlib import Path
+            import sys
+            path = Path(sys.argv[1])
+            managed = {
+                "org.gradle.jvmargs",
+                "org.gradle.workers.max",
+                "org.gradle.parallel",
+                "kotlin.daemon.jvmargs",
+            }
+            existing = path.read_text().splitlines()
+            kept = [
+                line for line in existing
+                if not any(line.strip().startswith(key + "=") for key in managed)
+            ]
+            kept.extend([
+                "org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+                "org.gradle.workers.max=2",
+                "org.gradle.parallel=false",
+                "kotlin.daemon.jvmargs=-Xmx512m",
+            ])
+            path.write_text("\n".join(kept) + "\n")
+            print("Applied bounded Gradle memory and worker settings for this CI build.")
+            PY
+      - restore_cache:
+          keys:
+            - v1-flutter-passenger_app-{{ checksum "apps/passenger_app/pubspec.yaml" }}
+            - v1-flutter-passenger_app-
+      - run:
+          name: Resolve packages and build Passenger staging APK
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            cd apps/passenger_app
+            flutter pub get
+            flutter build apk --release \
+              --dart-define=API_BASE_URL="$API_BASE_URL" \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
+      - save_cache:
+          key: v1-flutter-passenger_app-{{ checksum "apps/passenger_app/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: Sign APK with approved staging keystore and verify certificate
+          command: ANDROID_KEY_ALIAS=ethio_bus_staging_2026 bash .github/scripts/sign_android_apk.sh apps/passenger_app/build/app/outputs/flutter-apk/app-release.apk
+      - run:
+          name: Prepare APK checksum
+          command: |
+            set -euo pipefail
+            mkdir -p /tmp/ethio-bus-apk-release
+            cp apps/passenger_app/build/app/outputs/flutter-apk/app-release-signed.apk /tmp/ethio-bus-apk-release/ethio-bus-passenger-staging.apk
+            sha256sum /tmp/ethio-bus-apk-release/ethio-bus-passenger-staging.apk | tee /tmp/ethio-bus-apk-release/SHA256SUMS
+      - store_artifacts:
+          path: /tmp/ethio-bus-apk-release
+          destination: android/staging/passenger
+
+  build-supporting-apk:
+    parameters:
+      app:
+        type: enum
+        enum: [driver_app, operator_app, admin_app]
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    working_directory: ~/project
+    resource_class: large
+    environment:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+    steps:
+      - checkout
+      - run:
+          name: Validate staging-only Android build configuration and signing secrets
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+            test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
+            for name in ETHIO_BUS_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+              if [[ -z "${!name:-}" ]]; then
+                echo "Missing required CircleCI context variable: $name"
+                exit 1
+              fi
+            done
+            command -v flutter
+            command -v java
+            command -v keytool
+            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk_root"
+            test -d "$sdk_root/build-tools"
+      - run:
+          name: Generate isolated staging Android project
+          command: |
+            set -euo pipefail
+            cd "apps/<< parameters.app >>"
+            flutter create --platforms=android --org et.ethiobus.staging --project-name << parameters.app >> .
+            cd ../..
+            python3 .github/scripts/disable_android_release_lint.py "apps/<< parameters.app >>/android/app"
+      - run:
+          name: Build << parameters.app >> staging APK
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            cd "apps/<< parameters.app >>"
+            flutter pub get
+            flutter build apk --release \
+              --dart-define=API_BASE_URL="$API_BASE_URL" \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
+      - run:
+          name: Sign and verify << parameters.app >> staging APK
+          command: ANDROID_KEY_ALIAS=ethio_bus_staging_2026 bash .github/scripts/sign_android_apk.sh "apps/<< parameters.app >>/build/app/outputs/flutter-apk/app-release.apk"
+      - run:
+          name: Prepare << parameters.app >> APK checksum
+          command: |
+            set -euo pipefail
+            mkdir -p /tmp/ethio-bus-apk-release
+            cp "apps/<< parameters.app >>/build/app/outputs/flutter-apk/app-release-signed.apk" "/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk"
+            sha256sum "/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk" | tee /tmp/ethio-bus-apk-release/SHA256SUMS
+      - store_artifacts:
+          path: /tmp/ethio-bus-apk-release
+          destination: android/staging/<< parameters.app >>
+
+  release-tag-validation:
+    docker:
+      - image: cimg/base:stable
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Validate semantic version tag and staging ancestry
+          command: |
+            set -euo pipefail
+            test -n "${CIRCLE_TAG:-}" || { echo "Release validation requires a Git tag."; exit 1; }
+            printf '%s' "$CIRCLE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || {
+              echo "Expected release tag format vMAJOR.MINOR.PATCH (for example v1.2.3)."
+              exit 1
+            }
+            git fetch origin staging
+            git merge-base --is-ancestor "$CIRCLE_SHA1" origin/staging || {
+              echo "Release tag must point to a commit already contained in staging."
+              exit 1
+            }
+            echo "Validated release marker: $CIRCLE_TAG at $CIRCLE_SHA1"
+
+  deploy-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Verify staging-only deployment target
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            printf '%s' "$CIRCLE_SHA1" | grep -Eq '^[0-9a-f]{40}$'
+      - run:
+          name: Disable direct Render autodeploys and deploy this validated commit
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            export RENDER_API_KEY
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"commitId\":\"$CIRCLE_SHA1\"}")"
+            echo "$response" > /tmp/render-deploy.json
+            DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy.json"))["id"])')"
+            test -n "$DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Wait for Render deploy to become live
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Render deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then
+                break
+              fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled)
+                  echo "Render deploy ended unsuccessfully: $status"
+                  exit 1
+                  ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Render deploy."
+                exit 1
+              fi
+              sleep 10
+            done
+            deployed_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$deployed_commit" != "$CIRCLE_SHA1" ]; then
+              echo "Refusing release marker: Render reports commit $deployed_commit, expected $CIRCLE_SHA1."
+              exit 1
+            fi
+            echo "Verified deployed commit: $deployed_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health endpoint did not become healthy."
+            exit 1
+      - run:
+          name: Write immutable staging deployment marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "deploy",
+              "repository": os.environ.get("CIRCLE_PROJECT_USERNAME", "") + "/" + os.environ.get("CIRCLE_PROJECT_REPONAME", ""),
+              "branch": os.environ.get("CIRCLE_BRANCH", ""),
+              "commit": os.environ["CIRCLE_SHA1"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "render_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/deploy-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/deploy-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/deploy-marker.json
+          destination: release-markers/staging-deploy.json
+
+  rollback-staging:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      RENDER_STAGING_SERVICE_ID: srv-dcaqpf2vcj2c73au1650
+      STAGING_HEALTH_URL: https://ethio-bus-api-staging-90so.onrender.com/health
+    steps:
+      - checkout
+      - run:
+          name: Validate rollback target and staging-only service
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "staging"
+            test "$RENDER_STAGING_SERVICE_ID" = "srv-dcaqpf2vcj2c73au1650"
+            rollback_id="<< pipeline.parameters.rollback_deploy_id >>"
+            printf '%s' "$rollback_id" | grep -Eq '^dep-[A-Za-z0-9]+$' || {
+              echo "Provide rollback_deploy_id as a valid Render deploy ID (dep-...)."
+              exit 1
+            }
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$rollback_id" \
+              -o /tmp/rollback-target.json
+            target_status="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("status", ""))')"
+            case "$target_status" in
+              live|deactivated) echo "Rollback target is a successful deploy ($target_status)." ;;
+              *) echo "Refusing rollback: target deploy status is $target_status."; exit 1 ;;
+            esac
+            target_commit="$(python3 -c 'import json; print(json.load(open("/tmp/rollback-target.json")).get("commit", {}).get("id", ""))')"
+            if ! printf '%s' "$target_commit" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "Refusing rollback: target deploy has an invalid commit SHA."
+              exit 1
+            fi
+            printf 'export ROLLBACK_TARGET_COMMIT=%s\n' "$target_commit" >> "$BASH_ENV"
+            echo "Rollback target commit: $target_commit"
+      - run:
+          name: Disable autodeploys and request Render rollback
+          command: |
+            set -euo pipefail
+            : "${RENDER_API_KEY:?Set RENDER_API_KEY in CircleCI context ethio-bus-staging-deploy}"
+            curl --fail-with-body --silent --show-error \
+              --request PATCH "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{"autoDeployTrigger":"off"}' >/tmp/render-service-update.json
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/rollback" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"deployId\":\"<< pipeline.parameters.rollback_deploy_id >>\"}")"
+            echo "$response" > /tmp/render-rollback.json
+            ROLLBACK_DEPLOY_ID="$(python3 -c 'import json; print(json.load(open("/tmp/render-rollback.json"))["id"])')"
+            test -n "$ROLLBACK_DEPLOY_ID"
+            echo "export RENDER_DEPLOY_ID=$ROLLBACK_DEPLOY_ID" >> "$BASH_ENV"
+      - run:
+          name: Verify rollback deploy and staging health
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $RENDER_API_KEY" \
+                "https://api.render.com/v1/services/$RENDER_STAGING_SERVICE_ID/deploys/$RENDER_DEPLOY_ID" \
+                -o /tmp/render-deploy-status.json
+              status="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("status", ""))')"
+              echo "Rollback deploy status: $status (attempt $attempt/60)"
+              if [ "$status" = "live" ]; then break; fi
+              case "$status" in
+                build_failed|update_failed|pre_deploy_failed|canceled) exit 1 ;;
+              esac
+              if [ "$attempt" -eq 60 ]; then exit 1; fi
+              sleep 10
+            done
+            rolled_back_commit="$(python3 -c 'import json; print(json.load(open("/tmp/render-deploy-status.json")).get("commit", {}).get("id", ""))')"
+            if [ "$rolled_back_commit" != "$ROLLBACK_TARGET_COMMIT" ]; then
+              echo "Rollback commit mismatch: Render reports $rolled_back_commit, expected $ROLLBACK_TARGET_COMMIT."
+              exit 1
+            fi
+            echo "Verified rollback commit: $rolled_back_commit"
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error "$STAGING_HEALTH_URL" >/tmp/staging-health.json; then
+                cat /tmp/staging-health.json
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Staging health check failed after rollback."
+            exit 1
+      - run:
+          name: Write rollback marker
+          command: |
+            set -euo pipefail
+            source "$BASH_ENV"
+            mkdir -p /tmp/ethio-bus-release
+            python3 - \<<'PY'
+            import json, os, datetime
+            marker = {
+              "environment": "staging",
+              "operation": "rollback",
+              "rollback_target_deploy_id": "<< pipeline.parameters.rollback_deploy_id >>",
+              "rollback_deploy_id": os.environ["RENDER_DEPLOY_ID"],
+              "render_service_id": os.environ["RENDER_STAGING_SERVICE_ID"],
+              "health_url": os.environ["STAGING_HEALTH_URL"],
+              "circleci_workflow_id": os.environ.get("CIRCLE_WORKFLOW_ID", ""),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()
+            }
+            with open("/tmp/ethio-bus-release/rollback-marker.json", "w") as f:
+              json.dump(marker, f, indent=2)
+            PY
+            cat /tmp/ethio-bus-release/rollback-marker.json
+      - store_artifacts:
+          path: /tmp/ethio-bus-release/rollback-marker.json
+          destination: release-markers/staging-rollback.json
+
+workflows:
+  staging-validation:
+    when:
+      equal: [false, << pipeline.parameters.rollback >>]
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat|test)\/.*/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat|test)\/.*/
+      - flutter-validation:
+          name: flutter-<< matrix.app >>
+          matrix:
+            alias: flutter-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              only:
+                - staging
+                - /^(chunk|fix|feat|test)\/.*/
+      - build-passenger-apk:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-passenger_app
+          filters:
+            branches:
+              only: staging
+      - build-supporting-apk:
+          name: build-<< matrix.app >>-apk
+          matrix:
+            alias: build-supporting-apk
+            parameters:
+              app: [driver_app, operator_app, admin_app]
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-driver_app
+            - flutter-operator_app
+            - flutter-admin_app
+          filters:
+            branches:
+              only: staging
+      - deploy-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - flutter-validation
+          filters:
+            branches:
+              only: staging
+
+  staging-rollback:
+    when:
+      equal: [true, << pipeline.parameters.rollback >>]
+    jobs:
+      - approve-staging-rollback:
+          type: approval
+          filters:
+            branches:
+              only: staging
+      - rollback-staging:
+          context: ethio-bus-staging-deploy
+          requires:
+            - approve-staging-rollback
+          filters:
+            branches:
+              only: staging
+
+  release-validation:
+    jobs:
+      - backend-tests:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - supabase-migration-validation:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - flutter-validation:
+          name: release-validation-<< matrix.app >>
+          matrix:
+            alias: release-validation
+            parameters:
+              app: [passenger_app, driver_app, operator_app, admin_app]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - release-tag-validation:
+          requires:
+            - backend-tests
+            - supabase-migration-validation
+            - release-validation
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
