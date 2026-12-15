@@ -1,17 +1,108 @@
+# Staging APK release workflow refresh: 2026-12-15
 name: Android Driver APK (staging v2)
+# Staging signing diagnostic refresh: 2026-12-09
 
-# Default-branch registration shim.
-# The full staging build workflow lives on the staging branch.
-# In GitHub Actions, choose the staging branch before running this workflow.
 on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'apps/driver_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/workflows/android-driver-apk-staging.yml'
+      - '.github/scripts/sign_android_apk.sh'
+  push:
+    branches: [staging]
+    paths:
+      - 'apps/driver_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/workflows/android-driver-apk-staging.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: android-driver-apk-staging-v2
+  cancel-in-progress: false
+
 jobs:
-  staging-branch-reminder:
-    if: github.ref == 'refs/heads/main'
+  build-driver-apk:
+    name: Build Driver staging APK v2
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Require the staging branch
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate staging configuration
+        shell: bash
         run: |
-          echo "::error::This is a staging-only workflow. Select branch 'staging' in the Run workflow menu."
-          exit 1
+          set -euo pipefail
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate isolated staging Android package
+        working-directory: apps/driver_app
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_driver_v2 .
+      - name: Verify unique package ID
+        working-directory: apps/driver_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_driver_v2"' android/app
+      - name: Resolve dependencies and analyze
+        working-directory: apps/driver_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build staging release APK
+        working-directory: apps/driver_app
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/driver_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Driver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethio-bus-driver-staging-v2
+          path: apps/driver_app/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Driver APK to staging GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="ethio-bus-staging-apks-2026-12-15"
+          TITLE="Ethio Bus Ride-Sharing Staging APKs — 15 Dec 2026"
+          for attempt in {1..10}; do
+            if gh release view "$TAG" >/dev/null 2>&1; then break; fi
+            if gh release create "$TAG" --target staging --prerelease --title "$TITLE" --notes "Staging-only Android APKs built by GitHub Actions. Passenger app validated separately; Driver, Operator and Admin require device testing."; then break; fi
+            sleep 5
+          done
+          gh release view "$TAG" >/dev/null
+          cp apps/driver_app/build/app/outputs/flutter-apk/app-release-signed.apk ethio-bus-driver-staging.apk
+gh release upload "$TAG" ethio-bus-driver-staging.apk --clobber
