@@ -3,14 +3,6 @@ name: Android Passenger APK (staging v2)
 # Zero-cost staging build trigger: 2026-12-13
 
 on:
-  pull_request:
-    branches: [staging]
-    paths:
-      - 'apps/passenger_app/**'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/scripts/patch_passenger_auth.py'
-      - '.github/scripts/disable_android_release_lint.py'
-      - '.github/workflows/android-passenger-apk-staging.yml'
   push:
     branches: [staging]
     paths:
@@ -30,6 +22,7 @@ concurrency:
 
 jobs:
   build-passenger-apk:
+    if: github.ref == 'refs/heads/staging'
     name: Build Passenger staging APK v2
     runs-on: ubuntu-latest
     timeout-minutes: 40
