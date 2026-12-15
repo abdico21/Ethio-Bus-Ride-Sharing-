@@ -754,7 +754,7 @@ async def list_refund_reconciliation(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Admin-only queue for passenger cancellation and manual refund review."""
-    result = await session.execute(text("""
+    query = """
         select
           r.id::text as request_id,
           r.booking_id::text as booking_id,
@@ -777,12 +777,19 @@ async def list_refund_reconciliation(
         join public.payments pay on pay.id = r.payment_id
         join public.bookings b on b.id = r.booking_id
         left join public.profiles p on p.id = r.passenger_user_id
-        where (cast(:status as text) is null or r.status = :status)
+    """
+    params: dict[str, Any] = {"limit": limit}
+    if status is not None:
+        # Avoid an untyped NULL parameter in asyncpg's prepared statement.
+        query += "\nwhere r.status = :status"
+        params["status"] = status
+    query += """
         order by
           case r.status when 'requested' then 0 when 'approved' then 1 else 2 end,
           r.requested_at asc
         limit :limit
-    """), {"status": status, "limit": limit})
+    """
+    result = await session.execute(text(query), params)
     return {"items": [dict(row) for row in result.mappings().all()], "limit": limit}
 
 
