@@ -2,12 +2,6 @@
 name: Android Admin APK (staging v3)
 # Staging signing diagnostic refresh: 2026-12-09
 on:
-  pull_request:
-    branches: [staging]
-    paths:
-      - 'apps/admin_app/**'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/workflows/android-admin-apk-staging.yml'
   push:
     branches: [staging]
     paths:
@@ -17,12 +11,13 @@ on:
       - '.github/scripts/sign_android_apk.sh'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: android-admin-apk-staging-v3
   cancel-in-progress: false
 jobs:
   build-admin-apk:
+    if: github.ref == 'refs/heads/staging'
     name: Build staging Admin APK v2 (unique package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
