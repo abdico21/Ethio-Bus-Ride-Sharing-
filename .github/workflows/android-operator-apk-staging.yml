@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   build-operator-apk:
+    if: github.ref == 'refs/heads/staging'
     name: Build staging Operator APK (separate package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -69,7 +70,7 @@ jobs:
 
       - name: Generate Android platform files with isolated staging ID
         working-directory: apps/operator_app
-        run: flutter create --platforms=android --org et.ethiobus.staging .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_operator .
 
       - name: Assign collision-free v3 Android application ID
         working-directory: apps/operator_app
