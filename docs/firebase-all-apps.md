@@ -54,4 +54,4 @@ The staging APK CI success proves compilation and artifact upload only. It does 
 
 Current staging build identifiers were checked against the GitHub Actions workflows on 15 Dec 2026. Operator and Admin use the v3 package IDs above; do not register the older v2 identifiers for these builds.
 
-The connected Render staging service currently does not list `FIREBASE_SERVICE_ACCOUNT_JSON` among its configured environment-variable names. Backend push delivery therefore remains unverified and should be treated as disabled until the Firebase Admin service-account secret is configured securely in Render. Do not add this credential to GitHub source or mobile build secrets.
+The connected Render staging service does not list `FIREBASE_SERVICE_ACCOUNT_JSON` among its directly configured environment-variable names. Render's key-list response omits linked environment-group variables, so confirm whether a linked group supplies it. Backend push delivery remains unverified until the Firebase Admin credential is confirmed in Render. Do not add this credential to GitHub source or mobile build secrets.
