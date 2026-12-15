@@ -16,12 +16,21 @@ if [[ -z "$sdk_root" || ! -d "$sdk_root/build-tools" ]]; then
   echo "::error::Android SDK build-tools directory was not found."
   exit 1
 fi
-mapfile -t signers < <(find "$sdk_root/build-tools" -type f -name apksigner -print | sort -V)
-if [[ ${#signers[@]} -eq 0 ]]; then
+apksigner="$(python3 - "$sdk_root/build-tools" <<'PY'
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+candidates = [path for path in root.glob("*/apksigner") if path.is_file()]
+def version(path):
+    return tuple(int(part) if part.isdigit() else part for part in path.parent.name.split("."))
+print(max(candidates, key=version) if candidates else "")
+PY
+)"
+if [[ -z "$apksigner" ]]; then
   echo "::error::apksigner is not installed in Android SDK build-tools."
   exit 1
 fi
-apksigner="${signers[-1]}"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 keystore="$tmp_dir/staging-upload.keystore"
@@ -37,7 +46,12 @@ if (( ${#clean_b64} == 0 || ${#clean_b64} % 4 != 0 )); then
   exit 1
 fi
 echo "::notice::Checkpoint: validating Base64 syntax and decoding staging keystore."
-if ! printf '%s' "$clean_b64" | base64 --decode > "$keystore" 2>"$tmp_dir/base64-error.txt"; then
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  decode_flag="-D"
+else
+  decode_flag="--decode"
+fi
+if ! printf '%s' "$clean_b64" | base64 "$decode_flag" > "$keystore" 2>"$tmp_dir/base64-error.txt"; then
   echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded."
   sed -n '1,4p' "$tmp_dir/base64-error.txt"
   exit 1
