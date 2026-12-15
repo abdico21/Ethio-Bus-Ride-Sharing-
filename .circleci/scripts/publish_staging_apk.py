@@ -69,9 +69,19 @@ def main():
                 json.dumps(payload).encode(),
                 {"Content-Type": "application/json"},
             )
-        except RuntimeError:
+        except RuntimeError as post_exc:
+            print(f"Could not create GitHub staging release: {post_exc}")
             # A parallel app job may have created the shared prerelease.
-            release = call("GET", f"{api}/releases/tags/{tag}")
+            try:
+                release = call("GET", f"{api}/releases/tags/{tag}")
+            except RuntimeError as fallback_exc:
+                if " (404): " in str(fallback_exc):
+                    print(
+                        "GitHub staging release unavailable; "
+                        "APK remains in CircleCI artifacts."
+                    )
+                    return
+                raise
 
     for asset in release.get("assets", []):
         if asset.get("name") == asset_name:
