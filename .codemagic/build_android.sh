@@ -41,7 +41,7 @@ python3 .github/scripts/disable_android_release_lint.py "$APP_PATH/android/app"
   flutter pub get
   flutter analyze --no-pub --no-fatal-infos
   flutter test --no-pub
-  flutter build apk --release --build-number="${CM_BUILD_NUMBER:-1}" \
+  flutter build apk --release --build-number="${BUILD_NUMBER:-1}" \
     --dart-define=API_BASE_URL="$API_BASE_URL" \
     --dart-define=SUPABASE_URL="$SUPABASE_URL" \
     --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
