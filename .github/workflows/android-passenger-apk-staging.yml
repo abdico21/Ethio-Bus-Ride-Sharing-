@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   build-passenger-apk:
+    if: github.ref == 'refs/heads/staging'
     name: Build Passenger staging APK v2
     runs-on: ubuntu-latest
     timeout-minutes: 40
