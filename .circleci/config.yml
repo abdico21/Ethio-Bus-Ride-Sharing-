@@ -311,13 +311,6 @@ jobs:
       - store_artifacts:
           path: /tmp/ethio-bus-apk-release
           destination: android/staging/<< parameters.app >>
-      - run:
-          name: Publish << parameters.app >> APK to GitHub staging release (optional)
-          command: |
-            set -euo pipefail
-            export APK_PATH="/tmp/ethio-bus-apk-release/ethio-bus-<< parameters.app >>-staging.apk"
-            export APK_ASSET_NAME="ethio-bus-<< parameters.app >>-staging.apk"
-            python3 .circleci/scripts/publish_staging_apk.py
 
   release-tag-validation:
     docker:
