@@ -142,13 +142,6 @@ def create_payment_router(
                 "note": "Official merchant onboarding and test credentials are required.",
             },
             {
-                "code": "chapa",
-                "name": "Chapa",
-                "enabled": False,
-                "availability": "merchant_setup_required",
-                "note": "Merchant credentials and verified webhook configuration are required.",
-            },
-            {
                 "code": "awash_bank_pro",
                 "name": "Awash Bank Pro",
                 "enabled": False,
