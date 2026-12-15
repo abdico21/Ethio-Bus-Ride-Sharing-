@@ -245,6 +245,10 @@ jobs:
       - store_artifacts:
           path: /tmp/ethio-bus-apk-release
           destination: android/staging/passenger
+      - persist_to_workspace:
+          root: /tmp/ethio-bus-apk-release
+          paths:
+            - ethio-bus-passenger-staging.apk
 
   build-supporting-apk:
     parameters:
@@ -311,6 +315,40 @@ jobs:
       - store_artifacts:
           path: /tmp/ethio-bus-apk-release
           destination: android/staging/<< parameters.app >>
+      - persist_to_workspace:
+          root: /tmp/ethio-bus-apk-release
+          paths:
+            - ethio-bus-<< parameters.app >>-staging.apk
+
+  package-staging-apks:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    steps:
+      - attach_workspace:
+          at: /tmp/ethio-bus-apk-release
+      - run:
+          name: Package all four staging APKs and create SHA-256 manifest
+          command: |
+            set -euo pipefail
+            cd /tmp/ethio-bus-apk-release
+            expected=(
+              ethio-bus-passenger-staging.apk
+              ethio-bus-driver_app-staging.apk
+              ethio-bus-operator_app-staging.apk
+              ethio-bus-admin_app-staging.apk
+            )
+            for apk in "${expected[@]}"; do
+              test -s "$apk" || { echo "Missing APK: $apk"; exit 1; }
+            done
+            sha256sum "${expected[@]}" > SHA256SUMS.txt
+            python -c 'from pathlib import Path; from zipfile import ZipFile, ZIP_DEFLATED; p=Path("/tmp/ethio-bus-apk-release"); names=["ethio-bus-passenger-staging.apk","ethio-bus-driver_app-staging.apk","ethio-bus-operator_app-staging.apk","ethio-bus-admin_app-staging.apk","SHA256SUMS.txt"]; z=p/"ethio-bus-staging-apks.zip"; a=ZipFile(z,"w",ZIP_DEFLATED); [a.write(p/n,arcname=n) for n in names]; a.close(); a=ZipFile(z); bad=a.testzip(); a.close(); assert bad is None, f"ZIP integrity failure: {bad}"; print(f"Created {z} ({z.stat().st_size} bytes)")'
+      - store_artifacts:
+          path: /tmp/ethio-bus-apk-release/ethio-bus-staging-apks.zip
+          destination: releases/staging/ethio-bus-staging-apks.zip
+      - store_artifacts:
+          path: /tmp/ethio-bus-apk-release/SHA256SUMS.txt
+          destination: releases/staging/SHA256SUMS.txt
 
   release-tag-validation:
     docker:
@@ -615,6 +653,15 @@ workflows:
             - backend-tests
             - supabase-migration-validation
             - flutter-validation
+          filters:
+            branches:
+              only: staging
+      - package-staging-apks:
+          requires:
+            - build-passenger-apk
+            - build-driver_app-apk
+            - build-operator_app-apk
+            - build-admin_app-apk
           filters:
             branches:
               only: staging
