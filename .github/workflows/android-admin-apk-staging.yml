@@ -1,17 +1,121 @@
+# Staging APK release workflow refresh: 2026-12-15
 name: Android Admin APK (staging v3)
-
-# Default-branch registration shim.
-# The full staging build workflow lives on the staging branch.
-# In GitHub Actions, choose the staging branch before running this workflow.
+# Staging signing diagnostic refresh: 2026-12-09
 on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'apps/admin_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/workflows/android-admin-apk-staging.yml'
+  push:
+    branches: [staging]
+    paths:
+      - 'apps/admin_app/**'
+      - '.github/scripts/sign_android_apk.sh'
+      - '.github/workflows/android-admin-apk-staging.yml'
+      - '.github/scripts/sign_android_apk.sh'
   workflow_dispatch:
-
+permissions:
+  contents: write
+concurrency:
+  group: android-admin-apk-staging-v3
+  cancel-in-progress: false
 jobs:
-  staging-branch-reminder:
-    if: github.ref == 'refs/heads/main'
+  build-admin-apk:
+    name: Build staging Admin APK v2 (unique package)
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Require the staging branch
+      - name: Check out pull request source (or staging on push)
+        uses: actions/checkout@v4
+      - name: Validate staging app configuration
+        shell: bash
         run: |
-          echo "::error::This is a staging-only workflow. Select branch 'staging' in the Run workflow menu."
-          exit 1
+          set -euo pipefail
+          if [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error::Add staging secret ETHIO_BUS_SUPABASE_ANON_KEY."
+            exit 1
+          fi
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform files with unique staging v3 ID
+        working-directory: apps/admin_app
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_admin_v3 .
+      - name: Verify unique Android application ID
+        working-directory: apps/admin_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          matches="$(grep -R --include='*.gradle' --include='*.gradle.kts' -E 'applicationId[[:space:]]*(=[[:space:]]*)?["'\'' ]et\.ethiobus\.staging\.ethio_bus_admin_v3["'\'']' android/app || true)"
+          if [ -z "$matches" ]; then
+            echo "::error::Expected unique application ID was not found in generated Gradle files."
+            find android/app -maxdepth 2 -type f -print
+            grep -R --include='*.gradle' --include='*.gradle.kts' -n 'applicationId\|namespace' android/app || true
+            exit 1
+          fi
+          printf '%s\n' "$matches"
+          echo "Verified application ID: et.ethiobus.staging.ethio_bus_admin_v3"
+      - name: Resolve Flutter dependencies
+        working-directory: apps/admin_app
+        run: flutter pub get
+      - name: Analyze Admin app source
+        working-directory: apps/admin_app
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Admin widget and unit tests
+        working-directory: apps/admin_app
+        run: flutter test --no-pub
+      - name: Build release APK for staging v3
+        working-directory: apps/admin_app
+        env:
+          CI: true
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/admin_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Admin APK v2
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethio-bus-admin-staging-v3-unique-package
+          path: apps/admin_app/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Admin APK to staging GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="ethio-bus-staging-apks-2026-12-15"
+          TITLE="Ethio Bus Ride-Sharing Staging APKs — 15 Dec 2026"
+          for attempt in {1..10}; do
+            if gh release view "$TAG" >/dev/null 2>&1; then break; fi
+            if gh release create "$TAG" --target staging --prerelease --title "$TITLE" --notes "Staging-only Android APKs built by GitHub Actions. Passenger app validated separately; Driver, Operator and Admin require device testing."; then break; fi
+            sleep 5
+          done
+          gh release view "$TAG" >/dev/null
+          cp apps/admin_app/build/app/outputs/flutter-apk/app-release-signed.apk ethio-bus-admin-staging.apk
+gh release upload "$TAG" ethio-bus-admin-staging.apk --clobber
