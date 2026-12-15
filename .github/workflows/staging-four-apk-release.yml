@@ -157,18 +157,21 @@ jobs:
           fi
           curl --fail --silent --show-error --request POST "${RENDER_STAGING_DEPLOY_HOOK_URL}" >/dev/null
           health_url="https://ethio-bus-api-staging-90so.onrender.com/health"
-          healthy=0
+          ready_url="https://ethio-bus-api-staging-90so.onrender.com/ready"
+          ready=0
           for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error "$health_url" >/tmp/ethio-bus-health.json; then
+            if curl --fail --silent --show-error "$health_url" >/tmp/ethio-bus-health.json \
+              && curl --fail --silent --show-error "$ready_url" >/tmp/ethio-bus-ready.json; then
               cat /tmp/ethio-bus-health.json
-              healthy=1
+              cat /tmp/ethio-bus-ready.json
+              ready=1
               break
             fi
-            echo "Waiting for staging API health check ($attempt/60)..."
+            echo "Waiting for staging API and database readiness ($attempt/60)..."
             sleep 20
           done
-          if [[ "$healthy" -ne 1 ]]; then
-            echo "::error::Staging API did not become healthy after the Render deploy request."
+          if [[ "$ready" -ne 1 ]]; then
+            echo "::error::Staging API process or database did not become ready after the Render deploy request."
             exit 1
           fi
 
