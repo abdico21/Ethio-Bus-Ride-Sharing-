@@ -3,13 +3,6 @@ name: Android Driver APK (staging v2)
 # Staging signing diagnostic refresh: 2026-12-09
 
 on:
-  pull_request:
-    branches: [staging]
-    paths:
-      - 'apps/driver_app/**'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/workflows/android-driver-apk-staging.yml'
-      - '.github/scripts/sign_android_apk.sh'
   push:
     branches: [staging]
     paths:
@@ -19,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-driver-apk-staging-v2
