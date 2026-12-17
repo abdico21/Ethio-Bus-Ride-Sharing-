@@ -150,7 +150,7 @@ async def list_assisted_booking_seats(
 ):
     await _require_call_center_staff(session, user["user_id"])
     request_result = await session.execute(text("""
-        select r.trip_id, r.status, r.assigned_to, r.booking_seat_id
+        select r.trip_id, r.status, r.assigned_to, r.booking_seat_id, r.booking_consented_at
         from public.call_center_requests r
         where r.id = :id
     """), {"id": str(request_id)})
@@ -232,6 +232,8 @@ async def create_assisted_booking(
         return {"booking": dict(booking), "already_created": True}
     if request["trip_id"] is None:
         raise HTTPException(status_code=409, detail="This assistance request has no trip selected")
+    if request["booking_consented_at"] is None:
+        raise HTTPException(status_code=403, detail="Passenger has not consented to an assisted seat booking")
     if request["status"] not in {"assigned", "in_progress", "booking_in_progress"}:
         raise HTTPException(status_code=409, detail="Request is not ready for assisted booking")
     if request["status"] == "booking_in_progress":
