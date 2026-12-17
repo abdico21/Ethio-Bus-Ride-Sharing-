@@ -23,6 +23,11 @@ def validate_request_transition(current: str, requested: str) -> None:
         raise HTTPException(status_code=409, detail="Assistance request status transition is not allowed")
 
 
+def validate_assisted_booking_consent(trip_id: UUID | None, consent: bool) -> None:
+    if trip_id is not None and not consent:
+        raise HTTPException(status_code=400, detail="Separate consent is required before staff can place a seat hold")
+
+
 def validate_request_assignment(assigned_to: UUID | None, actor_id: UUID) -> None:
     if assigned_to is not None and assigned_to != actor_id:
         raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
@@ -66,8 +71,7 @@ async def create_assistance_request(
 ):
     if not payload.consent_to_staff_contact:
         raise HTTPException(status_code=400, detail="Consent is required for call-center assistance")
-    if payload.trip_id is not None and not payload.consent_to_assisted_booking:
-        raise HTTPException(status_code=400, detail="Separate consent is required before staff can place a seat hold")
+    validate_assisted_booking_consent(payload.trip_id, payload.consent_to_assisted_booking)
     recent = await session.execute(text("""
         select count(*) from public.call_center_requests
         where passenger_user_id = :passenger
