@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_roles
 from app.core.db import get_session
+from app.api.v1.routes.bookings import BookingCreate, create_booking
 
 router = APIRouter()
 
@@ -26,6 +27,10 @@ class AssistanceRequestCreate(BaseModel):
     trip_id: UUID | None = None
     request_note: str = Field(min_length=3, max_length=1000)
     consent_to_staff_contact: bool
+
+
+class AssistedBookingCreate(BaseModel):
+    seat_id: UUID
 
 
 class AssistanceRequestUpdate(BaseModel):
@@ -122,6 +127,155 @@ async def list_call_center_queue(
     """), {"status": status, "limit": limit, "offset": offset})
     return {"items": [dict(row) for row in result.mappings().all()],
             "limit": limit, "offset": offset}
+
+
+@router.get("/requests/{request_id}/seats")
+async def list_assisted_booking_seats(
+    request_id: UUID,
+    user: dict = Depends(require_roles("admin", "operator")),
+    session: AsyncSession = Depends(get_session),
+):
+    await _require_call_center_staff(session, user["user_id"])
+    request_result = await session.execute(text("""
+        select r.trip_id, r.status, r.assigned_to
+        from public.call_center_requests r
+        where r.id = :id
+    """), {"id": str(request_id)})
+    request = request_result.mappings().one_or_none()
+    if request is None:
+        raise HTTPException(status_code=404, detail="Assistance request not found")
+    if request["assigned_to"] != UUID(user["user_id"]):
+        raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
+    if request["trip_id"] is None:
+        raise HTTPException(status_code=409, detail="This assistance request has no trip selected")
+    if request["status"] not in {"assigned", "in_progress", "booking_in_progress"}:
+        raise HTTPException(status_code=409, detail="Request is not ready for assisted booking")
+    trip_result = await session.execute(text("""
+        select t.id::text as id, t.departure_at, t.fare_minor, t.currency, t.status::text as status
+        from public.bus_trips t
+        join public.vehicles v on v.id = t.vehicle_id and v.status = 'verified'
+        join public.routes r on r.id = t.route_id and r.active = true
+        where t.id = :trip_id and t.status in ('scheduled','boarding')
+          and t.departure_at > now()
+    """), {"trip_id": str(request["trip_id"])})
+    trip = trip_result.mappings().one_or_none()
+    if trip is None:
+        raise HTTPException(status_code=409, detail="The requested trip is no longer available")
+    seats_result = await session.execute(text("""
+        select s.id::text as id, s.seat_code,
+               not exists (
+                   select 1 from public.bookings b
+                   where b.trip_id = s.trip_id and b.seat_id = s.id
+                     and (b.status = 'confirmed' or
+                          (b.status = 'pending' and (
+                            b.created_at >= now() - interval '10 minutes'
+                            or exists (
+                              select 1 from public.payments p
+                              where p.booking_id = b.id
+                                and p.status::text = 'pending'
+                                and p.provider = 'bank_transfer'
+                                and p.expires_at > now()
+                            )
+                          )))
+               ) as available
+        from public.trip_seats s
+        where s.trip_id = :trip_id and s.active = true
+        order by s.seat_code
+    """), {"trip_id": str(request["trip_id"])})
+    return {"trip": dict(trip), "items": [dict(row) for row in seats_result.mappings().all()]}
+
+
+@router.post("/requests/{request_id}/book", status_code=201)
+async def create_assisted_booking(
+    request_id: UUID,
+    payload: AssistedBookingCreate,
+    user: dict = Depends(require_roles("admin", "operator")),
+    session: AsyncSession = Depends(get_session),
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=128),
+):
+    await _require_call_center_staff(session, user["user_id"])
+    current = await session.execute(text("""
+        select id, passenger_user_id, trip_id, status, assigned_to,
+               booking_id, booking_idempotency_key
+        from public.call_center_requests
+        where id = :id for update
+    """), {"id": str(request_id)})
+    request = current.mappings().one_or_none()
+    if request is None:
+        raise HTTPException(status_code=404, detail="Assistance request not found")
+    if request["assigned_to"] != UUID(user["user_id"]):
+        raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
+    if request["booking_id"] is not None:
+        result = await session.execute(text("""
+            select id::text as id, trip_id::text as trip_id, seat_id::text as seat_id,
+                   status::text as status, amount_minor, currency, created_at
+            from public.bookings where id = :id
+        """), {"id": str(request["booking_id"])})
+        booking = result.mappings().one()
+        await session.commit()
+        return {"booking": dict(booking), "already_created": True}
+    if request["trip_id"] is None:
+        raise HTTPException(status_code=409, detail="This assistance request has no trip selected")
+    if request["status"] not in {"assigned", "in_progress", "booking_in_progress"}:
+        raise HTTPException(status_code=409, detail="Request is not ready for assisted booking")
+    if request["status"] == "booking_in_progress" and request["booking_idempotency_key"] != idempotency_key:
+        raise HTTPException(status_code=409, detail="A booking attempt is already in progress; retry with its original idempotency key")
+
+    passenger = await session.execute(text("""
+        select p.id::text as id
+        from public.profiles p
+        join public.user_roles ur on ur.user_id = p.id and ur.role = 'passenger'
+        where p.id = :passenger and p.status = 'active'
+    """), {"passenger": str(request["passenger_user_id"])})
+    if passenger.first() is None:
+        raise HTTPException(status_code=409, detail="Passenger account is not active or is not eligible to book")
+
+    if request["status"] != "booking_in_progress":
+        await session.execute(text("""
+            update public.call_center_requests
+            set status = 'booking_in_progress', booking_idempotency_key = :key,
+                updated_at = now()
+            where id = :id
+        """), {"id": str(request_id), "key": idempotency_key})
+        await session.execute(text("""
+            insert into public.call_center_audit_events
+              (actor_user_id, request_id, action, old_status, new_status)
+            values (:actor, :request_id, 'request_updated', :old_status, 'booking_in_progress')
+        """), {"actor": user["user_id"], "request_id": str(request_id),
+               "old_status": request["status"]})
+        await session.commit()
+
+    try:
+        booking = await create_booking(
+            payload=BookingCreate(trip_id=request["trip_id"], seat_id=payload.seat_id),
+            user={"user_id": str(request["passenger_user_id"])},
+            session=session,
+            idempotency_key=idempotency_key,
+        )
+    except Exception:
+        await session.rollback()
+        await session.execute(text("""
+            update public.call_center_requests
+            set status = 'in_progress', booking_idempotency_key = null,
+                updated_at = now()
+            where id = :id and status = 'booking_in_progress'
+        """), {"id": str(request_id)})
+        await session.commit()
+        raise
+
+    await session.execute(text("""
+        update public.call_center_requests
+        set status = 'booking_created', booking_id = :booking_id,
+            completed_at = now(), updated_at = now()
+        where id = :id and status = 'booking_in_progress'
+    """), {"id": str(request_id), "booking_id": str(booking["id"])})
+    await session.execute(text("""
+        insert into public.call_center_audit_events
+          (actor_user_id, request_id, action, old_status, new_status)
+        values (:actor, :request_id, 'request_updated', 'booking_in_progress', 'booking_created')
+    """), {"actor": user["user_id"], "request_id": str(request_id)})
+    await session.commit()
+    return {"booking": booking, "already_created": False}
 
 
 @router.patch("/requests/{request_id}")
