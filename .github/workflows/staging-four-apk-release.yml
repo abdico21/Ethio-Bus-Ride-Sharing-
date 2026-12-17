@@ -53,11 +53,10 @@ jobs:
               ;;
           esac
 
-      - name: Check out the resolved staging source
+      - name: Check out staging branch to resolve its commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.staging-source.outputs.sha }}
-          fetch-depth: 1
+          ref: staging
           fetch-depth: 1
 
       - name: Record immutable staging source commit
@@ -105,10 +104,11 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out staging source
+      - name: Check out the resolved staging source
         uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ needs.staging-source.outputs.sha }}
+          fetch-depth: 1
 
       - name: Validate staging secrets and target
         shell: bash
