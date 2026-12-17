@@ -116,6 +116,20 @@ class AdminApi {
   Future<void> registerDevice(String token) async { await auth(); await dio.post('/notifications/devices', data: {'token': token, 'platform': 'android', 'device_label': 'Ethio Bus admin'}); }
   Future<void> unregisterDevice(String token) async { await auth(); await dio.delete('/notifications/devices', queryParameters: {'token': token}); }
 
+  Future<List<dynamic>> callCenterRequests({String? status}) async {
+    await auth();
+    final r = await dio.get('/call-center/requests', queryParameters: {if (status != null) 'status': status});
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<void> updateCallCenterRequest(String id, String status, {String? note}) async {
+    await auth();
+    await dio.patch('/call-center/requests/$id', data: {'status': status, 'staff_note': note});
+  }
+  Future<void> grantCallCenterAccess(String userId) async {
+    await auth();
+    await dio.post('/call-center/staff', data: {'user_id': userId});
+  }
+
   Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
@@ -279,8 +293,8 @@ class _AdminHomeState extends State<AdminHome> {
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers')]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Call center')]),
   );
 }
 
@@ -895,3 +909,108 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
   );
 }
 
+
+class CallCenterQueuePage extends StatefulWidget {
+  const CallCenterQueuePage({super.key, required this.api});
+  final AdminApi api;
+  @override State<CallCenterQueuePage> createState() => _CallCenterQueuePageState();
+}
+
+class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
+  late Future<List<dynamic>> future = widget.api.callCenterRequests();
+  bool enabling = false;
+
+  Future<void> refresh() async {
+    final next = widget.api.callCenterRequests();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> enableMyAccess() async {
+    setState(() => enabling = true);
+    try {
+      final profile = await widget.api.profile();
+      final userId = (profile['user_id'] ?? profile['id'])?.toString();
+      if (userId == null || userId.isEmpty) throw Exception('Could not identify the signed-in admin account.');
+      await widget.api.grantCallCenterAccess(userId);
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not enable access: $e')));
+    } finally {
+      if (mounted) setState(() => enabling = false);
+    }
+  }
+
+  Future<void> updateRequest(String id, String status) async {
+    try {
+      await widget.api.updateCallCenterRequest(id, status);
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update request: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Call-center requests'),
+      actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))],
+    ),
+    body: FutureBuilder<List<dynamic>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) {
+          final message = snapshot.error.toString();
+          final denied = message.contains('403') || message.toLowerCase().contains('permission');
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.support_agent, size: 48),
+              Text(denied ? 'Call-center staff access is required.' : 'Could not load call-center queue: $message', textAlign: TextAlign.center),
+              if (denied) const SizedBox(height: 12),
+              if (denied) FilledButton(
+                onPressed: enabling ? null : enableMyAccess,
+                child: Text(enabling ? 'Enabling…' : 'Enable my access'),
+              ),
+            ]),
+          ));
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) return const Center(child: Text('No assistance requests in the queue.'));
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: ListView.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = Map<String, dynamic>.from(items[index]);
+              final status = item['status'].toString();
+              final id = item['id'].toString();
+              final actions = status == 'requested'
+                  ? const ['assigned', 'cancelled']
+                  : status == 'assigned'
+                      ? const ['in_progress', 'cancelled']
+                      : status == 'in_progress'
+                          ? const ['completed', 'cancelled']
+                          : const <String>[];
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.support_agent)),
+                  title: Text(item['passenger_name']?.toString() ?? 'Passenger'),
+                  subtitle: Text('${item['request_note']}\nPhone: ${item['phone_e164'] ?? 'Not provided'}\nStatus: $status'),
+                  isThreeLine: true,
+                  trailing: actions.isEmpty ? null : PopupMenuButton<String>(
+                    tooltip: 'Update request',
+                    onSelected: (next) => updateRequest(id, next),
+                    itemBuilder: (context) => actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))).toList(),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ),
+  );
+}
