@@ -25,8 +25,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  staging-source:
+    name: Resolve immutable staging source commit
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - name: Validate staging-only trigger
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$EVENT_NAME" in
+            push)
+              if [[ "$EVENT_REF" != "refs/heads/staging" ]]; then
+                echo "::error::Push-triggered releases are permitted only from staging."
+                exit 1
+              fi
+              ;;
+            workflow_dispatch)
+              ;;
+            *)
+              echo "::error::Unsupported trigger: $EVENT_NAME"
+              exit 1
+              ;;
+          esac
+
+      - name: Check out staging branch to resolve its commit
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          fetch-depth: 1
+
+      - name: Record immutable staging source commit
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          test -n "$source_sha"
+          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Resolved staging source commit: $source_sha"
+
   build:
-    if: github.ref == 'refs/heads/staging'
+    needs: staging-source
     name: Build ${{ matrix.label }} staging APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -60,10 +104,11 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out staging source
+      - name: Check out the resolved staging source
         uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ needs.staging-source.outputs.sha }}
+          fetch-depth: 1
 
       - name: Validate staging secrets and target
         shell: bash
@@ -170,8 +215,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.ref == 'refs/heads/staging'
-    needs: build
+    needs: [build, staging-source]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -230,13 +274,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
+          STAGING_SOURCE_SHA: ${{ needs.staging-source.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
           tag="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
           title="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
           gh release create "$tag" --target staging --prerelease --title "$title" \
-            --notes "Staging-only APK release. Source commit: ${GITHUB_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
+            --notes "Staging-only APK release. Source commit: ${STAGING_SOURCE_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
             release/ethio-bus-passenger-staging.apk \
             release/ethio-bus-driver-staging.apk \
             release/ethio-bus-operator-staging.apk \
@@ -247,7 +292,7 @@ jobs:
           {
             echo "## Staging APK release"
             echo "- Tag: $tag"
-            echo "- Source commit: $GITHUB_SHA"
+            echo "- Source commit: $STAGING_SOURCE_SHA"
             echo "- Four signed APKs packaged and checksummed."
             echo "- No production deployment was performed."
           } >> "$GITHUB_STEP_SUMMARY"

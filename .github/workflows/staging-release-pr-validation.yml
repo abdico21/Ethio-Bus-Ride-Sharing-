@@ -1,0 +1,78 @@
+name: Staging release workflow validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/staging-four-apk-release.yml"
+      - ".github/workflows/staging-release-pr-validation.yml"
+      - ".github/scripts/**"
+  push:
+    branches: [staging]
+    paths:
+      - ".github/workflows/staging-four-apk-release.yml"
+      - ".github/workflows/staging-release-pr-validation.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-release-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-release-workflow:
+    name: Validate staging APK release workflow (no secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go for actionlint
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Lint GitHub Actions workflow syntax
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/staging-four-apk-release.yml
+
+      - name: Validate staging release safety and four-app matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          workflow=".github/workflows/staging-four-apk-release.yml"
+          test -s "$workflow"
+          grep -q '^  workflow_dispatch:' "$workflow"
+          grep -q '^  push:' "$workflow"
+          grep -q 'branches: \[staging\]' "$workflow"
+          grep -q 'ref: staging' "$workflow"
+          grep -q 'ref: ${{ needs.staging-source.outputs.sha }}' "$workflow"
+          grep -q 'needs: \[build, staging-source\]' "$workflow"
+          for app in passenger driver operator admin; do
+            grep -q "app: $app" "$workflow"
+          done
+          grep -q 'testzip()' "$workflow"
+          grep -q 'sha256sum' "$workflow"
+          grep -q 'gh release create' "$workflow"
+          echo "Release workflow safety and four-app matrix checks passed."
+
+      - name: Validate helper scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in \
+            .github/scripts/sign_android_apk.sh \
+            .github/scripts/patch_passenger_auth.py \
+            .github/scripts/patch_operator_auth.py \
+            .github/scripts/disable_android_release_lint.py; do
+            test -s "$script"
+          done
+          bash -n .github/scripts/sign_android_apk.sh
+          python3 -m py_compile \
+            .github/scripts/patch_passenger_auth.py \
+            .github/scripts/patch_operator_auth.py \
+            .github/scripts/disable_android_release_lint.py
+          echo "Release helper scripts exist and pass syntax checks."
