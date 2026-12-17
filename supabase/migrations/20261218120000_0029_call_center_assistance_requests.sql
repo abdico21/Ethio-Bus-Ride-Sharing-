@@ -33,3 +33,18 @@ alter table public.call_center_staff enable row level security;
 alter table public.call_center_requests enable row level security;
 revoke all on public.call_center_staff from anon, authenticated;
 revoke all on public.call_center_requests from anon, authenticated;
+
+create table if not exists public.call_center_audit_events (
+    id uuid primary key default gen_random_uuid(),
+    actor_user_id uuid not null references public.profiles(id) on delete restrict,
+    request_id uuid references public.call_center_requests(id) on delete restrict,
+    target_user_id uuid references public.profiles(id) on delete restrict,
+    action text not null check (action in ('request_updated','staff_granted','staff_revoked')),
+    old_status text,
+    new_status text,
+    created_at timestamptz not null default now()
+);
+create index if not exists call_center_audit_request_history
+    on public.call_center_audit_events(request_id, created_at desc);
+alter table public.call_center_audit_events enable row level security;
+revoke all on public.call_center_audit_events from anon, authenticated;
