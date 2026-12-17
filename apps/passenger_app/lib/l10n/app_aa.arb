@@ -1,0 +1,18 @@
+{
+  "@@locale": "aa",
+  "appTitle": "Itiyoppiyah Basih Qaxa",
+  "language": "Gaddisa",
+  "chooseLanguage": "Gaddisa doorit",
+  "continueLabel": "Taamit",
+  "cancelLabel": "Bayis",
+  "saveLabel": "Qaddo",
+  "retryLabel": "Takkayih elle alle",
+  "loadingLabel": "Yasmiteh yan",
+  "errorLabel": "Maqnisso tekkek",
+  "english": "Ingiliizih",
+  "amharic": "Amhaarik",
+  "afaanOromo": "Oromiffa",
+  "tigrinya": "Tigrinya",
+  "somali": "Soomaali",
+  "afar": "Qafar af"
+}
