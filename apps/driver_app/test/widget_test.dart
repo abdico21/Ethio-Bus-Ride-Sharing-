@@ -16,8 +16,10 @@ void main() {
 
     expect(find.text('Driver sign in'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Email'), findsNWidgets(2));
+    expect(find.text('Phone number'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('New driver? Create an account'), findsOneWidget);
   });
 }
