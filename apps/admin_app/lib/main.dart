@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -45,6 +46,8 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
     navigatorKey: adminNavigatorKey,
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
       Supabase.instance.client.auth.currentSession == null ? const AdminLogin() : const AdminGate(),
   );
