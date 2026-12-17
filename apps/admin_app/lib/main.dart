@@ -125,6 +125,21 @@ class AdminApi {
     await auth();
     await dio.patch('/call-center/requests/$id', data: {'status': status, 'staff_note': note});
   }
+  Future<Map<String, dynamic>> assistedBookingSeats(String requestId) async {
+    await auth();
+    final r = await dio.get('/call-center/requests/$requestId/seats');
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<Map<String, dynamic>> createAssistedBooking(String requestId, String seatId) async {
+    await auth();
+    final key = 'callcenter-$requestId-$seatId';
+    final r = await dio.post(
+      '/call-center/requests/$requestId/book',
+      data: {'seat_id': seatId},
+      options: Options(headers: {'Idempotency-Key': key}),
+    );
+    return Map<String, dynamic>.from(r.data);
+  }
   Future<void> grantCallCenterAccess(String userId) async {
     await auth();
     await dio.post('/call-center/staff', data: {'user_id': userId});
@@ -941,6 +956,58 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
     }
   }
 
+  Future<void> bookSeatForPassenger(String requestId) async {
+    try {
+      final availability = await widget.api.assistedBookingSeats(requestId);
+      final seats = List<Map<String, dynamic>>.from(
+        (availability['items'] as List<dynamic>).map((e) => Map<String, dynamic>.from(e)),
+      ).where((seat) => seat['available'] == true).toList();
+      if (seats.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No seats are currently available for this trip.')),
+        );
+        return;
+      }
+      String? selectedSeat = seats.first['id']?.toString();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: const Text('Choose a seat'),
+            content: DropdownButtonFormField<String>(
+              value: selectedSeat,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Available seat'),
+              items: seats.map((seat) => DropdownMenuItem<String>(
+                value: seat['id'].toString(),
+                child: Text(seat['seat_code'].toString()),
+              )).toList(),
+              onChanged: (value) => setDialogState(() => selectedSeat = value),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: selectedSeat == null ? null : () => Navigator.pop(dialogContext, true),
+                child: const Text('Create booking hold'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true || selectedSeat == null) return;
+      final result = await widget.api.createAssistedBooking(requestId, selectedSeat!);
+      final booking = Map<String, dynamic>.from(result['booking'] as Map);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking hold created: ${booking['id']} — payment is still required.')),
+      );
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create assisted booking: $e')),
+      );
+    }
+  }
+
   Future<void> updateRequest(String id, String status) async {
     try {
       await widget.api.updateCallCenterRequest(id, status);
@@ -993,17 +1060,27 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                       : status == 'in_progress'
                           ? const ['completed', 'cancelled']
                           : const <String>[];
+              final canBook = item['trip_id'] != null && (status == 'assigned' || status == 'in_progress');
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.support_agent)),
                   title: Text(item['passenger_name']?.toString() ?? 'Passenger'),
-                  subtitle: Text('${item['request_note']}\nPhone: ${item['phone_e164'] ?? 'Not provided'}\nStatus: $status'),
+                  subtitle: Text('${item['request_note']}\\nPhone: ${item['phone_e164'] ?? 'Not provided'}\\nStatus: $status${item['booking_id'] == null ? '' : '\\nBooking: ${item['booking_id']}'}'),
                   isThreeLine: true,
-                  trailing: actions.isEmpty ? null : PopupMenuButton<String>(
-                    tooltip: 'Update request',
-                    onSelected: (next) => updateRequest(id, next),
-                    itemBuilder: (context) => actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))).toList(),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Manage request',
+                    onSelected: (next) {
+                      if (next == 'book') {
+                        bookSeatForPassenger(id);
+                      } else {
+                        updateRequest(id, next);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (canBook) const PopupMenuItem(value: 'book', child: Text('Choose seat and book')),
+                      ...actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))),
+                    ],
                   ),
                 ),
               );
