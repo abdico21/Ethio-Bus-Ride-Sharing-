@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
@@ -118,9 +119,24 @@ class PassengerApp extends StatefulWidget {
 }
 
 class _PassengerAppState extends State<PassengerApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final navigator = passengerNavigatorKey.currentState;
       if (navigator == null) return;
@@ -142,6 +158,37 @@ class _PassengerAppState extends State<PassengerApp> {
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        child ?? const SizedBox.shrink(),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: SafeArea(
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'Choose language',
+                icon: const Icon(Icons.translate),
+                onSelected: _setLocale,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
+                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
+                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
     home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
   );
 }
