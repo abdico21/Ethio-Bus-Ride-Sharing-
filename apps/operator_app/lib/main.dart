@@ -198,67 +198,63 @@ class OperatorSignIn extends StatefulWidget {
 }
 
 class _OperatorSignInState extends State<OperatorSignIn> {
-  final email = TextEditingController();
-  final password = TextEditingController();
-  bool busy = false;
+  final email = TextEditingController(), phone = TextEditingController(), password = TextEditingController();
+  bool busy = false, usePhone = false;
   String? error;
-
+  String get normalizedPhone {
+    var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
+    if (value.startsWith('0')) value = '+251\${value.substring(1)}';
+    if (value.startsWith('251')) value = '+$value';
+    return value;
+  }
   Future<void> signIn() async {
+    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(normalizedPhone)) {
+      setState(() => error = 'Enter a valid number, e.g. +251912345678.');
+      return;
+    }
+    if (!usePhone && !email.text.trim().contains('@')) { setState(() => error = 'Enter a valid email address.'); return; }
     setState(() { busy = true; error = null; });
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: email.text.trim(), password: password.text,
-      );
-      // The root auth-state listener navigates after Supabase emits signedIn.
+      if (usePhone) {
+        await Supabase.instance.client.auth.signInWithPassword(phone: normalizedPhone, password: password.text);
+      } else {
+        await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
+      }
     } catch (exception) {
       if (mounted) setState(() => error = exception.toString());
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
-
-  @override
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.directions_bus_filled, size: 64, color: brandGreen),
-                const SizedBox(height: 12),
-                Text('Operator sign in', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 24),
-                TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder())),
-                const SizedBox(height: 12),
-                TextField(controller: password, obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder()),
-                  onSubmitted: (_) => busy ? null : signIn()),
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
-                ],
-                const SizedBox(height: 18),
-                SizedBox(width: double.infinity, child: FilledButton(
-                  onPressed: busy ? null : signIn,
-                  child: Text(busy ? 'Signing in…' : 'Sign in'),
-                )),
-                TextButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())),
-                  icon: const Icon(Icons.business_outlined),
-                  label: const Text('Register a transport association'),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      );
+  @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(
+    body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.directions_bus_filled, size: 64, color: brandGreen),
+        const SizedBox(height: 12),
+        Text('Operator sign in', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 20),
+        Wrap(spacing: 8, children: [
+          ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; })),
+          ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
+        ]),
+        const SizedBox(height: 12),
+        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
+        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
+        if (error != null) ...[
+          const SizedBox(height: 12),
+          Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
+        ],
+        const SizedBox(height: 18),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : signIn, child: Text(busy ? 'Signing in…' : 'Sign in'))),
+        TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())), icon: const Icon(Icons.business_outlined), label: const Text('Register a transport association')),
+      ]),
+    ))),
+  );
 }
-
 
 class OperatorApplicationPage extends StatefulWidget {
   const OperatorApplicationPage({super.key});
@@ -274,7 +270,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
   final otp = TextEditingController();
   String? message, error;
   String get normalizedPhone {
-    var value = phone.text.trim().replaceAll(RegExp(r'[\\s()-]'), '');
+    var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
     if (value.startsWith('0')) value = '+251${value.substring(1)}';
     if (value.startsWith('251')) value = '+$value';
     return value;
@@ -285,7 +281,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
 
   Future<void> createAccount() async {
     if (password.text.length < 8) { setState(() => error = 'Use at least 8 characters.'); return; }
-    if (usePhoneAccount && !RegExp(r'^\\+[1-9][0-9]{7,14}
+    if (usePhoneAccount && !RegExp(r'^\+[1-9][0-9]{7,14}
 
   Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
