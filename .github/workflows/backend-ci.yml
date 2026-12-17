@@ -86,3 +86,26 @@ jobs:
             backend-ci-pytest.log
           if-no-files-found: warn
           retention-days: 7
+
+  migration-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Apply all migrations to a clean local Supabase database and test
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'supabase stop --no-backup || true' EXIT
+          supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          supabase db reset --local --no-seed
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+          TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pytest -q backend/tests
