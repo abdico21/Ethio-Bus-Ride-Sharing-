@@ -76,3 +76,7 @@ alter table public.call_center_audit_events
 alter table public.call_center_audit_events
     add constraint call_center_audit_events_action_check
     check (action in ('request_created','request_updated','staff_granted','staff_revoked'));
+
+alter table public.call_center_requests
+    add constraint call_center_trip_requires_booking_consent
+    check (trip_id is null or booking_consented_at is not null);
