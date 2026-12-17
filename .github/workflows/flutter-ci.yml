@@ -5,15 +5,14 @@ on:
   pull_request:
     branches: [staging]
     paths:
+      - ".github/workflows/**"
       - "apps/**"
       - "packages/**"
-      - ".github/workflows/flutter-ci.yml"
   push:
     branches: [staging]
     paths:
       - "apps/**"
       - "packages/**"
-      - ".github/workflows/flutter-ci.yml"
 
 permissions:
   contents: read
