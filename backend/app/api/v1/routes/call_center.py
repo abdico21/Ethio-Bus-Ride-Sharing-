@@ -23,6 +23,11 @@ def validate_request_transition(current: str, requested: str) -> None:
         raise HTTPException(status_code=409, detail="Assistance request status transition is not allowed")
 
 
+def validate_request_assignment(assigned_to: UUID | None, actor_id: UUID) -> None:
+    if assigned_to is not None and assigned_to != actor_id:
+        raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
+
+
 class AssistanceRequestCreate(BaseModel):
     trip_id: UUID | None = None
     request_note: str = Field(min_length=3, max_length=1000)
@@ -297,8 +302,7 @@ async def update_call_center_request(
     row = current.mappings().one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="Assistance request not found")
-    if row["assigned_to"] is not None and row["assigned_to"] != UUID(user["user_id"]):
-        raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
+    validate_request_assignment(row["assigned_to"], UUID(user["user_id"]))
     new_status = payload.status
     validate_request_transition(row["status"], new_status)
     assigned_to = user["user_id"] if new_status in {"assigned", "in_progress"} else row["assigned_to"]
@@ -333,7 +337,12 @@ async def grant_call_center_staff(
     session: AsyncSession = Depends(get_session),
 ):
     target = await session.execute(text("""
-        select id from public.profiles where id = :user_id and status = 'active'
+        select p.id from public.profiles p
+        where p.id = :user_id and p.status = 'active'
+          and exists (
+              select 1 from public.user_roles ur
+              where ur.user_id = p.id and ur.role in ('admin','operator')
+          )
     """), {"user_id": str(payload.user_id)})
     if target.first() is None:
         raise HTTPException(status_code=404, detail="Active staff account was not found")
