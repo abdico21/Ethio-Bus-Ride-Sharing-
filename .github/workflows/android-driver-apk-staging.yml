@@ -3,8 +3,6 @@ name: Android Driver APK (staging v2)
 # Staging signing diagnostic refresh: 2026-12-09
 
 on:
-  push:
-    branches: [staging]
     paths:
       - 'apps/driver_app/**'
       - '.github/scripts/sign_android_apk.sh'
