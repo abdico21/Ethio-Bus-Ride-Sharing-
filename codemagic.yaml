@@ -1,0 +1,138 @@
+workflows:
+  ethio-bus-staging-four-apks:
+    name: Ethio Bus — Staging four APK release
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: stable
+      groups:
+        - ethio_bus_staging_release
+      vars:
+        API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+        SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+
+    scripts:
+      - name: Enforce staging branch and validate secrets
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          if [[ "${CM_BRANCH:-}" != "staging" ]]; then
+            echo "This release workflow only accepts the staging branch."
+            exit 1
+          fi
+          : "${ETHIO_BUS_SUPABASE_ANON_KEY:?Missing Codemagic secret ETHIO_BUS_SUPABASE_ANON_KEY}"
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Codemagic secret ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing Codemagic secret ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Missing Codemagic secret ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Missing Codemagic secret ANDROID_KEY_PASSWORD}"
+          test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
+          echo "Staging branch and required secret names validated."
+
+      - name: Build, test, sign, and package all four Android apps
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ROOT="$CM_BUILD_DIR"
+          RELEASE_DIR="$ROOT/release"
+          mkdir -p "$RELEASE_DIR"
+
+          build_app() {
+            local app="$1"
+            local project="$2"
+            local output="$3"
+            local app_dir="$ROOT/apps/$app"
+
+            echo "===== Building $app from staging ====="
+            cd "$app_dir"
+            flutter create --platforms=android --org et.ethiobus.staging --project-name "$project" .
+
+            if [[ "$app" == "passenger_app" ]]; then
+              python3 "$ROOT/.github/scripts/patch_passenger_auth.py"
+            elif [[ "$app" == "operator_app" ]]; then
+              python3 "$ROOT/.github/scripts/patch_operator_auth.py"
+              python3 - "$app_dir/android/app" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+          app_dir = Path(sys.argv[1])
+          files = list(app_dir.glob("build.gradle")) + list(app_dir.glob("build.gradle.kts"))
+          if len(files) != 1:
+              raise SystemExit(f"Expected one app Gradle file, found {len(files)}")
+          path = files[0]
+          source = path.read_text()
+          source, count = re.subn(
+              r'(applicationId\\s*=?\\s*)"et\\.ethiobus\\.staging\\.ethio_bus_operator"',
+              r'\\1"et.ethiobus.staging.ethio_bus_operator_v3"',
+              source,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not safely assign the Operator staging package ID.")
+          path.write_text(source)
+          PY
+            fi
+
+            python3 "$ROOT/.github/scripts/disable_android_release_lint.py" "$app_dir/android/app"
+            flutter pub get
+            flutter analyze --no-pub --no-fatal-infos
+            flutter test --no-pub
+            flutter build apk --release --build-number="$BUILD_NUMBER" \\
+              --dart-define=API_BASE_URL="$API_BASE_URL" \\
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
+              --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
+
+            bash "$ROOT/.github/scripts/sign_android_apk.sh" "$app_dir/build/app/outputs/flutter-apk/app-release.apk"
+            cp "$app_dir/build/app/outputs/flutter-apk/app-release-signed.apk" "$RELEASE_DIR/$output"
+            echo "Signed artifact created: $output"
+          }
+
+          build_app passenger_app ethio_bus_passenger_v2 ethio-bus-passenger-staging.apk
+          build_app driver_app ethio_bus_driver_v2 ethio-bus-driver-staging.apk
+          build_app operator_app ethio_bus_operator ethio-bus-operator-staging.apk
+          build_app admin_app ethio_bus_admin_v3 ethio-bus-admin-staging.apk
+
+          python3 - "$RELEASE_DIR" <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          import sys
+
+          release = Path(sys.argv[1])
+          names = [
+              "ethio-bus-passenger-staging.apk",
+              "ethio-bus-driver-staging.apk",
+              "ethio-bus-operator-staging.apk",
+              "ethio-bus-admin-staging.apk",
+          ]
+          for name in names:
+              path = release / name
+              if not path.is_file() or path.stat().st_size == 0:
+                  raise SystemExit(f"Missing or empty APK: {name}")
+
+          manifest = []
+          for name in sorted(names):
+              digest = sha256((release / name).read_bytes()).hexdigest()
+              manifest.append(f"{digest}  {name}")
+          (release / "SHA256SUMS.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
+
+          archive = release / "ethio-bus-staging-apks-all-four.zip"
+          with ZipFile(archive, "w", ZIP_DEFLATED) as zf:
+              for name in names + ["SHA256SUMS.txt"]:
+                  zf.write(release / name, arcname=name)
+          with ZipFile(archive) as zf:
+              if zf.testzip() is not None:
+                  raise SystemExit("Release ZIP integrity check failed.")
+              if set(zf.namelist()) != set(names + ["SHA256SUMS.txt"]):
+                  raise SystemExit("Release ZIP does not contain exactly the expected five files.")
+          print(f"Validated four APKs and release ZIP: {archive} ({archive.stat().st_size} bytes)")
+          PY
+
+    artifacts:
+      - release/ethio-bus-passenger-staging.apk
+      - release/ethio-bus-driver-staging.apk
+      - release/ethio-bus-operator-staging.apk
+      - release/ethio-bus-admin-staging.apk
+      - release/ethio-bus-staging-apks-all-four.zip
+      - release/SHA256SUMS.txt
