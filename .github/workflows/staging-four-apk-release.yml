@@ -142,10 +142,20 @@ jobs:
           CI: true
         run: |
           set -euo pipefail
-          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
-            --dart-define=API_BASE_URL="${API_BASE_URL}" \
-            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
-            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+          # Retry once if an Android SDK/NDK archive download is interrupted or corrupted.
+          for attempt in 1 2; do
+            if flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \\
+              --dart-define=API_BASE_URL="${API_BASE_URL}" \\
+              --dart-define=SUPABASE_URL="${SUPABASE_URL}" \\
+              --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; then
+              exit 0
+            fi
+            if [[ "${attempt}" -eq 1 ]]; then
+              echo "::warning::Android release build failed; clearing potentially corrupted NDK cache and retrying once."
+              rm -rf "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/ndk/28.2.13676358"
+            fi
+          done
+          exit 1
 
       - name: Sign and verify staging APK
         env:
