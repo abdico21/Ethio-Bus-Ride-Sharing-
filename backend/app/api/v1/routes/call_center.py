@@ -45,6 +45,13 @@ async def create_assistance_request(
 ):
     if not payload.consent_to_staff_contact:
         raise HTTPException(status_code=400, detail="Consent is required for call-center assistance")
+    recent = await session.execute(text("""
+        select count(*) from public.call_center_requests
+        where passenger_user_id = :passenger
+          and created_at >= now() - interval '1 hour'
+    """), {"passenger": user["user_id"]})
+    if recent.scalar_one() >= 3:
+        raise HTTPException(status_code=429, detail="Please wait before submitting another assistance request")
     if payload.trip_id is not None:
         trip = await session.execute(text("""
             select 1 from public.bus_trips
