@@ -203,7 +203,7 @@ class _OperatorSignInState extends State<OperatorSignIn> {
   String? error;
   String get normalizedPhone {
     var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (value.startsWith('0')) value = '+251\${value.substring(1)}';
+    if (value.startsWith('0')) value = '+251'+value.substring(1)+'';
     if (value.startsWith('251')) value = '+$value';
     return value;
   }
