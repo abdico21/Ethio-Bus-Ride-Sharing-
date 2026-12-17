@@ -1,4 +1,4 @@
-name: Staging — Build and release all four Android APKs
+name: Staging — Manually build and release all four Android APKs
 
 on:
   workflow_dispatch:
@@ -7,9 +7,6 @@ on:
         description: Optional title for this staging prerelease
         required: false
         type: string
-  # Automatically build all four APKs after every push to staging.
-  push:
-    branches: [staging]
 
 permissions:
   contents: write
