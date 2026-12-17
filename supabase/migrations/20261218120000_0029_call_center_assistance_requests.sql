@@ -48,3 +48,18 @@ create index if not exists call_center_audit_request_history
     on public.call_center_audit_events(request_id, created_at desc);
 alter table public.call_center_audit_events enable row level security;
 revoke all on public.call_center_audit_events from anon, authenticated;
+
+-- Persist the assisted booking link and make retries safe across API restarts.
+alter table public.call_center_requests
+    add column if not exists booking_id uuid unique references public.bookings(id) on delete restrict,
+    add column if not exists booking_idempotency_key text;
+
+alter table public.call_center_requests
+    drop constraint if exists call_center_requests_status_check;
+
+alter table public.call_center_requests
+    add constraint call_center_requests_status_check
+    check (status in ('requested','assigned','in_progress','booking_in_progress','booking_created','completed','cancelled'));
+
+create index if not exists call_center_request_booking
+    on public.call_center_requests(booking_id) where booking_id is not null;
