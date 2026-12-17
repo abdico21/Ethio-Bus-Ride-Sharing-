@@ -196,7 +196,7 @@ async def create_assisted_booking(
     await _require_call_center_staff(session, user["user_id"])
     current = await session.execute(text("""
         select id, passenger_user_id, trip_id, status, assigned_to,
-               booking_id, booking_idempotency_key
+               booking_id, booking_idempotency_key, booking_seat_id
         from public.call_center_requests
         where id = :id for update
     """), {"id": str(request_id)})
@@ -218,8 +218,11 @@ async def create_assisted_booking(
         raise HTTPException(status_code=409, detail="This assistance request has no trip selected")
     if request["status"] not in {"assigned", "in_progress", "booking_in_progress"}:
         raise HTTPException(status_code=409, detail="Request is not ready for assisted booking")
-    if request["status"] == "booking_in_progress" and request["booking_idempotency_key"] != idempotency_key:
-        raise HTTPException(status_code=409, detail="A booking attempt is already in progress; retry with its original idempotency key")
+    if request["status"] == "booking_in_progress":
+        if request["booking_idempotency_key"] != idempotency_key:
+            raise HTTPException(status_code=409, detail="A booking attempt is already in progress; retry with its original idempotency key")
+        if request["booking_seat_id"] != payload.seat_id:
+            raise HTTPException(status_code=409, detail="Retry must use the originally selected seat")
 
     passenger = await session.execute(text("""
         select p.id::text as id
@@ -234,9 +237,9 @@ async def create_assisted_booking(
         await session.execute(text("""
             update public.call_center_requests
             set status = 'booking_in_progress', booking_idempotency_key = :key,
-                updated_at = now()
+                booking_seat_id = :seat_id, updated_at = now()
             where id = :id
-        """), {"id": str(request_id), "key": idempotency_key})
+        """), {"id": str(request_id), "key": idempotency_key, "seat_id": str(payload.seat_id)})
         await session.execute(text("""
             insert into public.call_center_audit_events
               (actor_user_id, request_id, action, old_status, new_status)
@@ -257,7 +260,7 @@ async def create_assisted_booking(
         await session.execute(text("""
             update public.call_center_requests
             set status = 'in_progress', booking_idempotency_key = null,
-                updated_at = now()
+                booking_seat_id = null, updated_at = now()
             where id = :id and status = 'booking_in_progress'
         """), {"id": str(request_id)})
         await session.commit()
