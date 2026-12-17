@@ -3,11 +3,6 @@ name: Android Operator APK (staging)
 # Staging signing diagnostic refresh: 2026-12-09
 
 on:
-    paths:
-      - 'apps/operator_app/**'
-      - '.github/scripts/sign_android_apk.sh'
-      - '.github/workflows/android-operator-apk-staging.yml'
-      - '.github/scripts/patch_operator_auth.py'
   workflow_dispatch:
 
 permissions:
