@@ -164,7 +164,7 @@ class _AdminLoginState extends State<AdminLogin> {
     setState(() { busy = true; error = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
-      if (mounted) setState(() { awaitingOtp = false; info = 'Phone verified. Admin role approval is still required; account creation does not grant administrator access.'; });
+      if (mounted) { setState(() { awaitingOtp = false; info = 'Phone verified. Admin role approval is still required; account creation does not grant administrator access.'; }); Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate())); }
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
@@ -179,7 +179,7 @@ class _AdminLoginState extends State<AdminLogin> {
     const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('Restricted staff access. Admin role is verified by the server.', textAlign: TextAlign.center), const SizedBox(height: 24),
     if (!awaitingOtp) ...[
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+        if (!createAccount) ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
         ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
       ]),
       const SizedBox(height: 12),
