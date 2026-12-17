@@ -1033,6 +1033,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
       const SizedBox(height: 12),
       TextField(
         controller: noteController,
+        onChanged: (_) => setState(() {}),
         minLines: 3,
         maxLines: 5,
         maxLength: 1000,
