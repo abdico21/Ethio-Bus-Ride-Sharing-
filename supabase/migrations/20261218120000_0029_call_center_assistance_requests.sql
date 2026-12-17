@@ -63,3 +63,6 @@ alter table public.call_center_requests
 
 create index if not exists call_center_request_booking
     on public.call_center_requests(booking_id) where booking_id is not null;
+
+alter table public.call_center_requests
+    add column if not exists booking_seat_id uuid references public.trip_seats(id) on delete restrict;
