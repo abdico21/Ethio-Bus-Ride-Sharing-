@@ -63,8 +63,8 @@ workflows:
           path = files[0]
           source = path.read_text()
           source, count = re.subn(
-              r'(applicationId\\s*=?\\s*)"et\\.ethiobus\\.staging\\.ethio_bus_operator"',
-              r'\\1"et.ethiobus.staging.ethio_bus_operator_v3"',
+              r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"',
+              r'\1"et.ethiobus.staging.ethio_bus_operator_v3"',
               source,
               count=1,
           )
@@ -78,9 +78,9 @@ workflows:
             flutter pub get
             flutter analyze --no-pub --no-fatal-infos
             flutter test --no-pub
-            flutter build apk --release --build-number="$BUILD_NUMBER" \\
-              --dart-define=API_BASE_URL="$API_BASE_URL" \\
-              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
+            flutter build apk --release --build-number="$BUILD_NUMBER" \
+              --dart-define=API_BASE_URL="$API_BASE_URL" \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$ETHIO_BUS_SUPABASE_ANON_KEY"
 
             bash "$ROOT/.github/scripts/sign_android_apk.sh" "$app_dir/build/app/outputs/flutter-apk/app-release.apk"
@@ -115,7 +115,7 @@ workflows:
           for name in sorted(names):
               digest = sha256((release / name).read_bytes()).hexdigest()
               manifest.append(f"{digest}  {name}")
-          (release / "SHA256SUMS.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
+          (release / "SHA256SUMS.txt").write_text("\n".join(manifest) + "\n", encoding="utf-8")
 
           archive = release / "ethio-bus-staging-apks-all-four.zip"
           with ZipFile(archive, "w", ZIP_DEFLATED) as zf:
