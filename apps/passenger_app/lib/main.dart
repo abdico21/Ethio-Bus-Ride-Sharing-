@@ -103,11 +103,12 @@ class ApiClient {
     await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
   }
 
-  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent, {String? tripId}) async {
+  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent, {String? tripId, bool bookingConsent = false}) async {
     await authorize();
     final r = await dio.post('/call-center/requests', data: {
       'request_note': note,
       'consent_to_staff_contact': consent,
+      'consent_to_assisted_booking': bookingConsent,
       if (tripId != null) 'trip_id': tripId,
     });
     return Map<String, dynamic>.from(r.data);
@@ -988,6 +989,7 @@ class CallCenterAssistancePage extends StatefulWidget {
 class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
   final noteController = TextEditingController();
   bool consent = false;
+  bool bookingConsent = false;
   String? selectedTripId;
   late Future<List<dynamic>> tripOptions = widget.api.trips();
   late Future<List<dynamic>> requests = widget.api.myCallCenterRequests();
@@ -1006,13 +1008,13 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
   }
 
   Future<void> submit() async {
-    if (noteController.text.trim().length < 3 || !consent || submitting) return;
+    if (noteController.text.trim().length < 3 || !consent || (selectedTripId != null && !bookingConsent) || submitting) return;
     setState(() => submitting = true);
     try {
-      await widget.api.createCallCenterRequest(noteController.text.trim(), consent, tripId: selectedTripId);
+      await widget.api.createCallCenterRequest(noteController.text.trim(), consent, tripId: selectedTripId, bookingConsent: bookingConsent);
       noteController.clear();
       if (mounted) {
-        setState(() { consent = false; selectedTripId = null; requests = widget.api.myCallCenterRequests(); });
+        setState(() { consent = false; bookingConsent = false; selectedTripId = null; requests = widget.api.myCallCenterRequests(); });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Your assistance request was submitted.')),
         );
@@ -1075,6 +1077,14 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
           border: OutlineInputBorder(),
         ),
       ),
+      if (selectedTripId != null)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: bookingConsent,
+          onChanged: (value) => setState(() => bookingConsent = value ?? false),
+          title: const Text('I authorize the call-center staff to create one temporary seat reservation for me on this selected trip. I understand payment is still required.'),
+          controlAffinity: ListTileControlAffinity.leading,
+        ),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         value: consent,
@@ -1083,7 +1093,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
         controlAffinity: ListTileControlAffinity.leading,
       ),
       FilledButton.icon(
-        onPressed: submitting || !consent || noteController.text.trim().length < 3 ? null : submit,
+        onPressed: submitting || !consent || (selectedTripId != null && !bookingConsent) || noteController.text.trim().length < 3 ? null : submit,
         icon: submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
         label: const Text('Request assistance'),
       ),
