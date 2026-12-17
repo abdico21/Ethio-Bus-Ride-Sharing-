@@ -128,22 +128,75 @@ class AdminApi {
 
 class AdminLogin extends StatefulWidget { const AdminLogin({super.key}); @override State<AdminLogin> createState() => _AdminLoginState(); }
 class _AdminLoginState extends State<AdminLogin> {
-  final email = TextEditingController(), password = TextEditingController(); bool busy = false; String? error;
-  Future<void> login() async {
-    setState(() { busy = true; error = null; });
+  final email = TextEditingController(), phone = TextEditingController(), password = TextEditingController(), otp = TextEditingController();
+  bool busy = false, usePhone = false, createAccount = false, awaitingOtp = false; String? error, info;
+  String get normalizedPhone {
+    var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
+    if (value.startsWith('0')) value = '+251${value.substring(1)}';
+    if (value.startsWith('251')) value = '+$value';
+    return value;
+  }
+  Future<void> submit() async {
+    final phoneValue = normalizedPhone;
+    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = 'Enter a valid phone number, e.g. +251912345678.'); return; }
+    if (!usePhone && (email.text.trim().isEmpty || !email.text.contains('@'))) { setState(() => error = 'Enter a valid email address.'); return; }
+    if (password.text.length < 8) { setState(() => error = 'Password must be at least 8 characters.'); return; }
+    setState(() { busy = true; error = null; info = null; });
     try {
-      await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
-      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate()));
+      if (createAccount) {
+        if (!usePhone) throw Exception('Admin account self-registration is phone-only. Contact the system owner for staff authorization.');
+        final result = await Supabase.instance.client.auth.signUp(phone: phoneValue, password: password.text);
+        if (result.session == null) { setState(() { awaitingOtp = true; info = 'SMS verification code sent. Account will still require an administrator role to access this app.'; }); }
+        else { setState(() => info = 'Phone account created. Administrator role approval is still required before access.'); }
+      } else {
+        if (usePhone) {
+          await Supabase.instance.client.auth.signInWithPassword(phone: phoneValue, password: password.text);
+        } else {
+          await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
+        }
+        if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate()));
+      }
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
-  @override void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  Future<void> verifyOtp() async {
+    if (otp.text.trim().length < 4) { setState(() => error = 'Enter the SMS verification code.'); return; }
+    setState(() { busy = true; error = null; });
+    try {
+      await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
+      if (mounted) setState(() { awaitingOtp = false; info = 'Phone verified. Admin role approval is still required; account creation does not grant administrator access.'; });
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> resendOtp() async {
+    setState(() { busy = true; error = null; });
+    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = 'A new SMS code was sent.'); }
+    catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); otp.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('Restricted staff access. Admin role is verified by the server.', textAlign: TextAlign.center), const SizedBox(height: 28),
-    TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Admin email', border: OutlineInputBorder())), const SizedBox(height: 12),
-    TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
-    if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))), const SizedBox(height: 16),
-    FilledButton(onPressed: busy ? null : login, child: Text(busy ? 'Signing in…' : 'Sign in securely')),
+    const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('Restricted staff access. Admin role is verified by the server.', textAlign: TextAlign.center), const SizedBox(height: 24),
+    if (!awaitingOtp) ...[
+      Wrap(spacing: 8, children: [
+        ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+        ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
+      ]),
+      const SizedBox(height: 12),
+      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
+      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Admin email', border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
+    ] else ...[
+      Text('Enter the SMS code sent to $normalizedPhone.'),
+      TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
+      TextButton(onPressed: busy ? null : resendOtp, child: const Text('Resend code')),
+    ],
+    if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
+    if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: green))),
+    const SizedBox(height: 16),
+    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? 'Please wait…' : awaitingOtp ? 'Verify phone' : createAccount ? 'Create account' : 'Sign in securely')),
+    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? 'Already registered? Sign in' : 'Need a phone account? Create one')),
   ])))));
 }
 
