@@ -297,6 +297,8 @@ async def update_call_center_request(
     row = current.mappings().one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="Assistance request not found")
+    if row["assigned_to"] is not None and row["assigned_to"] != UUID(user["user_id"]):
+        raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
     new_status = payload.status
     validate_request_transition(row["status"], new_status)
     assigned_to = user["user_id"] if new_status in {"assigned", "in_progress"} else row["assigned_to"]
