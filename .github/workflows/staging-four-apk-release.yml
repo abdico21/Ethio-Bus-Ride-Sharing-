@@ -179,6 +179,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check out staging source for GitHub release
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
       - name: Download all four APK artifacts
         uses: actions/download-artifact@v4
         with:
