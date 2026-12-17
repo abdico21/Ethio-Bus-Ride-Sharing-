@@ -3,9 +3,6 @@ name: Android Operator APK (staging)
 # Staging signing diagnostic refresh: 2026-12-09
 
 on:
-  push:
-    branches:
-      - staging
     paths:
       - 'apps/operator_app/**'
       - '.github/scripts/sign_android_apk.sh'
