@@ -7,12 +7,14 @@ on:
     paths:
       - "apps/**"
       - "packages/**"
+      - ".github/scripts/**"
       - ".github/workflows/flutter-ci.yml"
   push:
     branches: [staging]
     paths:
       - "apps/**"
       - "packages/**"
+      - ".github/scripts/**"
       - ".github/workflows/flutter-ci.yml"
 
 permissions:
