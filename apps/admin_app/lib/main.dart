@@ -968,7 +968,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
         );
         return;
       }
-      String? selectedSeat = seats.first['id']?.toString();
+      String? selectedSeat = availability['retry_selected_seat_id']?.toString() ?? seats.first['id']?.toString();
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
