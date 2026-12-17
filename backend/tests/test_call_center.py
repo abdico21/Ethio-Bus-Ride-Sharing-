@@ -7,6 +7,7 @@ from app.api.v1.routes.call_center import (
     AssistanceRequestUpdate,
     AssistedBookingCreate,
     validate_request_transition,
+    validate_request_assignment,
 )
 
 
@@ -99,3 +100,13 @@ def test_assisted_booking_endpoints_require_authentication():
         headers={"Idempotency-Key": "callcenter-test-123"},
         json={"seat_id": "00000000-0000-0000-0000-000000000002"},
     ).status_code == 401
+
+def test_staff_can_only_update_requests_assigned_to_themselves():
+    import uuid
+
+    actor = uuid.uuid4()
+    validate_request_assignment(None, actor)
+    validate_request_assignment(actor, actor)
+    with pytest.raises(HTTPException) as exc:
+        validate_request_assignment(uuid.uuid4(), actor)
+    assert exc.value.status_code == 403
