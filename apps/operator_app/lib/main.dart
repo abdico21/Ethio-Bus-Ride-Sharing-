@@ -266,88 +266,248 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
   final email = TextEditingController(), password = TextEditingController();
   final legal = TextEditingController(), display = TextEditingController();
   final registration = TextEditingController(), phone = TextEditingController(), notes = TextEditingController();
-  bool creating = false, busy = false, usePhoneAccount = false, awaitingPhoneOtp = false;
   final otp = TextEditingController();
+  bool creating = false, busy = false, usePhoneAccount = false, awaitingPhoneOtp = false;
   String? message, error;
+  final api = OperatorApi();
+
   String get normalizedPhone {
     var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (value.startsWith('0')) value = '+251${value.substring(1)}';
+    if (value.startsWith('0')) value = '+251' + value.substring(1);
     if (value.startsWith('251')) value = '+$value';
     return value;
   }
-  final api = OperatorApi();
 
-  @override void initState() { super.initState(); email.text = Supabase.instance.client.auth.currentUser?.email ?? ''; }
+  @override
+  void initState() {
+    super.initState();
+    email.text = Supabase.instance.client.auth.currentUser?.email ?? '';
+  }
 
   Future<void> createAccount() async {
-    if (password.text.length < 8) { setState(() => error = 'Use at least 8 characters.'); return; }
-    if (usePhoneAccount && !RegExp(r'^\+[1-9][0-9]{7,14}
+    if (password.text.length < 8) {
+      setState(() => error = 'Use at least 8 characters.');
+      return;
+    }
+    if (usePhoneAccount && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(normalizedPhone)) {
+      setState(() => error = 'Enter a valid number, e.g. +251912345678 or 0912345678.');
+      return;
+    }
+    if (!usePhoneAccount && !email.text.trim().contains('@')) {
+      setState(() => error = 'Enter a valid representative email.');
+      return;
+    }
+    setState(() { creating = true; error = null; message = null; });
+    try {
+      if (usePhoneAccount) {
+        final signup = await Supabase.instance.client.auth.signUp(
+          phone: normalizedPhone,
+          password: password.text,
+        );
+        if (signup.session == null) {
+          setState(() {
+            awaitingPhoneOtp = true;
+            message = 'SMS verification code sent to $normalizedPhone. Verify it before submitting the association application.';
+          });
+        } else {
+          setState(() => message = 'Phone account created. Complete the association details and submit below.');
+        }
+      } else {
+        final signup = await Supabase.instance.client.auth.signUp(
+          email: email.text.trim(),
+          password: password.text,
+          emailRedirectTo: operatorAuthRedirectUrl,
+        );
+        if (signup.session == null) {
+          setState(() => message = 'Account created. Verify your email, then sign in and return here to submit your application.');
+        } else {
+          setState(() => message = 'Account created. Complete the association details and submit below.');
+        }
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => creating = false);
+    }
+  }
+
+  Future<void> verifyPhoneOtp() async {
+    if (otp.text.trim().length < 4) {
+      setState(() => error = 'Enter the SMS verification code.');
+      return;
+    }
+    setState(() { creating = true; error = null; });
+    try {
+      await Supabase.instance.client.auth.verifyOTP(
+        phone: normalizedPhone,
+        token: otp.text.trim(),
+        type: OtpType.sms,
+      );
+      if (mounted) {
+        setState(() {
+          awaitingPhoneOtp = false;
+          message = 'Phone verified. Complete the association details and submit for administrator review.';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => creating = false);
+    }
+  }
+
+  Future<void> resendPhoneOtp() async {
+    setState(() { creating = true; error = null; });
+    try {
+      await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone);
+      if (mounted) setState(() => message = 'A new SMS code was sent.');
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => creating = false);
+    }
+  }
 
   Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
     setState(() { busy = true; error = null; message = null; });
     try {
-      final result = await api.submitOperatorApplication({
-        'legal_name': legal.text.trim(), 'display_name': display.text.trim(),
+      final response = await api.submitOperatorApplication({
+        'legal_name': legal.text.trim(),
+        'display_name': display.text.trim(),
         'registration_number': registration.text.trim().isEmpty ? null : registration.text.trim(),
         'contact_phone': phone.text.trim(),
         'contact_email': email.text.trim(),
         'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
       });
-      setState(() => message = 'Application submitted successfully. Reference: ${result['id']}. Status: pending administrator review.');
-    } catch (e) { setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
+      setState(() => message = 'Application submitted successfully. Reference: \${response['id']}. Status: pending administrator review.');
+    } catch (e) {
+      setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
-  Widget field(TextEditingController controller, String label, {bool required = true, TextInputType type = TextInputType.text, int lines = 1}) =>
-    Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
-      controller: controller, keyboardType: type, maxLines: lines,
+  Widget field(TextEditingController controller, String label, {
+    bool required = true,
+    TextInputType type = TextInputType.text,
+    int lines = 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: controller,
+      keyboardType: type,
+      maxLines: lines,
       decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-      validator: (value) => required && (value == null || value.trim().length < 2) ? 'Please enter $label' : null,
-    ));
+      validator: (value) => required && (value == null || value.trim().length < 2)
+          ? 'Please enter $label'
+          : null,
+    ),
+  );
 
-  @override void dispose() { email.dispose(); password.dispose(); legal.dispose(); display.dispose(); registration.dispose(); phone.dispose(); notes.dispose(); otp.dispose(); super.dispose(); }
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    legal.dispose();
+    display.dispose();
+    registration.dispose();
+    phone.dispose();
+    notes.dispose();
+    otp.dispose();
+    super.dispose();
+  }
 
-  @override Widget build(BuildContext context) => Scaffold(
+  @override
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Association registration')),
-    body: Form(key: formKey, child: ListView(padding: const EdgeInsets.all(20), children: [
-      Text('Register your transport association', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 6),
-      const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
-      const SizedBox(height: 18),
-      if (Supabase.instance.client.auth.currentSession == null) ...[
-        if (!awaitingPhoneOtp) ...[
-          Wrap(spacing: 8, children: [
-            ChoiceChip(label: const Text('Email account'), selected: !usePhoneAccount, onSelected: creating ? null : (_) => setState(() { usePhoneAccount = false; error = null; message = null; })),
-            ChoiceChip(label: const Text('Phone account'), selected: usePhoneAccount, onSelected: creating ? null : (_) => setState(() { usePhoneAccount = true; error = null; message = null; })),
-          ]),
-          const SizedBox(height: 12),
-          if (usePhoneAccount) field(phone, 'Representative phone', type: TextInputType.phone)
-          else field(email, 'Representative email', type: TextInputType.emailAddress),
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Account password', border: OutlineInputBorder()), validator: (v) => v == null || v.length < 8 ? 'Use at least 8 characters' : null)),
-          FilledButton(onPressed: creating ? null : () async { if (formKey.currentState!.validate()) await createAccount(); }, child: Text(creating ? 'Creating account…' : 'Create representative account')),
-        ] else ...[
-          Text('Enter the SMS verification code sent to $normalizedPhone.'),
-          TextFormField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-          FilledButton(onPressed: creating ? null : verifyPhoneOtp, child: Text(creating ? 'Verifying…' : 'Verify phone')),
-          TextButton(onPressed: creating ? null : resendPhoneOtp, child: const Text('Resend code')),
+    body: Form(
+      key: formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('Register your transport association', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 6),
+          const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
+          const SizedBox(height: 18),
+          if (Supabase.instance.client.auth.currentSession == null) ...[
+            if (!awaitingPhoneOtp) ...[
+              Wrap(spacing: 8, children: [
+                ChoiceChip(
+                  label: const Text('Email account'),
+                  selected: !usePhoneAccount,
+                  onSelected: creating ? null : (_) => setState(() {
+                    usePhoneAccount = false;
+                    error = null;
+                    message = null;
+                  }),
+                ),
+                ChoiceChip(
+                  label: const Text('Phone account'),
+                  selected: usePhoneAccount,
+                  onSelected: creating ? null : (_) => setState(() {
+                    usePhoneAccount = true;
+                    error = null;
+                    message = null;
+                  }),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              if (usePhoneAccount)
+                field(phone, 'Representative phone', type: TextInputType.phone)
+              else
+                field(email, 'Representative email', type: TextInputType.emailAddress),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: TextFormField(
+                  controller: password,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Account password', border: OutlineInputBorder()),
+                  validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters' : null,
+                ),
+              ),
+              FilledButton(
+                onPressed: creating ? null : () async {
+                  if (formKey.currentState!.validate()) await createAccount();
+                },
+                child: Text(creating ? 'Creating account…' : 'Create representative account'),
+              ),
+            ] else ...[
+              Text('Enter the SMS verification code sent to $normalizedPhone.'),
+              TextFormField(
+                controller: otp,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder()),
+              ),
+              FilledButton(
+                onPressed: creating ? null : verifyPhoneOtp,
+                child: Text(creating ? 'Verifying…' : 'Verify phone'),
+              ),
+              TextButton(onPressed: creating ? null : resendPhoneOtp, child: const Text('Resend code')),
+            ],
+            const SizedBox(height: 8),
+            const Text('Association applications remain pending until an administrator reviews them.'),
+          ] else ...[
+            field(email, 'Representative email', required: false, type: TextInputType.emailAddress),
+          ],
+          const Divider(height: 28),
+          field(legal, 'Association legal name'),
+          field(display, 'Association display name'),
+          field(registration, 'Registration number', required: false),
+          field(phone, 'Representative contact phone', type: TextInputType.phone),
+          field(notes, 'Additional information (optional)', required: false, lines: 3),
+          FilledButton.icon(
+            onPressed: busy || Supabase.instance.client.auth.currentSession == null ? null : submit,
+            icon: const Icon(Icons.send),
+            label: Text(busy ? 'Submitting…' : 'Submit application'),
+          ),
+          if (message != null)
+            Padding(padding: const EdgeInsets.only(top: 14), child: Text(message!, style: const TextStyle(color: brandGreen))),
+          if (error != null)
+            Padding(padding: const EdgeInsets.only(top: 14), child: Text(error!, style: const TextStyle(color: Colors.red))),
         ],
-        const SizedBox(height: 8),
-        const Text('Association applications remain pending until an administrator reviews them.'),
-      ] else ...[
-        field(email, 'Representative email', required: false, type: TextInputType.emailAddress),
-      ],
-      const Divider(height: 28),
-      field(legal, 'Association legal name'),
-      field(display, 'Association display name'),
-      field(registration, 'Registration number', required: false),
-      field(phone, 'Representative phone', type: TextInputType.phone),
-      field(notes, 'Additional information (optional)', required: false, lines: 3),
-      FilledButton.icon(onPressed: busy || Supabase.instance.client.auth.currentSession == null ? null : submit,
-        icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit application')),
-      if (message != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(message!, style: const TextStyle(color: brandGreen))),
-      if (error != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(error!, style: const TextStyle(color: Colors.red))),
-    ])),
+      ),
+    ),
   );
 }
 
