@@ -8,6 +8,7 @@ from app.api.v1.routes.call_center import (
     AssistedBookingCreate,
     validate_request_transition,
     validate_request_assignment,
+    validate_assisted_booking_consent,
 )
 
 
@@ -110,3 +111,12 @@ def test_staff_can_only_update_requests_assigned_to_themselves():
     with pytest.raises(HTTPException) as exc:
         validate_request_assignment(uuid.uuid4(), actor)
     assert exc.value.status_code == 403
+
+def test_assisted_booking_requires_a_separate_consent_when_trip_is_selected():
+    import uuid
+
+    validate_assisted_booking_consent(None, False)
+    validate_assisted_booking_consent(uuid.uuid4(), True)
+    with pytest.raises(HTTPException) as exc:
+        validate_assisted_booking_consent(uuid.uuid4(), False)
+    assert exc.value.status_code == 400
