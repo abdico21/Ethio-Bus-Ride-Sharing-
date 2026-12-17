@@ -36,4 +36,4 @@ async def test_refund_reconciliation_filter_uses_typed_parameter(status):
     else:
         assert "where r.status = :status" in sql
         assert params == {"limit": 25, "status": status}
-    assert result == {"items": []}
+    assert result == {"items": [], "limit": 25}
