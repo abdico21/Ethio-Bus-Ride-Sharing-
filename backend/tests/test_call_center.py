@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from app.api.v1.routes.call_center import (
     AssistanceRequestCreate,
     AssistanceRequestUpdate,
+    AssistedBookingCreate,
     validate_request_transition,
 )
 
@@ -68,4 +69,33 @@ def test_call_center_staff_endpoints_require_authentication():
     assert client.post(
         "/api/v1/call-center/requests",
         json={"request_note": "Please help me book", "consent_to_staff_contact": True},
+    ).status_code == 401
+
+def test_assisted_booking_requires_a_valid_seat_id():
+    import uuid
+
+    seat_id = uuid.uuid4()
+    assert AssistedBookingCreate(seat_id=seat_id).seat_id == seat_id
+    with pytest.raises(ValidationError):
+        AssistedBookingCreate(seat_id="not-a-uuid")
+
+
+def test_booking_in_progress_and_booking_created_are_terminal_for_manual_status_edits():
+    for state in ("booking_in_progress", "booking_created"):
+        with pytest.raises(HTTPException) as exc:
+            validate_request_transition(state, "completed")
+        assert exc.value.status_code == 409
+
+
+def test_assisted_booking_endpoints_require_authentication():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    request_id = "00000000-0000-0000-0000-000000000001"
+    assert client.get(f"/api/v1/call-center/requests/{request_id}/seats").status_code == 401
+    assert client.post(
+        f"/api/v1/call-center/requests/{request_id}/book",
+        headers={"Idempotency-Key": "callcenter-test-123"},
+        json={"seat_id": "00000000-0000-0000-0000-000000000002"},
     ).status_code == 401
