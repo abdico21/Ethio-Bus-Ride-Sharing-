@@ -137,7 +137,7 @@ async def list_assisted_booking_seats(
 ):
     await _require_call_center_staff(session, user["user_id"])
     request_result = await session.execute(text("""
-        select r.trip_id, r.status, r.assigned_to
+        select r.trip_id, r.status, r.assigned_to, r.booking_seat_id
         from public.call_center_requests r
         where r.id = :id
     """), {"id": str(request_id)})
@@ -163,7 +163,8 @@ async def list_assisted_booking_seats(
         raise HTTPException(status_code=409, detail="The requested trip is no longer available")
     seats_result = await session.execute(text("""
         select s.id::text as id, s.seat_code,
-               not exists (
+               (s.id = :retry_seat_id) as retry_selected,
+               (s.id = :retry_seat_id or not exists (
                    select 1 from public.bookings b
                    where b.trip_id = s.trip_id and b.seat_id = s.id
                      and (b.status = 'confirmed' or
@@ -177,12 +178,12 @@ async def list_assisted_booking_seats(
                                 and p.expires_at > now()
                             )
                           )))
-               ) as available
+               )) as available
         from public.trip_seats s
         where s.trip_id = :trip_id and s.active = true
         order by s.seat_code
-    """), {"trip_id": str(request["trip_id"])})
-    return {"trip": dict(trip), "items": [dict(row) for row in seats_result.mappings().all()]}
+    """), {"trip_id": str(request["trip_id"]), "retry_seat_id": request["booking_seat_id"]})
+    return {"trip": dict(trip), "retry_selected_seat_id": str(request["booking_seat_id"]) if request["booking_seat_id"] else None, "items": [dict(row) for row in seats_result.mappings().all()]}
 
 
 @router.post("/requests/{request_id}/book", status_code=201)
