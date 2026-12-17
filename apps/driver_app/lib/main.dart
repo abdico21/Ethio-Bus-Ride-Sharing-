@@ -194,14 +194,41 @@ class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   bool busy = false;
+  bool createAccount = false;
   String? error;
+  String? info;
 
-  Future<void> signIn() async {
-    setState(() { busy = true; error = null; });
+  Future<void> submit() async {
+    final emailValue = email.text.trim();
+    final passwordValue = password.text;
+    if (emailValue.isEmpty || !emailValue.contains('@')) {
+      setState(() { error = 'Enter a valid email address.'; info = null; });
+      return;
+    }
+    if (passwordValue.length < 8) {
+      setState(() { error = 'Password must be at least 8 characters.'; info = null; });
+      return;
+    }
+
+    setState(() { busy = true; error = null; info = null; });
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: email.text.trim(), password: password.text,
-      );
+      if (createAccount) {
+        final result = await Supabase.instance.client.auth.signUp(
+          email: emailValue,
+          password: passwordValue,
+        );
+        if (result.session == null) {
+          if (mounted) setState(() => info =
+              'Account created. Check your email and confirm your address, then return here to sign in.');
+        } else {
+          if (mounted) setState(() => info =
+              'Account created. Next, open Driver application and submit your driving licence details for administrator review.');
+        }
+      } else {
+        await Supabase.instance.client.auth.signInWithPassword(
+          email: emailValue, password: passwordValue,
+        );
+      }
       // App-level auth state listener owns navigation after sign-in.
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -219,22 +246,63 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Driver sign in')),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email')),
-            TextField(controller: password, obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password')),
-            if (error != null) Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(error!, style: const TextStyle(color: Colors.red)),
+        appBar: AppBar(title: Text(createAccount ? 'Create driver account' : 'Driver sign in')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - 120),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.directions_bus_filled, size: 56, color: Color(0xff0F6F3A)),
+                const SizedBox(height: 12),
+                Text(createAccount ? 'Join Ethio Bus as a driver' : 'Welcome back, driver',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 24),
+                TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+                const SizedBox(height: 12),
+                TextField(controller: password, obscureText: true,
+                    autofillHints: [createAccount ? AutofillHints.newPassword : AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      helperText: createAccount ? 'Use at least 8 characters.' : null,
+                      border: const OutlineInputBorder(),
+                    )),
+                if (error != null) Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(error!, style: const TextStyle(color: Colors.red)),
+                ),
+                if (info != null) Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(info!, style: const TextStyle(color: Color(0xff0F6F3A))),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(width: double.infinity,
+                  child: FilledButton(
+                    onPressed: busy ? null : submit,
+                    child: Text(busy ? 'Please wait…' : createAccount ? 'Create driver account' : 'Sign in'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: busy ? null : () => setState(() {
+                    createAccount = !createAccount;
+                    error = null;
+                    info = null;
+                  }),
+                  child: Text(createAccount ? 'Already have an account? Sign in' : 'New driver? Create an account'),
+                ),
+                if (createAccount)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ]),
             ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: busy ? null : signIn,
-                child: Text(busy ? 'Signing in…' : 'Sign in')),
-          ]),
+          ),
         ),
       );
 }
