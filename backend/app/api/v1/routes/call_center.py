@@ -96,7 +96,7 @@ async def list_my_assistance_requests(
 ):
     result = await session.execute(text("""
         select id::text as id, trip_id::text as trip_id, request_note,
-               status, created_at, updated_at
+               status, booking_id::text as booking_id, created_at, updated_at
         from public.call_center_requests
         where passenger_user_id = :passenger
         order by created_at desc limit :limit
@@ -108,7 +108,7 @@ async def list_my_assistance_requests(
 async def list_call_center_queue(
     user: dict = Depends(require_roles("admin", "operator")),
     session: AsyncSession = Depends(get_session),
-    status: str | None = Query(default=None, pattern=r"^(requested|assigned|in_progress|completed|cancelled)$"),
+    status: str | None = Query(default=None, pattern=r"^(requested|assigned|in_progress|booking_in_progress|booking_created|completed|cancelled)$"),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
@@ -117,7 +117,7 @@ async def list_call_center_queue(
         select r.id::text as id, r.passenger_user_id::text as passenger_user_id,
                p.full_name as passenger_name, p.phone_e164, r.trip_id::text as trip_id,
                r.request_note, r.status, r.assigned_to::text as assigned_to,
-               r.staff_note, r.created_at, r.updated_at
+               r.staff_note, r.booking_id::text as booking_id, r.booking_seat_id::text as booking_seat_id, r.created_at, r.updated_at
         from public.call_center_requests r
         join public.profiles p on p.id = r.passenger_user_id
         where (:status is null or r.status = :status)
