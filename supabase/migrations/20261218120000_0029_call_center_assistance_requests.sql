@@ -66,3 +66,13 @@ create index if not exists call_center_request_booking
 
 alter table public.call_center_requests
     add column if not exists booking_seat_id uuid references public.trip_seats(id) on delete restrict;
+
+-- Contact consent and permission to place a temporary seat hold are distinct.
+alter table public.call_center_requests
+    add column if not exists booking_consented_at timestamptz;
+
+alter table public.call_center_audit_events
+    drop constraint if exists call_center_audit_events_action_check;
+alter table public.call_center_audit_events
+    add constraint call_center_audit_events_action_check
+    check (action in ('request_created','request_updated','staff_granted','staff_revoked'));
