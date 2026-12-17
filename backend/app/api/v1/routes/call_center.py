@@ -122,9 +122,14 @@ async def update_call_center_request(
     row = current.mappings().one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="Assistance request not found")
-    if row["status"] in {"completed", "cancelled"}:
-        raise HTTPException(status_code=409, detail="Closed requests cannot be changed")
+    allowed = {
+        "requested": {"assigned", "cancelled"},
+        "assigned": {"in_progress", "cancelled"},
+        "in_progress": {"completed", "cancelled"},
+    }
     new_status = payload.status
+    if new_status not in allowed.get(row["status"], set()):
+        raise HTTPException(status_code=409, detail="Assistance request status transition is not allowed")
     assigned_to = user["user_id"] if new_status in {"assigned", "in_progress"} else row["assigned_to"]
     if new_status == "completed":
         assigned_to = row["assigned_to"] or user["user_id"]
@@ -140,6 +145,12 @@ async def update_call_center_request(
     """), {"id": str(request_id), "status": new_status,
            "assigned_to": assigned_to, "staff_note": payload.staff_note})
     updated = dict(result.mappings().one())
+    await session.execute(text("""
+        insert into public.call_center_audit_events
+          (actor_user_id, request_id, action, old_status, new_status)
+        values (:actor, :request_id, 'request_updated', :old_status, :new_status)
+    """), {"actor": user["user_id"], "request_id": str(request_id),
+           "old_status": row["status"], "new_status": new_status})
     await session.commit()
     return updated
 
@@ -160,6 +171,10 @@ async def grant_call_center_staff(
         values (:user_id, :admin)
         on conflict (user_id) do nothing
     """), {"user_id": str(payload.user_id), "admin": admin["user_id"]})
+    await session.execute(text("""
+        insert into public.call_center_audit_events(actor_user_id, target_user_id, action)
+        values (:actor, :target, 'staff_granted')
+    """), {"actor": admin["user_id"], "target": str(payload.user_id)})
     await session.commit()
     return {"user_id": str(payload.user_id), "permission": "call_center_staff"}
 
@@ -172,4 +187,8 @@ async def revoke_call_center_staff(
 ):
     await session.execute(text("delete from public.call_center_staff where user_id = :user_id"),
                           {"user_id": str(user_id)})
+    await session.execute(text("""
+        insert into public.call_center_audit_events(actor_user_id, target_user_id, action)
+        values (:actor, :target, 'staff_revoked')
+    """), {"actor": admin["user_id"], "target": str(user_id)})
     await session.commit()
