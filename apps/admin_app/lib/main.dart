@@ -980,7 +980,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
               decoration: const InputDecoration(labelText: 'Available seat'),
               items: seats.map((seat) => DropdownMenuItem<String>(
                 value: seat['id'].toString(),
-                child: Text(seat['seat_code'].toString()),
+                child: Text('${seat['seat_code']}${seat['retry_selected'] == true ? ' (retry existing booking)' : ''}'),
               )).toList(),
               onChanged: (value) => setDialogState(() => selectedSeat = value),
             ),
@@ -1060,7 +1060,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                       : status == 'in_progress'
                           ? const ['completed', 'cancelled']
                           : const <String>[];
-              final canBook = item['trip_id'] != null && (status == 'assigned' || status == 'in_progress');
+              final canBook = item['trip_id'] != null && (status == 'assigned' || status == 'in_progress' || status == 'booking_in_progress');
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: ListTile(
