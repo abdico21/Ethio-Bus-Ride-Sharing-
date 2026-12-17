@@ -32,6 +32,7 @@ class AssistanceRequestCreate(BaseModel):
     trip_id: UUID | None = None
     request_note: str = Field(min_length=3, max_length=1000)
     consent_to_staff_contact: bool
+    consent_to_assisted_booking: bool = False
 
 
 class AssistedBookingCreate(BaseModel):
@@ -65,6 +66,8 @@ async def create_assistance_request(
 ):
     if not payload.consent_to_staff_contact:
         raise HTTPException(status_code=400, detail="Consent is required for call-center assistance")
+    if payload.trip_id is not None and not payload.consent_to_assisted_booking:
+        raise HTTPException(status_code=400, detail="Separate consent is required before staff can place a seat hold")
     recent = await session.execute(text("""
         select count(*) from public.call_center_requests
         where passenger_user_id = :passenger
@@ -82,13 +85,18 @@ async def create_assistance_request(
             raise HTTPException(status_code=404, detail="Upcoming trip was not found")
     result = await session.execute(text("""
         insert into public.call_center_requests
-          (passenger_user_id, trip_id, request_note, consented_at)
-        values (:passenger, :trip_id, :note, now())
+          (passenger_user_id, trip_id, request_note, consented_at, booking_consented_at)
+        values (:passenger, :trip_id, :note, now(), case when :booking_consent then now() else null end)
         returning id::text as id, trip_id::text as trip_id, request_note,
                   status, created_at, updated_at
     """), {"passenger": user["user_id"], "trip_id": str(payload.trip_id) if payload.trip_id else None,
-           "note": payload.request_note.strip()})
+           "note": payload.request_note.strip(), "booking_consent": payload.consent_to_assisted_booking})
     request = dict(result.mappings().one())
+    await session.execute(text("""
+        insert into public.call_center_audit_events
+          (actor_user_id, request_id, action, new_status)
+        values (:actor, :request_id, 'request_created', 'requested')
+    """), {"actor": user["user_id"], "request_id": request["id"]})
     await session.commit()
     return request
 
@@ -153,6 +161,8 @@ async def list_assisted_booking_seats(
         raise HTTPException(status_code=403, detail="This request is assigned to another staff member")
     if request["trip_id"] is None:
         raise HTTPException(status_code=409, detail="This assistance request has no trip selected")
+    if request["booking_consented_at"] is None:
+        raise HTTPException(status_code=403, detail="Passenger has not consented to an assisted seat booking")
     if request["status"] not in {"assigned", "in_progress", "booking_in_progress"}:
         raise HTTPException(status_code=409, detail="Request is not ready for assisted booking")
     trip_result = await session.execute(text("""
@@ -201,7 +211,7 @@ async def create_assisted_booking(
 ):
     await _require_call_center_staff(session, user["user_id"])
     current = await session.execute(text("""
-        select id, passenger_user_id, trip_id, status, assigned_to,
+        select id, passenger_user_id, trip_id, status, assigned_to, booking_consented_at,
                booking_id, booking_idempotency_key, booking_seat_id
         from public.call_center_requests
         where id = :id for update
