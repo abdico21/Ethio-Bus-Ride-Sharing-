@@ -196,7 +196,7 @@ class _AdminLoginState extends State<AdminLogin> {
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: green))),
     const SizedBox(height: 16),
     FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? 'Please wait…' : awaitingOtp ? 'Verify phone' : createAccount ? 'Create account' : 'Sign in securely')),
-    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? 'Already registered? Sign in' : 'Need a phone account? Create one')),
+    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; if (createAccount) usePhone = true; error = null; info = null; }), child: Text(createAccount ? 'Already registered? Sign in' : 'Need a phone account? Create one')),
   ])))));
 }
 
