@@ -103,6 +103,20 @@ class ApiClient {
     await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
   }
 
+  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent) async {
+    await authorize();
+    final r = await dio.post('/call-center/requests', data: {
+      'request_note': note,
+      'consent_to_staff_contact': consent,
+    });
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<List<dynamic>> myCallCenterRequests() async {
+    await authorize();
+    final r = await dio.get('/call-center/requests/mine');
+    return List<dynamic>.from(r.data['items']);
+  }
+
   Future<List<dynamic>> myIncidents() async {
     await authorize();
     final response = await dio.get('/incidents/mine');
@@ -285,10 +299,10 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api)];
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
     return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts')]),
+      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Assistance')]),
     );
   }
 }
@@ -963,3 +977,106 @@ class _WalletPageState extends State<WalletPage> {
   );
 }
 
+
+class CallCenterAssistancePage extends StatefulWidget {
+  const CallCenterAssistancePage({super.key, required this.api});
+  final ApiClient api;
+  @override State<CallCenterAssistancePage> createState() => _CallCenterAssistancePageState();
+}
+
+class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
+  final noteController = TextEditingController();
+  bool consent = false;
+  late Future<List<dynamic>> requests = widget.api.myCallCenterRequests();
+  bool submitting = false;
+
+  @override
+  void dispose() {
+    noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final next = widget.api.myCallCenterRequests();
+    setState(() => requests = next);
+    await next;
+  }
+
+  Future<void> submit() async {
+    if (noteController.text.trim().length < 3 || !consent || submitting) return;
+    setState(() => submitting = true);
+    try {
+      await widget.api.createCallCenterRequest(noteController.text.trim(), consent);
+      noteController.clear();
+      if (mounted) {
+        setState(() { consent = false; requests = widget.api.myCallCenterRequests(); });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your assistance request was submitted.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not submit request: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text('Call-center booking assistance', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      const Text('Ask an authorized staff member to contact you and help with your booking. This request does not reserve a seat or make a payment.'),
+      const SizedBox(height: 12),
+      TextField(
+        controller: noteController,
+        minLines: 3,
+        maxLines: 5,
+        maxLength: 1000,
+        decoration: const InputDecoration(
+          labelText: 'How can we help?',
+          hintText: 'Tell us your route or booking question.',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: consent,
+        onChanged: (value) => setState(() => consent = value ?? false),
+        title: const Text('I consent to an authorized call-center staff member contacting me about this request.'),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      FilledButton.icon(
+        onPressed: submitting || !consent || noteController.text.trim().length < 3 ? null : submit,
+        icon: submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
+        label: const Text('Request assistance'),
+      ),
+      const Divider(height: 32),
+      Row(children: [
+        Expanded(child: Text('My requests', style: Theme.of(context).textTheme.titleMedium)),
+        IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
+      ]),
+      FutureBuilder<List<dynamic>>(
+        future: requests,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Text('Could not load requests: ${snapshot.error}');
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) return const Text('You have not submitted an assistance request.');
+          return Column(children: items.map((raw) {
+            final item = Map<String, dynamic>.from(raw);
+            return Card(child: ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: Text('Request ${item['id'].toString().substring(0, 8)}'),
+              subtitle: Text('${item['request_note']}\nStatus: ${item['status']}'),
+              isThreeLine: true,
+            ));
+          }).toList());
+        },
+      ),
+    ],
+  );
+}
