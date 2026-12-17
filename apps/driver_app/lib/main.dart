@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -159,9 +160,24 @@ class DriverApp extends StatefulWidget {
 }
 
 class _DriverAppState extends State<DriverApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final navigator = driverNavigatorKey.currentState;
       if (navigator == null) return;
@@ -183,6 +199,37 @@ class _DriverAppState extends State<DriverApp> {
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        child ?? const SizedBox.shrink(),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: SafeArea(
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'Choose language',
+                icon: const Icon(Icons.translate),
+                onSelected: _setLocale,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
+                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
+                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
     home: Supabase.instance.client.auth.currentSession == null ? const SignInPage() : const DriverHomePage(),
   );
 }
