@@ -202,7 +202,7 @@ class _SignInPageState extends State<SignInPage> {
   String? error;
   String? info;
   String get normalizedPhone {
-    var value = phone.text.trim().replaceAll(RegExp(r'[\\s()-]'), '');
+    var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
     if (value.startsWith('0')) value = '+251${value.substring(1)}';
     if (value.startsWith('251')) value = '+$value';
     return value;
@@ -213,7 +213,7 @@ class _SignInPageState extends State<SignInPage> {
     final phoneValue = normalizedPhone;
     final passwordValue = password.text;
     if (usePhone) {
-      if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) {
+      if (!RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) {
         setState(() { error = 'Enter a valid phone number with country code, for example +251912345678.'; info = null; });
         return;
       }
