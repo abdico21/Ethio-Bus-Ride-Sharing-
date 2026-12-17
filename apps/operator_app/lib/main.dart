@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -142,11 +143,26 @@ class OperatorApp extends StatefulWidget {
 }
 
 class _OperatorAppState extends State<OperatorApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
+    _loadLocale();
     // Supabase Flutter exchanges the incoming confirmation deep link and emits
     // an auth event. Rebuild the root navigation so a cold/warm app launch
     // does not remain stranded on the sign-in screen.
@@ -188,6 +204,37 @@ class _OperatorAppState extends State<OperatorApp> {
         ),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        child ?? const SizedBox.shrink(),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: SafeArea(
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'Choose language',
+                icon: const Icon(Icons.translate),
+                onSelected: _setLocale,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
+                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
+                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
         home: Supabase.instance.client.auth.currentSession == null
             ? const OperatorSignIn()
             : const OperatorHome(),
