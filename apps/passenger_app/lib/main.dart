@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -139,6 +140,8 @@ class _PassengerAppState extends State<PassengerApp> {
     navigatorKey: passengerNavigatorKey,
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
   );
 }
