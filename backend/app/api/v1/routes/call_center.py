@@ -12,6 +12,16 @@ from app.core.db import get_session
 router = APIRouter()
 
 
+def validate_request_transition(current: str, requested: str) -> None:
+    allowed = {
+        "requested": {"assigned", "cancelled"},
+        "assigned": {"in_progress", "cancelled"},
+        "in_progress": {"completed", "cancelled"},
+    }
+    if requested not in allowed.get(current, set()):
+        raise HTTPException(status_code=409, detail="Assistance request status transition is not allowed")
+
+
 class AssistanceRequestCreate(BaseModel):
     trip_id: UUID | None = None
     request_note: str = Field(min_length=3, max_length=1000)
@@ -129,14 +139,8 @@ async def update_call_center_request(
     row = current.mappings().one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="Assistance request not found")
-    allowed = {
-        "requested": {"assigned", "cancelled"},
-        "assigned": {"in_progress", "cancelled"},
-        "in_progress": {"completed", "cancelled"},
-    }
     new_status = payload.status
-    if new_status not in allowed.get(row["status"], set()):
-        raise HTTPException(status_code=409, detail="Assistance request status transition is not allowed")
+    validate_request_transition(row["status"], new_status)
     assigned_to = user["user_id"] if new_status in {"assigned", "in_progress"} else row["assigned_to"]
     if new_status == "completed":
         assigned_to = row["assigned_to"] or user["user_id"]
