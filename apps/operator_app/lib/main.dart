@@ -380,7 +380,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
         'contact_email': email.text.trim(),
         'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
       });
-      setState(() => message = 'Application submitted successfully. Reference: \${response['id']}. Status: pending administrator review.');
+      setState(() => message = 'Application submitted successfully. Reference: ${response['id']}. Status: pending administrator review.');
     } catch (e) {
       setState(() => error = e.toString());
     } finally {
