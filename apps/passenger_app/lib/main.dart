@@ -103,11 +103,12 @@ class ApiClient {
     await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
   }
 
-  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent) async {
+  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent, {String? tripId}) async {
     await authorize();
     final r = await dio.post('/call-center/requests', data: {
       'request_note': note,
       'consent_to_staff_contact': consent,
+      if (tripId != null) 'trip_id': tripId,
     });
     return Map<String, dynamic>.from(r.data);
   }
@@ -987,6 +988,8 @@ class CallCenterAssistancePage extends StatefulWidget {
 class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
   final noteController = TextEditingController();
   bool consent = false;
+  String? selectedTripId;
+  late Future<List<dynamic>> tripOptions = widget.api.trips();
   late Future<List<dynamic>> requests = widget.api.myCallCenterRequests();
   bool submitting = false;
 
@@ -1006,10 +1009,10 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
     if (noteController.text.trim().length < 3 || !consent || submitting) return;
     setState(() => submitting = true);
     try {
-      await widget.api.createCallCenterRequest(noteController.text.trim(), consent);
+      await widget.api.createCallCenterRequest(noteController.text.trim(), consent, tripId: selectedTripId);
       noteController.clear();
       if (mounted) {
-        setState(() { consent = false; requests = widget.api.myCallCenterRequests(); });
+        setState(() { consent = false; selectedTripId = null; requests = widget.api.myCallCenterRequests(); });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Your assistance request was submitted.')),
         );
@@ -1029,7 +1032,36 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
     children: [
       Text('Call-center booking assistance', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
-      const Text('Ask an authorized staff member to contact you and help with your booking. This request does not reserve a seat or make a payment.'),
+      const Text('Choose a trip if you want staff to help reserve a seat. An assistance request does not reserve a seat or make a payment.'),
+      const SizedBox(height: 12),
+      FutureBuilder<List<dynamic>>(
+        future: tripOptions,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return Text('Upcoming trips could not be loaded: ${snapshot.error}');
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final trips = snapshot.data!;
+          return DropdownButtonFormField<String?>(
+            value: selectedTripId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Trip (optional)',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('General booking help')),
+              ...trips.map((raw) {
+                final trip = Map<String, dynamic>.from(raw);
+                final departure = trip['departure_at']?.toString() ?? '';
+                return DropdownMenuItem<String?>(
+                  value: trip['id'].toString(),
+                  child: Text('${trip['origin_city']} → ${trip['destination_city']} • $departure', overflow: TextOverflow.ellipsis),
+                );
+              }),
+            ],
+            onChanged: (value) => setState(() => selectedTripId = value),
+          );
+        },
+      ),
       const SizedBox(height: 12),
       TextField(
         controller: noteController,
