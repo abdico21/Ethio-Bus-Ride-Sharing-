@@ -144,9 +144,9 @@ jobs:
           set -euo pipefail
           # Retry once if an Android SDK/NDK archive download is interrupted or corrupted.
           for attempt in 1 2; do
-            if flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \\
-              --dart-define=API_BASE_URL="${API_BASE_URL}" \\
-              --dart-define=SUPABASE_URL="${SUPABASE_URL}" \\
+            if flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+              --dart-define=API_BASE_URL="${API_BASE_URL}" \
+              --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
               --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; then
               exit 0
             fi
