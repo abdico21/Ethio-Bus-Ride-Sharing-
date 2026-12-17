@@ -3,8 +3,6 @@ name: Android Passenger APK (staging v2)
 # Zero-cost staging build trigger: 2026-12-13
 
 on:
-  push:
-    branches: [staging]
     paths:
       - 'apps/passenger_app/**'
       - '.github/scripts/sign_android_apk.sh'
