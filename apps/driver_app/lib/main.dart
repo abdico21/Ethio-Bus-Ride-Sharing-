@@ -192,16 +192,32 @@ class SignInPage extends StatefulWidget {
 
 class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
+  final phone = TextEditingController();
   final password = TextEditingController();
+  final otp = TextEditingController();
   bool busy = false;
   bool createAccount = false;
+  bool usePhone = false;
+  bool awaitingPhoneOtp = false;
   String? error;
   String? info;
+  String get normalizedPhone {
+    var value = phone.text.trim().replaceAll(RegExp(r'[\\s()-]'), '');
+    if (value.startsWith('0')) value = '+251${value.substring(1)}';
+    if (value.startsWith('251')) value = '+$value';
+    return value;
+  }
 
   Future<void> submit() async {
     final emailValue = email.text.trim();
+    final phoneValue = normalizedPhone;
     final passwordValue = password.text;
-    if (emailValue.isEmpty || !emailValue.contains('@')) {
+    if (usePhone) {
+      if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) {
+        setState(() { error = 'Enter a valid phone number with country code, for example +251912345678.'; info = null; });
+        return;
+      }
+    } else if (emailValue.isEmpty || !emailValue.contains('@')) {
       setState(() { error = 'Enter a valid email address.'; info = null; });
       return;
     }
@@ -213,23 +229,76 @@ class _SignInPageState extends State<SignInPage> {
     setState(() { busy = true; error = null; info = null; });
     try {
       if (createAccount) {
-        final result = await Supabase.instance.client.auth.signUp(
-          email: emailValue,
-          password: passwordValue,
-        );
-        if (result.session == null) {
-          if (mounted) setState(() => info =
-              'Account created. Check your email and confirm your address, then return here to sign in.');
+        if (usePhone) {
+          final result = await Supabase.instance.client.auth.signUp(
+            phone: phoneValue,
+            password: passwordValue,
+          );
+          if (result.session == null) {
+            if (mounted) setState(() {
+              awaitingPhoneOtp = true;
+              info = 'A verification code was sent by SMS to $phoneValue. Enter it below to verify your number.';
+            });
+          } else {
+            if (mounted) setState(() => info =
+                'Phone account created. Next, submit your driving licence application for administrator review.');
+          }
         } else {
-          if (mounted) setState(() => info =
-              'Account created. Next, open Driver application and submit your driving licence details for administrator review.');
+          final result = await Supabase.instance.client.auth.signUp(
+            email: emailValue,
+            password: passwordValue,
+          );
+          if (result.session == null && mounted) {
+            setState(() => info = 'Account created. Check your email and confirm your address, then return here to sign in.');
+          }
         }
+      } else if (usePhone) {
+        await Supabase.instance.client.auth.signInWithPassword(
+          phone: phoneValue, password: passwordValue,
+        );
       } else {
         await Supabase.instance.client.auth.signInWithPassword(
           email: emailValue, password: passwordValue,
         );
       }
-      // App-level auth state listener owns navigation after sign-in.
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> verifyPhone() async {
+    if (otp.text.trim().length < 4) {
+      setState(() => error = 'Enter the SMS verification code.');
+      return;
+    }
+    setState(() { busy = true; error = null; info = null; });
+    try {
+      await Supabase.instance.client.auth.verifyOTP(
+        phone: normalizedPhone,
+        token: otp.text.trim(),
+        type: OtpType.sms,
+      );
+      if (mounted) setState(() {
+        awaitingPhoneOtp = false;
+        info = 'Phone number verified. Your account is ready. Submit your driving licence application for administrator review.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> resendPhoneOtp() async {
+    setState(() { busy = true; error = null; });
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.sms,
+        phone: normalizedPhone,
+      );
+      if (mounted) setState(() => info = 'A new verification code has been sent.');
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -240,13 +309,15 @@ class _SignInPageState extends State<SignInPage> {
   @override
   void dispose() {
     email.dispose();
+    phone.dispose();
     password.dispose();
+    otp.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(createAccount ? 'Create driver account' : 'Driver sign in')),
+        appBar: AppBar(title: Text(awaitingPhoneOtp ? 'Verify phone number' : createAccount ? 'Create driver account' : 'Driver sign in')),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -255,20 +326,40 @@ class _SignInPageState extends State<SignInPage> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.directions_bus_filled, size: 56, color: Color(0xff0F6F3A)),
                 const SizedBox(height: 12),
-                Text(createAccount ? 'Join Ethio Bus as a driver' : 'Welcome back, driver',
+                Text(awaitingPhoneOtp ? 'Confirm your mobile number' : createAccount ? 'Join Ethio Bus as a driver' : 'Welcome back, driver',
                     style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 24),
-                TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
-                const SizedBox(height: 12),
-                TextField(controller: password, obscureText: true,
+                if (!awaitingPhoneOtp) ...[
+                  const SizedBox(height: 20),
+                  Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('Email'), selected: !usePhone,
+                      onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+                    ChoiceChip(label: const Text('Phone number'), selected: usePhone,
+                      onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
+                  ]),
+                  const SizedBox(height: 16),
+                  if (usePhone)
+                    TextField(controller: phone, keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
+                  else
+                    TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+                  const SizedBox(height: 12),
+                  TextField(controller: password, obscureText: true,
                     autofillHints: [createAccount ? AutofillHints.newPassword : AutofillHints.password],
-                    decoration: InputDecoration(
-                      labelText: 'Password',
+                    decoration: InputDecoration(labelText: 'Password',
                       helperText: createAccount ? 'Use at least 8 characters.' : null,
-                      border: const OutlineInputBorder(),
-                    )),
+                      border: const OutlineInputBorder())),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  Text('Enter the SMS code sent to $normalizedPhone.'),
+                  const SizedBox(height: 12),
+                  TextField(controller: otp, keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
+                  TextButton(onPressed: busy ? null : resendPhoneOtp, child: const Text('Resend code')),
+                ],
                 if (error != null) Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(error!, style: const TextStyle(color: Colors.red)),
@@ -280,11 +371,11 @@ class _SignInPageState extends State<SignInPage> {
                 const SizedBox(height: 18),
                 SizedBox(width: double.infinity,
                   child: FilledButton(
-                    onPressed: busy ? null : submit,
-                    child: Text(busy ? 'Please wait…' : createAccount ? 'Create driver account' : 'Sign in'),
+                    onPressed: busy ? null : awaitingPhoneOtp ? verifyPhone : submit,
+                    child: Text(busy ? 'Please wait…' : awaitingPhoneOtp ? 'Verify phone' : createAccount ? 'Create driver account' : 'Sign in'),
                   ),
                 ),
-                TextButton(
+                if (!awaitingPhoneOtp) TextButton(
                   onPressed: busy ? null : () => setState(() {
                     createAccount = !createAccount;
                     error = null;
@@ -292,11 +383,19 @@ class _SignInPageState extends State<SignInPage> {
                   }),
                   child: Text(createAccount ? 'Already have an account? Sign in' : 'New driver? Create an account'),
                 ),
-                if (createAccount)
+                if (createAccount && !awaitingPhoneOtp)
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
                       'Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                if (usePhone && createAccount && !awaitingPhoneOtp)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Phone registration requires SMS verification. SMS delivery must be enabled for this Supabase project.',
                       textAlign: TextAlign.center,
                     ),
                   ),
