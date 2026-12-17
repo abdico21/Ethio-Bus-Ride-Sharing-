@@ -205,3 +205,31 @@ async def test_admin_driver_application_status_filter_casts_asyncpg_parameter():
     assert "a.status::text = cast(:status as text)" in statement
     assert params == {"status": "pending"}
     assert result["items"] == [{"id": "app-1", "status": "pending"}]
+
+
+@pytest.mark.asyncio
+async def test_confirmed_phone_allows_driver_application_access():
+    session = Session([Result({
+        "email": None, "email_confirmed_at": None,
+        "phone": "+251911111111", "phone_confirmed_at": "2026-12-17T10:00:00Z",
+    })])
+    user = {"user_id": "11111111-1111-1111-1111-111111111111"}
+    result = await route.require_verified_driver_applicant(
+        user, {"phone": "+251911111111"}, session
+    )
+    assert result["verified_phone"] == "+251911111111"
+    assert result["verified_email"] is None
+
+
+@pytest.mark.asyncio
+async def test_confirmed_phone_must_match_authenticated_token():
+    session = Session([Result({
+        "email": None, "email_confirmed_at": None,
+        "phone": "+251911111111", "phone_confirmed_at": "2026-12-17T10:00:00Z",
+    })])
+    with pytest.raises(HTTPException) as error:
+        await route.require_verified_driver_applicant(
+            {"user_id": "11111111-1111-1111-1111-111111111111"},
+            {"phone": "+251922222222"}, session
+        )
+    assert error.value.status_code == 403

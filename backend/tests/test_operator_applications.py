@@ -196,3 +196,31 @@ async def test_concurrent_operator_application_insert_returns_conflict():
     assert error.value.status_code == 409
     assert session.rollbacks == 1
     assert session.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_confirmed_phone_allows_operator_application_access():
+    session = Session([Result({
+        "email": None, "email_confirmed_at": None,
+        "phone": "+251911111111", "phone_confirmed_at": "2026-12-17T10:00:00Z",
+    })])
+    user = {"user_id": "11111111-1111-1111-1111-111111111111", "account_status": "active"}
+    result = await route.require_verified_active_user(
+        user, {"phone": "+251911111111"}, session
+    )
+    assert result["verified_phone"] == "+251911111111"
+    assert result["verified_email"] is None
+
+
+@pytest.mark.asyncio
+async def test_confirmed_phone_must_match_authenticated_token_for_operator():
+    session = Session([Result({
+        "email": None, "email_confirmed_at": None,
+        "phone": "+251911111111", "phone_confirmed_at": "2026-12-17T10:00:00Z",
+    })])
+    with pytest.raises(HTTPException) as error:
+        await route.require_verified_active_user(
+            {"user_id": "11111111-1111-1111-1111-111111111111", "account_status": "active"},
+            {"phone": "+251922222222"}, session
+        )
+    assert error.value.status_code == 403
