@@ -1072,7 +1072,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
             return Card(child: ListTile(
               leading: const Icon(Icons.support_agent),
               title: Text('Request ${item['id'].toString().substring(0, 8)}'),
-              subtitle: Text('${item['request_note']}\nStatus: ${item['status']}'),
+              subtitle: Text('${item['request_note']}\nStatus: ${item['status']}${item['booking_id'] == null ? '' : '\nBooking: ${item['booking_id']} (payment required)'}'),
               isThreeLine: true,
             ));
           }).toList());
