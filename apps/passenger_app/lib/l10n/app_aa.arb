@@ -158,5 +158,17 @@
   "bookingPending": "Eega",
   "bookingConfirmed": "Xiqe",
   "bookingCancelled": "Abba geytime",
-  "bookingRefunded": "Lacag abba geytime"
+  "bookingRefunded": "Lacag abba geytime",
+  "walletUnavailable": "Boorsa mango",
+  "availableWalletBalance": "Boorsah lacag xiqe",
+  "walletFundingDisabled": "Boorsa lacag culus kee lacag baxsiyya mango.",
+  "walletHistory": "Boorsah taarikh",
+  "noWalletTransactions": "Tama waqdi boorsah transaction mango.",
+  "walletServicesDisabled": "Xaqiijimte kaffaltih kee payout service qindaa'ik naharal lacag culus, baxsiyya kee boorsah kaffalti abba geytime.",
+  "credit": "Lacag culus",
+  "debit": "Lacag baxsiyya",
+  "callCenterRequest": "Essero",
+  "requestStatus": "Xiqe",
+  "bookingReference": "Booking",
+  "paymentRequired": "Kaffalti faxa"
 }
