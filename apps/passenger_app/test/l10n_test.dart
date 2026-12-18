@@ -47,6 +47,18 @@ void main() {
       expect(l10n.seatLabel, isNotEmpty);
       expect(l10n.departureLabel, isNotEmpty);
       expect(l10n.keepQrPrivate, isNotEmpty);
+      expect(l10n.cancelSeatHoldTitle, isNotEmpty);
+      expect(l10n.cancelSeatHoldMessage, isNotEmpty);
+      expect(l10n.keepBooking, isNotEmpty);
+      expect(l10n.cancelHold, isNotEmpty);
+      expect(l10n.seatHoldCancelled, isNotEmpty);
+      expect(l10n.couldNotCancelBooking, isNotEmpty);
+      expect(l10n.requestBookingCancellation, isNotEmpty);
+      expect(l10n.cancellationReason, isNotEmpty);
+      expect(l10n.cancellationReasonHint, isNotEmpty);
+      expect(l10n.submitRequest, isNotEmpty);
+      expect(l10n.cancellationRequestSubmitted, isNotEmpty);
+      expect(l10n.cancellationRequestError, isNotEmpty);
       expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
       observed.add(l10n.journeyStartsHere);
     }
