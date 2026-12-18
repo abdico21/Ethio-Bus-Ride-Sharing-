@@ -23,7 +23,8 @@ void main() {
 
     expect(find.text('Driver sign in'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('Email'), findsOneWidget);
+    // "Email" appears in both the sign-in method chip and the email field label.
+    expect(find.text('Email'), findsNWidgets(2));
     expect(find.text('Phone number'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
   });
