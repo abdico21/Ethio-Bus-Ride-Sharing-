@@ -51,5 +51,10 @@
   "searchBuses": "Raadi basas",
   "chooseRoutePrompt": "Dooro jidkaaga oo raadi basaska la heli karo.",
   "noUpcomingTrips": "Safarro soo socda lagama helin jidkan.",
-  "perSeat": "kursigiiba"
+  "perSeat": "kursigiiba",
+  "invalidPhoneNumber": "Geli lambar telefoon oo sax ah, tusaale +251912345678.",
+  "invalidEmailAddress": "Geli cinwaan iimayl oo sax ah.",
+  "passwordTooShort": "Furaha sirta ahi waa inuu ugu yaraan 8 xaraf ahaadaa.",
+  "couldNotLoadCities": "Magaalooyinka lama soo rari karin",
+  "couldNotSearchTrips": "Safarrada lama raadin karin"
 }
