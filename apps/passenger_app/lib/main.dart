@@ -1018,12 +1018,12 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
       if (mounted) {
         setState(() { consent = false; bookingConsent = false; selectedTripId = null; requests = widget.api.myCallCenterRequests(); });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Your assistance request was submitted.')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.assistanceRequestSubmitted)),
         );
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not submit request: $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotSubmitRequest}: $e')),
       );
     } finally {
       if (mounted) setState(() => submitting = false);
@@ -1034,25 +1034,25 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      Text('Call-center booking assistance', style: Theme.of(context).textTheme.titleLarge),
+      Text(AppLocalizations.of(context)!.callCenterTitle, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
-      const Text('Choose a trip if you want staff to help reserve a seat. An assistance request does not reserve a seat or make a payment.'),
+      Text(AppLocalizations.of(context)!.callCenterIntro),
       const SizedBox(height: 12),
       FutureBuilder<List<dynamic>>(
         future: tripOptions,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return Text('Upcoming trips could not be loaded: ${snapshot.error}');
+          if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.upcomingTripsLoadError}: ${snapshot.error}');
           if (!snapshot.hasData) return const LinearProgressIndicator();
           final trips = snapshot.data!;
           return DropdownButtonFormField<String?>(
             value: selectedTripId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Trip (optional)',
+              labelText: AppLocalizations.of(context)!.optionalTrip,
               border: OutlineInputBorder(),
             ),
             items: [
-              const DropdownMenuItem<String?>(value: null, child: Text('General booking help')),
+              DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.generalBookingHelp)),
               ...trips.map((raw) {
                 final trip = Map<String, dynamic>.from(raw);
                 final departure = trip['departure_at']?.toString() ?? '';
@@ -1074,8 +1074,8 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
         maxLines: 5,
         maxLength: 1000,
         decoration: const InputDecoration(
-          labelText: 'How can we help?',
-          hintText: 'Tell us your route or booking question.',
+          labelText: AppLocalizations.of(context)!.howCanWeHelp,
+          hintText: AppLocalizations.of(context)!.callCenterNoteHint,
           border: OutlineInputBorder(),
         ),
       ),
@@ -1084,33 +1084,33 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
           contentPadding: EdgeInsets.zero,
           value: bookingConsent,
           onChanged: (value) => setState(() => bookingConsent = value ?? false),
-          title: const Text('I authorize the call-center staff to create one temporary seat reservation for me on this selected trip. I understand payment is still required.'),
+          title: Text(AppLocalizations.of(context)!.assistedBookingConsent),
           controlAffinity: ListTileControlAffinity.leading,
         ),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         value: consent,
         onChanged: (value) => setState(() => consent = value ?? false),
-        title: const Text('I consent to an authorized call-center staff member contacting me about this request.'),
+        title: Text(AppLocalizations.of(context)!.staffContactConsent),
         controlAffinity: ListTileControlAffinity.leading,
       ),
       FilledButton.icon(
         onPressed: submitting || !consent || (selectedTripId != null && !bookingConsent) || noteController.text.trim().length < 3 ? null : submit,
         icon: submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
-        label: const Text('Request assistance'),
+        label: Text(AppLocalizations.of(context)!.requestAssistance),
       ),
       const Divider(height: 32),
       Row(children: [
-        Expanded(child: Text('My requests', style: Theme.of(context).textTheme.titleMedium)),
+        Expanded(child: Text(AppLocalizations.of(context)!.myRequests, style: Theme.of(context).textTheme.titleMedium)),
         IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
       ]),
       FutureBuilder<List<dynamic>>(
         future: requests,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError) return Text('Could not load requests: ${snapshot.error}');
+          if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadRequests}: ${snapshot.error}');
           final items = snapshot.data ?? [];
-          if (items.isEmpty) return const Text('You have not submitted an assistance request.');
+          if (items.isEmpty) return Text(AppLocalizations.of(context)!.noAssistanceRequests);
           return Column(children: items.map((raw) {
             final item = Map<String, dynamic>.from(raw);
             return Card(child: ListTile(
