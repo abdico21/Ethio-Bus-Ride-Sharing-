@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "ጥያቄዎችን መጫን አልተቻለም",
   "noAssistanceRequests": "እስካሁን የእርዳታ ጥያቄ አላቀረቡም።",
   "assistanceRequestSubmitted": "የእርዳታ ጥያቄዎ ተልኳል።",
-  "couldNotSubmitRequest": "ጥያቄውን ማቅረብ አልተቻለም"
+  "couldNotSubmitRequest": "ጥያቄውን ማቅረብ አልተቻለም",
+  "bankTransfer": "የባንክ ዝውውር",
+  "officialReceivingAccount": "ኦፊሴላዊ ተቀባይ ሂሳብ",
+  "bankTransferInstructions": "ገንዘቡን ከላይ ወደተገለጸው ኦፊሴላዊ ሂሳብ ብቻ ያስተላልፉ። ኦፕሬተሩ የዝውውር ማጣቀሻዎን ከባንክ መግለጫ ጋር ያነጻጽራል። ዝውውሩ እስኪጠናቀቅ ድረስ አያስገቡ።",
+  "bankTransactionReference": "የባንክ ግብይት ማጣቀሻ",
+  "sendingAccountName": "በላኪው ሂሳብ ላይ ያለ ስም",
+  "sendingAccountLastFour": "የላኪው ሂሳብ የመጨረሻ አራት አሃዞች",
+  "submitting": "በመላክ ላይ…",
+  "submitTransferDetails": "የዝውውር ዝርዝሮችን ላክ",
+  "transferSubmittedForReview": "ዝውውሩ ለግምገማ ተልኳል",
+  "privateProofAttached": "የግል የክፍያ ማስረጃ ተያይዟል",
+  "choosePaymentReceipt": "የክፍያ ደረሰኝ ምስል ምረጥ",
+  "changeSelectedImage": "የተመረጠውን ምስል ቀይር",
+  "uploadingPrivately": "በግል በመጫን ላይ…",
+  "uploadProofImage": "የማስረጃ ምስል ጫን",
+  "done": "ተጠናቋል"
 }
