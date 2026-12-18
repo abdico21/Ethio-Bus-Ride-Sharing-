@@ -657,10 +657,10 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
     final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
     final submitted = submissionId != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Bank transfer')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.bankTransfer)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Official receiving account', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(AppLocalizations.of(context)!.officialReceivingAccount, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
           Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
@@ -668,39 +668,39 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
           Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
         ]))),
         const SizedBox(height: 10),
-        const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
+        Text(AppLocalizations.of(context)!.bankTransferInstructions),
         if (!submitted) ...[
           const SizedBox(height: 16),
-          TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
+          TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
+          TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
-          FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit transfer details')),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, border: OutlineInputBorder())),
+          FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? AppLocalizations.of(context)!.submitting : AppLocalizations.of(context)!.submitTransferDetails)),
         ] else ...[
           const SizedBox(height: 16),
           const ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.check_circle_outline, color: brandGreen),
-            title: Text('Transfer submitted for review'),
+            title: Text(AppLocalizations.of(context)!.transferSubmittedForReview),
             subtitle: Text('Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.'),
           ),
           if (proofAttached)
-            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.verified, color: brandGreen), title: Text('Private proof image attached'))
+            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
           else ...[
             OutlinedButton.icon(
               onPressed: proofBusy ? null : chooseProof,
               icon: const Icon(Icons.image_outlined),
-              label: Text(selectedProof == null ? 'Choose payment receipt image' : 'Change selected image'),
+              label: Text(selectedProof == null ? AppLocalizations.of(context)!.choosePaymentReceipt : AppLocalizations.of(context)!.changeSelectedImage),
             ),
             if (selectedProof != null) Text('Selected: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
             FilledButton.icon(
               onPressed: proofBusy || selectedProof == null ? null : uploadProof,
               icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-              label: Text(proofBusy ? 'Uploading privately…' : 'Upload proof image'),
+              label: Text(proofBusy ? AppLocalizations.of(context)!.uploadingPrivately : AppLocalizations.of(context)!.uploadProofImage),
             ),
           ],
-          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.done)),
         ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 10),
