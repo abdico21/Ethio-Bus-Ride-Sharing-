@@ -21,7 +21,7 @@ async def require_verified_driver_applicant(
 ) -> dict[str, Any]:
     """Require a confirmed email OR phone belonging to the authenticated Supabase user."""
     result = await session.execute(text("""
-        select email, email_confirmed_at, phone, phone_confirmed_at
+        select email, email_confirmed_at, phone, phone_confirmed_at, raw_user_meta_data
         from auth.users
         where id = :user_id
     """), {"user_id": user["user_id"]})
@@ -33,7 +33,10 @@ async def require_verified_driver_applicant(
     phone = auth_user.get("phone")
     email_verified = bool(auth_user.get("email_confirmed_at") and email)
     phone_verified = bool(auth_user.get("phone_confirmed_at") and phone)
-    if not (email_verified or phone_verified):
+    metadata = auth_user.get("raw_user_meta_data") or {}
+    phone_password_account = bool(metadata.get("phone_login") and metadata.get("phone_e164"))
+    # Phone/password accounts intentionally have no proof of phone ownership.
+    if not (email_verified or phone_verified or phone_password_account):
         raise HTTPException(403, "Verify your email address or phone number before submitting or viewing a driver application.")
 
     token_email = claims.get("email")
@@ -47,6 +50,7 @@ async def require_verified_driver_applicant(
         **user,
         "verified_email": email if email_verified else None,
         "verified_phone": phone if phone_verified else None,
+        "unverified_phone": metadata.get("phone_e164") if phone_password_account else None,
     }
 
 
