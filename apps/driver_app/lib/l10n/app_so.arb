@@ -14,5 +14,16 @@
   "afaanOromo": "Afaan Oromo",
   "tigrinya": "Tigrinya",
   "somali": "Soomaali",
-  "afar": "Canfar"
+  "afar": "Canfar",
+  "confirmMobileNumber": "Xaqiiji lambarka taleefankaaga",
+  "joinAsDriver": "Ku biir Ethio Bus adigoo darawal ah",
+  "welcomeBackDriver": "Ku soo dhawoow, darawal",
+  "email": "Iimayl",
+  "phoneNumber": "Lambarka taleefanka",
+  "phoneNumberHint": "+251912345678 ama 0912345678",
+  "password": "Furaha sirta",
+  "passwordMinLength": "Isticmaal ugu yaraan 8 xaraf.",
+  "smsCodeSentTo": "Geli koodhka SMS ee loo diray {phone}.",
+  "smsVerificationCode": "Koodhka xaqiijinta SMS",
+  "resendCode": "Dib u dir koodhka"
 }
