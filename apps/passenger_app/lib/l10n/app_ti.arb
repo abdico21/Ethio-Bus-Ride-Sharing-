@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "ሕቶታት ምጽዓን ኣይተኻእለን",
   "noAssistanceRequests": "ክሳብ ሕጂ ሕቶ ሓገዝ ኣየቕረብኩምን።",
   "assistanceRequestSubmitted": "ሕቶ ሓገዝኩም ተላኢኹ።",
-  "couldNotSubmitRequest": "ሕቶ ምቕራብ ኣይተኻእለን"
+  "couldNotSubmitRequest": "ሕቶ ምቕራብ ኣይተኻእለን",
+  "bankTransfer": "ምስግጋር ባንክ",
+  "officialReceivingAccount": "ወግዓዊ ሕሳብ ተቐባሊ",
+  "bankTransferInstructions": "ገንዘብ ናብቲ ኣብ ላዕሊ ዘሎ ወግዓዊ ሕሳብ ጥራይ ኣሰጋግሩ። ኦፕሬተር ሪፈረንስኩም ምስ መግለጺ ባንክ ከነጻጽሮ እዩ። ምስግጋር ክሳብ ዝውዳእ ኣይተቕርቡ።",
+  "bankTransactionReference": "ሪፈረንስ ግብይት ባንክ",
+  "sendingAccountName": "ስም ኣብ ሕሳብ ሰዳዲ",
+  "sendingAccountLastFour": "ናይ መወዳእታ ኣርባዕተ ቁጽሪ ሕሳብ ሰዳዲ",
+  "submitting": "ይልኣኽ ኣሎ…",
+  "submitTransferDetails": "ዝርዝር ምስግጋር ስደድ",
+  "transferSubmittedForReview": "ምስግጋር ንግምገማ ተላኢኹ",
+  "privateProofAttached": "ውልቃዊ መርትዖ ክፍሊት ተታሒዙ",
+  "choosePaymentReceipt": "ምስሊ ደረሰኝ ክፍሊት ምረጽ",
+  "changeSelectedImage": "ዝተመርጸ ምስሊ ቀይር",
+  "uploadingPrivately": "ብውልቂ ይጽዓን ኣሎ…",
+  "uploadProofImage": "ምስሊ መርትዖ ጽዓን",
+  "done": "ተወዲኡ"
 }
