@@ -117,6 +117,10 @@ jobs:
         if: matrix.app == 'passenger'
         run: python3 .github/scripts/patch_passenger_auth.py
 
+      - name: Configure Driver auth callback
+        if: matrix.app == 'driver'
+        run: python3 .github/scripts/patch_driver_auth.py
+
       - name: Configure Operator auth callback
         if: matrix.app == 'operator'
         run: python3 .github/scripts/patch_operator_auth.py
