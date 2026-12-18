@@ -59,6 +59,16 @@ void main() {
       expect(l10n.submitRequest, isNotEmpty);
       expect(l10n.cancellationRequestSubmitted, isNotEmpty);
       expect(l10n.cancellationRequestError, isNotEmpty);
+      expect(l10n.walletUnavailable, isNotEmpty);
+      expect(l10n.availableWalletBalance, isNotEmpty);
+      expect(l10n.walletFundingDisabled, isNotEmpty);
+      expect(l10n.walletHistory, isNotEmpty);
+      expect(l10n.noWalletTransactions, isNotEmpty);
+      expect(l10n.walletServicesDisabled, isNotEmpty);
+      expect(l10n.callCenterRequest, isNotEmpty);
+      expect(l10n.requestStatus, isNotEmpty);
+      expect(l10n.bookingReference, isNotEmpty);
+      expect(l10n.paymentRequired, isNotEmpty);
       expect(l10n.bookingPending, isNotEmpty);
       expect(l10n.bookingConfirmed, isNotEmpty);
       expect(l10n.bookingCancelled, isNotEmpty);
