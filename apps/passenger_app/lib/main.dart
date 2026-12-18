@@ -488,10 +488,12 @@ class _BookingsPageState extends State<BookingsPage> {
           final b = Map<String, dynamic>.from(e);
           final expired = b['hold_expired'] == true;
           final pending = b['status'] == 'pending' && !expired;
+          final rawStatus = b['status']?.toString() ?? '';
+          final statusLabel = rawStatus == 'pending' ? AppLocalizations.of(context)!.bookingPending : rawStatus == 'confirmed' ? AppLocalizations.of(context)!.bookingConfirmed : (rawStatus == 'cancelled' || rawStatus == 'canceled') ? AppLocalizations.of(context)!.bookingCancelled : rawStatus == 'refunded' ? AppLocalizations.of(context)!.bookingRefunded : rawStatus;
           final amount = ((b['amount_minor'] as num) / 100).toStringAsFixed(2);
           final departure = b['departure_at'] == null ? AppLocalizations.of(context)!.departureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('${AppLocalizations.of(context)!.seatLabel} ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? AppLocalizations.of(context)!.expired : b['status'].toString()))]),
+            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('${AppLocalizations.of(context)!.seatLabel} ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? AppLocalizations.of(context)!.expired : statusLabel))]),
             Text(departure), Text('${b['currency']} $amount'),
             Text('${AppLocalizations.of(context)!.bookingLabel} ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (b['status'] == 'refunded')
