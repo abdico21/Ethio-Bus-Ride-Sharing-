@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "ቅድሚ ምምዝጋብ ምህላው መቐመጢ ክቕየር ይኽእል። ዝተዓወተ ምምዝጋብ ግዝያዊ ምሓዝ እዩ፣ ዝተኸፍለ ቲኬት ኣይኮነን።",
   "available": "ይርከብ",
   "reserved": "ተሓዚ",
-  "selected": "ተመሪጹ"
+  "selected": "ተመሪጹ",
+  "callCenterTitle": "ሓገዝ ምዝገባ ቦታ ማእከል ጻውዒት",
+  "callCenterIntro": "ሰራሕተኛታት መቐመጢ ክምዝግቡልኩም እንተደሊኹም ጉዕዞ ምረጹ። ሕቶ ሓገዝ መቐመጢ ኣይሕዝን ወይ ክፍሊት ኣይፍጽምን።",
+  "optionalTrip": "ጉዕዞ (ኣማራጺ)",
+  "generalBookingHelp": "ሓፈሻዊ ሓገዝ ምዝገባ",
+  "howCanWeHelp": "ብኸመይ ክንሕግዘኩም?",
+  "callCenterNoteHint": "መንገድኹም ወይ ሕቶ ምዝገባኹም ግለጹ።",
+  "assistedBookingConsent": "ሰራሕተኛታት ማእከል ጻውዒት ኣብዚ ጉዕዞ ሓደ ግዝያዊ መቐመጢ ክሕዙለይ እፈቅድ። ክፍሊት ከም ዘድሊ ተረዲአ ኣለኹ።",
+  "staffContactConsent": "ፍቓድ ዘለዎ ሰራሕተኛ ማእከል ጻውዒት ብዛዕባ እዚ ሕቶ ክረኽበኒ እሰማማዕ።",
+  "requestAssistance": "ሓገዝ ሕተት",
+  "myRequests": "ሕቶታተይ",
+  "upcomingTripsLoadError": "ዝመጽኡ ጉዕዞታት ምጽዓን ኣይተኻእለን",
+  "couldNotLoadRequests": "ሕቶታት ምጽዓን ኣይተኻእለን",
+  "noAssistanceRequests": "ክሳብ ሕጂ ሕቶ ሓገዝ ኣየቕረብኩምን።",
+  "assistanceRequestSubmitted": "ሕቶ ሓገዝኩም ተላኢኹ።",
+  "couldNotSubmitRequest": "ሕቶ ምቕራብ ኣይተኻእለን"
 }
