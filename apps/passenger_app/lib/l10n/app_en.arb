@@ -158,5 +158,17 @@
   "bookingPending": "Pending",
   "bookingConfirmed": "Confirmed",
   "bookingCancelled": "Cancelled",
-  "bookingRefunded": "Refunded"
+  "bookingRefunded": "Refunded",
+  "walletUnavailable": "Wallet unavailable",
+  "availableWalletBalance": "Available wallet balance",
+  "walletFundingDisabled": "Wallet funding and withdrawals are not enabled.",
+  "walletHistory": "Wallet history",
+  "noWalletTransactions": "No wallet transactions yet.",
+  "walletServicesDisabled": "Adding money, withdrawals, and wallet payments are disabled until verified payment and payout services are configured.",
+  "credit": "Credit",
+  "debit": "Debit",
+  "callCenterRequest": "Request",
+  "requestStatus": "Status",
+  "bookingReference": "Booking",
+  "paymentRequired": "payment required"
 }
