@@ -61,5 +61,8 @@
   "couldNotLoadSeats": "መቐመጥቲ ምጽዓን ኣይተኻእለን",
   "reserving": "ይምዝገብ ኣሎ…",
   "reserveSelectedSeat": "ዝተመርጸ መቐመጢ ምዝገብ",
-  "seatAvailabilityNotice": "ቅድሚ ምምዝጋብ ምህላው መቐመጢ ክቕየር ይኽእል። ዝተዓወተ ምምዝጋብ ግዝያዊ ምሓዝ እዩ፣ ዝተኸፍለ ቲኬት ኣይኮነን።"
+  "seatAvailabilityNotice": "ቅድሚ ምምዝጋብ ምህላው መቐመጢ ክቕየር ይኽእል። ዝተዓወተ ምምዝጋብ ግዝያዊ ምሓዝ እዩ፣ ዝተኸፍለ ቲኬት ኣይኮነን።",
+  "available": "ይርከብ",
+  "reserved": "ተሓዚ",
+  "selected": "ተመሪጹ"
 }
