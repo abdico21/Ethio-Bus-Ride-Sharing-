@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ethio_bus_passenger/l10n/app_localizations.dart';
 
@@ -7,19 +7,42 @@ void main() {
     final languageCodes = AppLocalizations.supportedLocales
         .map((locale) => locale.languageCode)
         .toSet();
-    expect(
-      languageCodes,
-      containsAll(<String>{'en', 'am', 'om', 'ti', 'so', 'aa'}),
-    );
+    expect(languageCodes, containsAll(<String>{'en', 'am', 'om', 'ti', 'so', 'aa'}));
   });
 
-  test('Afar and other locale catalogs can be loaded', () async {
+  test('Passenger authentication and trip labels load in all six locales', () async {
+    final observed = <String>{};
     for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
-      final localization = await AppLocalizations.delegate.load(Locale(code));
-      expect(localization.appTitle, isNotEmpty);
-      expect(localization.chooseLanguage, isNotEmpty);
-      expect(localization.settings, isNotEmpty);
-      expect(localization.languageSettings, isNotEmpty);
+      final l10n = await AppLocalizations.delegate.load(Locale(code));
+      expect(l10n.appTitle, isNotEmpty);
+      expect(l10n.chooseLanguage, isNotEmpty);
+      expect(l10n.settings, isNotEmpty);
+      expect(l10n.journeyStartsHere, isNotEmpty);
+      expect(l10n.phoneNumber, isNotEmpty);
+      expect(l10n.signIn, isNotEmpty);
+      expect(l10n.findTrips, isNotEmpty);
+      expect(l10n.searchBuses, isNotEmpty);
+      expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
+      observed.add(l10n.journeyStartsHere);
+    }
+    expect(observed.length, 6, reason: 'Each supported locale should display its own journey welcome text.');
+  });
+
+  testWidgets('localized Passenger labels render in a MaterialApp', (tester) async {
+    for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(code),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(builder: (context) => Scaffold(
+          body: Column(children: [
+            Text(AppLocalizations.of(context)!.journeyStartsHere),
+            Text(AppLocalizations.of(context)!.searchBuses),
+          ]),
+        )),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text((await AppLocalizations.delegate.load(Locale(code))).journeyStartsHere), findsOneWidget);
     }
   });
 }
