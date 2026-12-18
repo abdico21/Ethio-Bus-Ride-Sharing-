@@ -592,7 +592,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         submissionId = result['id']?.toString();
         operatorId = result['operator_id']?.toString();
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(AppLocalizations.of(context)!.transferSubmittedNotice),
       ));
     } catch (e) {
@@ -647,7 +647,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       await widget.api.attachBankTransferProof(submission, objectPath);
       if (!mounted) return;
       setState(() => proofAttached = true);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
     } catch (e) {
       if (mounted) setState(() => error = '${AppLocalizations.of(context)!.proofUploadFailed}: $e');
     } finally {
@@ -728,7 +728,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
     if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.alertsLoadError}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.retry))]));
     final items = snapshot.data ?? [];
-    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text(AppLocalizations.of(context)!.alertsEmpty))]));
+    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: [const SizedBox(height: 180), Center(child: Text(AppLocalizations.of(context)!.alertsEmpty))]));
     return RefreshIndicator(onRefresh: refresh, child: ListView(children: items.map((raw) { final n = Map<String, dynamic>.from(raw); final read = n['read_at'] != null; return Card(child: ListTile(leading: Icon(read ? Icons.notifications_none : Icons.notifications_active, color: read ? Colors.grey : brandGreen), title: Text(n['title'] ?? AppLocalizations.of(context)!.notification, style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold)), subtitle: Text('${n['body'] ?? ''}\n${n['created_at'] ?? ''}'), isThreeLine: true, onTap: read ? null : () async { try { await widget.api.markNotificationRead(n['id'].toString()); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.alertUpdateError}: $e'))); } })); }).toList()));
   });
 }
@@ -818,7 +818,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
       try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
       await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => sending = false); }
