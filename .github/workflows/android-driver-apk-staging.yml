@@ -43,6 +43,8 @@ jobs:
       - name: Generate isolated staging Android package
         working-directory: apps/driver_app
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_driver_v2 .
+      - name: Configure Driver Supabase email confirmation deep link
+        run: python3 .github/scripts/patch_driver_auth.py
       - name: Verify unique package ID
         working-directory: apps/driver_app
         shell: bash
