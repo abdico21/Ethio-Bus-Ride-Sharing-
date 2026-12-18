@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "Codsih yasmiteh ma duudumtem",
   "noAssistanceRequests": "Takkayih cato codsi ma rubtem.",
   "assistanceRequestSubmitted": "Ku cato codsi rubtime.",
-  "couldNotSubmitRequest": "Codsi rubuh ma duudumtem"
+  "couldNotSubmitRequest": "Codsi rubuh ma duudumtem",
+  "bankTransfer": "Bank lacag diris",
+  "officialReceivingAccount": "Rasmiga lacag aqbal account",
+  "bankTransferInstructions": "Lacagta korih rasmiga account fanah qofa rub. Operator wabii transfer bank statement waliin xaqiiji. Transfer dhamme waytek rubin.",
+  "bankTransactionReference": "Bank transaction reference",
+  "sendingAccountName": "Lacag dirah account magac",
+  "sendingAccountLastFour": "Dirah accountih dambey afur digit",
+  "submitting": "Rubam yanim…",
+  "submitTransferDetails": "Transfer detail rub",
+  "transferSubmittedForReview": "Transfer xaqiijem fanah rubtime",
+  "privateProofAttached": "Private payment proof addime",
+  "choosePaymentReceipt": "Payment receipt sawir doorit",
+  "changeSelectedImage": "Doorime sawir beddel",
+  "uploadingPrivately": "Private upload yanim…",
+  "uploadProofImage": "Proof sawir upload",
+  "done": "Dhamme"
 }
