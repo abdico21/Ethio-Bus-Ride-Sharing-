@@ -154,5 +154,9 @@
   "requestCancellationRefund": "Haquu / maallaqa deebisuu gaafadhu",
   "cancelSeatHold": "Qabannaa teessoo haqi",
   "submitBankTransfer": "Dabarsa baankii galchi",
-  "expiredHoldNotice": "Qabannaan yeroo murtaa'e kun yeroon isaa darbeera. Teessoo bilisaa filachuun irra deebi'ii qabsiisi."
+  "expiredHoldNotice": "Qabannaan yeroo murtaa'e kun yeroon isaa darbeera. Teessoo bilisaa filachuun irra deebi'ii qabsiisi.",
+  "bookingPending": "Eegaa jira",
+  "bookingConfirmed": "Mirkanaa'eera",
+  "bookingCancelled": "Haqameera",
+  "bookingRefunded": "Deebi'eera"
 }
