@@ -1,6 +1,13 @@
-name: Staging — Manually build and release all four Android APKs
+name: Staging — Automatically build and release all four Android APKs
 
 on:
+  push:
+    branches:
+      - staging
+    paths:
+      - 'apps/**'
+      - '.github/scripts/**'
+      - '.github/workflows/staging-four-apk-release.yml'
   workflow_dispatch:
     inputs:
       release_title:
