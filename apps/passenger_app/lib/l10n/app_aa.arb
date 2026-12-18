@@ -236,5 +236,6 @@
   "notConfigured": "Qindaa'ik mango",
   "bookingStillPending": "Booking eega. QR ticket operator deposit xaqiijiyya lakal qofa xiqe.",
   "selectedFile": "Doorimte",
-  "receiptEvidenceNotice": "Receipt image supporting evidence qofa. Operator bank transaction xaqiijiyya. Password, PIN kee one-time code ma rubin."
+  "receiptEvidenceNotice": "Receipt image supporting evidence qofa. Operator bank transaction xaqiijiyya. Password, PIN kee one-time code ma rubin.",
+  "myReports": "Yi warisitte"
 }
