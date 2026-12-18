@@ -15,6 +15,39 @@ const apiBaseUrl = String.fromEnvironment(
 );
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Phone numbers are account identifiers only; this flow does not verify ownership or send SMS.
+Future<void> authenticateWithPhonePassword({
+  required String phone,
+  required String password,
+  required bool createAccount,
+  String? fullName,
+}) async {
+  final response = await Dio().post(
+    '$supabaseUrl/functions/v1/phone-password-auth',
+    data: {
+      'mode': createAccount ? 'signup' : 'login',
+      'phone': phone,
+      'password': password,
+      if (createAccount && fullName != null && fullName.trim().isNotEmpty)
+        'full_name': fullName.trim(),
+    },
+    options: Options(
+      sendTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: {
+        'apikey': supabaseAnonKey,
+        'Authorization': 'Bearer $supabaseAnonKey',
+        'Accept': 'application/json',
+      },
+    ),
+  );
+  final refreshToken = response.data is Map ? response.data['refresh_token'] : null;
+  if (refreshToken is! String || refreshToken.isEmpty) {
+    throw Exception('The authentication service did not return a session.');
+  }
+  await Supabase.instance.client.auth.setSession(refreshToken);
+}
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -280,19 +313,9 @@ class _SignInPageState extends State<SignInPage> {
     try {
       if (createAccount) {
         if (usePhone) {
-          final result = await Supabase.instance.client.auth.signUp(
-            phone: phoneValue,
-            password: passwordValue,
-          );
-          if (result.session == null) {
-            if (mounted) setState(() {
-              awaitingPhoneOtp = true;
-              info = 'A verification code was sent by SMS to $phoneValue. Enter it below to verify your number.';
-            });
-          } else {
-            if (mounted) setState(() => info =
-                'Phone account created. Next, submit your driving licence application for administrator review.');
-          }
+          await authenticateWithPhonePassword(phone: phoneValue, password: passwordValue, createAccount: true);
+          if (mounted) setState(() => info =
+              'Phone/password account created. Your phone number is not verified. Submit your driving licence application for administrator review.');
         } else {
           final result = await Supabase.instance.client.auth.signUp(
             email: emailValue,
@@ -303,9 +326,7 @@ class _SignInPageState extends State<SignInPage> {
           }
         }
       } else if (usePhone) {
-        await Supabase.instance.client.auth.signInWithPassword(
-          phone: phoneValue, password: passwordValue,
-        );
+        await authenticateWithPhonePassword(phone: phoneValue, password: passwordValue, createAccount: false);
       } else {
         await Supabase.instance.client.auth.signInWithPassword(
           email: emailValue, password: passwordValue,
@@ -445,7 +466,7 @@ class _SignInPageState extends State<SignInPage> {
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
-                      'Phone registration requires SMS verification. SMS delivery must be enabled for this Supabase project.',
+                      'Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.',
                       textAlign: TextAlign.center,
                     ),
                   ),

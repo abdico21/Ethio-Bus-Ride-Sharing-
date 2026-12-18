@@ -7,20 +7,20 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_active_user, require_roles, require_user
+from app.core.auth import require_accessible_user, require_roles, require_user
 from app.core.db import get_session
 
 router = APIRouter()
 
 
 async def require_verified_active_user(
-    user: dict = Depends(require_active_user),
+    user: dict = Depends(require_accessible_user),
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Require a confirmed email OR phone belonging to the authenticated Supabase user."""
     result = await session.execute(text("""
-        select email, email_confirmed_at, phone, phone_confirmed_at
+        select email, email_confirmed_at, phone, phone_confirmed_at, raw_user_meta_data
         from auth.users
         where id = :user_id
     """), {"user_id": user["user_id"]})
@@ -30,9 +30,12 @@ async def require_verified_active_user(
 
     email = auth_user.get("email")
     phone = auth_user.get("phone")
-    email_verified = bool(auth_user.get("email_confirmed_at") and email)
+    metadata = auth_user.get("raw_user_meta_data") or {}
+    phone_password_account = bool(metadata.get("phone_login") and metadata.get("phone_e164"))
+    email_verified = bool(auth_user.get("email_confirmed_at") and email) and not phone_password_account
     phone_verified = bool(auth_user.get("phone_confirmed_at") and phone)
-    if not (email_verified or phone_verified):
+    # Phone/password accounts intentionally have no proof of phone ownership.
+    if not (email_verified or phone_verified or phone_password_account):
         raise HTTPException(403, "Verify your representative email address or phone number before submitting or viewing an association application.")
 
     token_email = claims.get("email")
@@ -46,6 +49,7 @@ async def require_verified_active_user(
         **user,
         "verified_email": email if email_verified else None,
         "verified_phone": phone if phone_verified else None,
+        "unverified_phone": metadata.get("phone_e164") if phone_password_account else None,
     }
 
 

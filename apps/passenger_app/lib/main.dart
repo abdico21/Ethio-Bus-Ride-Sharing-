@@ -17,6 +17,39 @@ import 'package:uuid/uuid.dart';
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Phone numbers are account identifiers only; this flow does not verify ownership or send SMS.
+Future<void> authenticateWithPhonePassword({
+  required String phone,
+  required String password,
+  required bool createAccount,
+  String? fullName,
+}) async {
+  final response = await Dio().post(
+    '$supabaseUrl/functions/v1/phone-password-auth',
+    data: {
+      'mode': createAccount ? 'signup' : 'login',
+      'phone': phone,
+      'password': password,
+      if (createAccount && fullName != null && fullName.trim().isNotEmpty)
+        'full_name': fullName.trim(),
+    },
+    options: Options(
+      sendTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: {
+        'apikey': supabaseAnonKey,
+        'Authorization': 'Bearer $supabaseAnonKey',
+        'Accept': 'application/json',
+      },
+    ),
+  );
+  final refreshToken = response.data is Map ? response.data['refresh_token'] : null;
+  if (refreshToken is! String || refreshToken.isEmpty) {
+    throw Exception('The authentication service did not return a session.');
+  }
+  await Supabase.instance.client.auth.setSession(refreshToken);
+}
+
 const brandGreen = Color(0xff0F6F3A);
 const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
 
@@ -201,15 +234,14 @@ class _AuthPageState extends State<AuthPage> {
     try {
       if (createAccount) {
         if (usePhone) {
-          final result = await Supabase.instance.client.auth.signUp(phone: phoneValue, password: password.text);
-          if (result.session == null) { setState(() { awaitingOtp = true; info = AppLocalizations.of(context)!.smsCodeSentTo(phoneValue); }); }
-          else { setState(() => info = AppLocalizations.of(context)!.passengerAccountCreated); }
+          await authenticateWithPhonePassword(phone: phoneValue, password: password.text, createAccount: true);
+          if (mounted) setState(() => info = 'Account created. Your phone number is not verified; keep your password safe.');
         } else {
           final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: passengerAuthRedirectUrl);
           if (result.session == null) setState(() => info = AppLocalizations.of(context)!.checkEmailConfirm);
         }
       } else if (usePhone) {
-        await Supabase.instance.client.auth.signInWithPassword(phone: phoneValue, password: password.text);
+        await authenticateWithPhonePassword(phone: phoneValue, password: password.text, createAccount: false);
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
       }
