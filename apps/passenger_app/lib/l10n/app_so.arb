@@ -154,5 +154,9 @@
   "requestCancellationRefund": "Codso joojin / lacag-celin",
   "cancelSeatHold": "Jooji qabashada kursiga",
   "submitBankTransfer": "Gudbi wareejinta bangiga",
-  "expiredHoldNotice": "Qabashadan ku-meel-gaarka ah waqtigeedu wuu dhammaaday. Dooro kursi bannaan si aad mar kale u qabsato."
+  "expiredHoldNotice": "Qabashadan ku-meel-gaarka ah waqtigeedu wuu dhammaaday. Dooro kursi bannaan si aad mar kale u qabsato.",
+  "bookingPending": "Sugaya",
+  "bookingConfirmed": "La xaqiijiyay",
+  "bookingCancelled": "La joojiyay",
+  "bookingRefunded": "Lacagtii waa la celiyay"
 }
