@@ -23,8 +23,9 @@ Future<void> authenticateWithPhonePassword({
   String? fullName,
 }) async {
   final response = await Dio().post(
-    '$apiBaseUrl/auth/phone/${createAccount ? 'signup' : 'login'}',
+    '$supabaseUrl/functions/v1/phone-password-auth',
     data: {
+      'mode': createAccount ? 'signup' : 'login',
       'phone': phone,
       'password': password,
       if (createAccount && fullName != null && fullName.trim().isNotEmpty)
@@ -33,7 +34,11 @@ Future<void> authenticateWithPhonePassword({
     options: Options(
       sendTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
-      headers: const {'Accept': 'application/json'},
+      headers: {
+        'apikey': supabaseAnonKey,
+        'Authorization': 'Bearer $supabaseAnonKey',
+        'Accept': 'application/json',
+      },
     ),
   );
   final refreshToken = response.data is Map ? response.data['refresh_token'] : null;
