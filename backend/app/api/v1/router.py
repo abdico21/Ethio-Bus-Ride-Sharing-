@@ -5,11 +5,12 @@ from app.core.db import get_session
 from app.payments.registry import PaymentProviderRegistry
 from app.payments.router import create_payment_router
 
-from app.api.v1.routes import admin, bookings, call_center, crew, driver_applications, incidents, jobs, messages, notifications, operator_applications, system, tickets, transport, users, wallet
+from app.api.v1.routes import admin, bookings, call_center, crew, driver_applications, incidents, jobs, messages, notifications, operator_applications, phone_auth, system, tickets, transport, users, wallet
 
 api_router = APIRouter()
 api_router.include_router(system.router, prefix="/system", tags=["system"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])
+api_router.include_router(phone_auth.router, prefix="/auth/phone", tags=["phone/password authentication"])
 api_router.include_router(wallet.router, prefix="/wallet", tags=["wallet"])
 api_router.include_router(transport.router, prefix="/transport", tags=["transport"])
 api_router.include_router(crew.router, prefix="/crew", tags=["driver, operator and passenger tracking"])
@@ -24,7 +25,6 @@ api_router.include_router(notifications.router, prefix="/notifications", tags=["
 api_router.include_router(messages.router, prefix="/messages", tags=["passenger and driver messaging"])
 api_router.include_router(incidents.router, prefix="/incidents", tags=["safety incidents"])
 api_router.include_router(jobs.router, prefix="/internal/jobs", tags=["internal scheduled jobs"])
-
 
 # No provider adapters or merchant accounts are registered by default.
 # Checkout therefore fails closed with HTTP 503 until a reviewed provider adapter
