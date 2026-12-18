@@ -154,5 +154,9 @@
   "requestCancellationRefund": "ስረዛ / ተመላሽ ክፍያ ጠይቅ",
   "cancelSeatHold": "የመቀመጫ ማቆያውን ሰርዝ",
   "submitBankTransfer": "የባንክ ዝውውር አስገባ",
-  "expiredHoldNotice": "ይህ ጊዜያዊ ማቆያ ጊዜው አልፏል። እንደገና ለማስያዝ ያለ ሰው ያልያዘውን መቀመጫ ይምረጡ።"
+  "expiredHoldNotice": "ይህ ጊዜያዊ ማቆያ ጊዜው አልፏል። እንደገና ለማስያዝ ያለ ሰው ያልያዘውን መቀመጫ ይምረጡ።",
+  "bookingPending": "በመጠባበቅ ላይ",
+  "bookingConfirmed": "ተረጋግጧል",
+  "bookingCancelled": "ተሰርዟል",
+  "bookingRefunded": "ተመላሽ ተደርጓል"
 }
