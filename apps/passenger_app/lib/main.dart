@@ -947,24 +947,24 @@ class _WalletPageState extends State<WalletPage> {
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Wallet unavailable: ${snapshot.error}'),
+        Text('${AppLocalizations.of(context)!.walletUnavailable}: ${snapshot.error}'),
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: refresh, child: const Text('Try again')),
+        OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.tryAgain)),
       ])));
       final wallet = snapshot.data!;
       final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
       final entries = List<dynamic>.from(wallet['entries'] ?? const []);
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Available wallet balance'),
+          Text(AppLocalizations.of(context)!.availableWalletBalance),
           const SizedBox(height: 8),
           Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
           const SizedBox(height: 8),
-          Text(wallet['notice']?.toString() ?? 'Wallet funding and withdrawals are not enabled.'),
+          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletFundingDisabled),
         ]))),
         const SizedBox(height: 16),
-        Text('Wallet history', style: Theme.of(context).textTheme.titleLarge),
-        if (entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No wallet transactions yet.'))),
+        Text(AppLocalizations.of(context)!.walletHistory, style: Theme.of(context).textTheme.titleLarge),
+        if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
         ...entries.map((raw) {
           final entry = Map<String, dynamic>.from(raw as Map);
           final amount = ((entry['amount_minor'] as num) / 100).toStringAsFixed(2);
@@ -977,7 +977,7 @@ class _WalletPageState extends State<WalletPage> {
           ));
         }),
         const SizedBox(height: 12),
-        const Text('Adding money, withdrawals, and wallet payments are disabled until verified payment and payout services are configured.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(AppLocalizations.of(context)!.walletServicesDisabled, style: const TextStyle(fontSize: 12, color: Colors.black54)),
       ]));
     },
   );
@@ -1117,8 +1117,8 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
             final item = Map<String, dynamic>.from(raw);
             return Card(child: ListTile(
               leading: const Icon(Icons.support_agent),
-              title: Text('Request ${item['id'].toString().substring(0, 8)}'),
-              subtitle: Text('${item['request_note']}\nStatus: ${item['status']}${item['booking_id'] == null ? '' : '\nBooking: ${item['booking_id']} (payment required)'}'),
+              title: Text('${AppLocalizations.of(context)!.callCenterRequest} ${item['id'].toString().substring(0, 8)}'),
+              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${item['status']}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
               isThreeLine: true,
             ));
           }).toList());
