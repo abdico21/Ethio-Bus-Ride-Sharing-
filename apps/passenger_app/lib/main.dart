@@ -413,7 +413,7 @@ class _BookingsPageState extends State<BookingsPage> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep booking')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.keepBooking)),
         FilledButton(onPressed: () {
           final value = reasonController.text.trim();
           if (value.length >= 3) Navigator.pop(context, value);
@@ -910,7 +910,7 @@ class _BookingChatPageState extends State<BookingChatPage> {
       MaterialBanner(content: Text(AppLocalizations.of(context)!.chatSafetyNotice), actions: const [SizedBox.shrink()]),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.chatUnavailable}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.chatUnavailable}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.tryAgain))]));
         final items = snapshot.data ?? [];
         if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noChatMessages));
         return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
