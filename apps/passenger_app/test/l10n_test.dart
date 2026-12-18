@@ -25,6 +25,9 @@ void main() {
       expect(l10n.chooseSeat, isNotEmpty);
       expect(l10n.reserveSelectedSeat, isNotEmpty);
       expect(l10n.seatAvailabilityNotice, isNotEmpty);
+      expect(l10n.available, isNotEmpty);
+      expect(l10n.reserved, isNotEmpty);
+      expect(l10n.selected, isNotEmpty);
       expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
       observed.add(l10n.journeyStartsHere);
     }
