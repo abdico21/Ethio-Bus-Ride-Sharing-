@@ -364,7 +364,7 @@ class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotifications));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
         padding: const EdgeInsets.all(12), itemCount: items.length, separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, index) {
