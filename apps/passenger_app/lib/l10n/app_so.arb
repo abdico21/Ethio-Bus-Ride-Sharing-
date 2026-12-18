@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "Helitaanka kursigu wuu is beddeli karaa ka hor qabashada. Qabasho guulaysata waa hayn ku meel gaar ah, ma aha tigidh la bixiyey.",
   "available": "La heli karo",
   "reserved": "La qabsaday",
-  "selected": "La doortay"
+  "selected": "La doortay",
+  "callCenterTitle": "Caawinta boos-qabsiga xarunta wicitaanka",
+  "callCenterIntro": "Dooro safar haddii aad rabto in shaqaaluhu kursi kuu qabtaan. Codsiga caawintu kursi ma qabsado mana bixiyo lacag.",
+  "optionalTrip": "Safar (ikhtiyaari)",
+  "generalBookingHelp": "Caawinta boos-qabsiga guud",
+  "howCanWeHelp": "Sideen kuu caawin karnaa?",
+  "callCenterNoteHint": "Sheeg jidkaaga ama su'aashaada boos-qabsiga.",
+  "assistedBookingConsent": "Waxaan oggolahay in shaqaalaha xarunta wicitaanku hal kursi oo ku meel gaar ah iigu qabtaan safarkan. Waan fahamsanahay in lacag-bixin weli loo baahan yahay.",
+  "staffContactConsent": "Waxaan oggolahay in shaqaale xarunta wicitaanka oo idman ila soo xiriiro arrintan.",
+  "requestAssistance": "Codso caawimaad",
+  "myRequests": "Codsiyadayda",
+  "upcomingTripsLoadError": "Safarrada soo socda lama soo rari karin",
+  "couldNotLoadRequests": "Codsiyada lama soo rari karin",
+  "noAssistanceRequests": "Weli ma aadan gudbin codsi caawimaad.",
+  "assistanceRequestSubmitted": "Codsigaaga caawimaadda waa la diray.",
+  "couldNotSubmitRequest": "Codsiga lama gudbin karin"
 }
