@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "Qabsi abinal fardi geytimta wayta. Qabsi guul leh waktiik qabsi kinni; kaffalimeh ticket ma kinni.",
   "available": "Geytimta",
   "reserved": "Qabime",
-  "selected": "Doorime"
+  "selected": "Doorime",
+  "callCenterTitle": "Cato call centerih qabsi",
+  "callCenterIntro": "Hojja teet fardi qabsi abaanam faxximtaay, qaxa doorit. Cato codsih fardi ma qabsi abta, kaffalti ma abta.",
+  "optionalTrip": "Qaxa (doorima)",
+  "generalBookingHelp": "Qabsi cato guud",
+  "howCanWeHelp": "Nanu ku cato abnam?",
+  "callCenterNoteHint": "Gaddisa hinnay qabsi su'aala baxsa.",
+  "assistedBookingConsent": "Call centerih hojja tama qaxa fanah inki waktiik fardi anih qabsi abaanam faxximta. Kaffalti faxximtam anih fahamem.",
+  "staffContactConsent": "Tama codsih call centerih idni le hojja anih xiqtam anih razitam.",
+  "requestAssistance": "Cato codsit",
+  "myRequests": "Yi codsih",
+  "upcomingTripsLoadError": "Qaxa yasmiteh ma duudumtem",
+  "couldNotLoadRequests": "Codsih yasmiteh ma duudumtem",
+  "noAssistanceRequests": "Takkayih cato codsi ma rubtem.",
+  "assistanceRequestSubmitted": "Ku cato codsi rubtime.",
+  "couldNotSubmitRequest": "Codsi rubuh ma duudumtem"
 }
