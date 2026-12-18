@@ -101,5 +101,17 @@
   "ticketCodeLabel": "Ethio Bus Tikeeti",
   "seatLabel": "Fanit",
   "departureLabel": "Gexsit",
-  "keepQrPrivate": "QR tanih sirrih hay, bus gexsittamih waqdi driverih yaysiis."
+  "keepQrPrivate": "QR tanih sirrih hay, bus gexsittamih waqdi driverih yaysiis.",
+  "cancelSeatHoldTitle": "Fanit qabsi xiqe?",
+  "cancelSeatHoldMessage": "Tama fanit qabsi wakti gexsisa. Xaqiijitteh kee xiqteh booking tanih abba fanit geytam ma duudaa.",
+  "keepBooking": "Booking hay",
+  "cancelHold": "Qabsi abba",
+  "seatHoldCancelled": "Fanit qabsi abba geytime.",
+  "couldNotCancelBooking": "Booking abba geytam ma duudaa",
+  "requestBookingCancellation": "Booking abba geytamih essero",
+  "cancellationReason": "Abba geytimih sabab",
+  "cancellationReasonHint": "Tama xiqteh booking abba geytam faxxa sababti baxxaqis",
+  "submitRequest": "Essero rub",
+  "cancellationRequestSubmitted": "Abba geytimih essero rubime. Lacag abba geytimih otomatik maay; maamulka baxsa eega.",
+  "cancellationRequestError": "Abba geytimih essero rubtam ma duudaa"
 }
