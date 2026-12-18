@@ -14,5 +14,16 @@
   "afaanOromo": "አፋን ኦሮሞ",
   "tigrinya": "ትግርኛ",
   "somali": "ሶማሊ",
-  "afar": "አፋር"
+  "afar": "አፋር",
+  "confirmMobileNumber": "የሞባይል ቁጥርዎን ያረጋግጡ",
+  "joinAsDriver": "እንደ አሽከርካሪ ወደ ኢትዮ ባስ ይቀላቀሉ",
+  "welcomeBackDriver": "እንኳን ደህና መጡ፣ አሽከርካሪ",
+  "email": "ኢሜይል",
+  "phoneNumber": "ስልክ ቁጥር",
+  "phoneNumberHint": "+251912345678 ወይም 0912345678",
+  "password": "የይለፍ ቃል",
+  "passwordMinLength": "ቢያንስ 8 ቁምፊዎችን ይጠቀሙ።",
+  "smsCodeSentTo": "ወደ {phone} የተላከውን የSMS ኮድ ያስገቡ።",
+  "smsVerificationCode": "የSMS ማረጋገጫ ኮድ",
+  "resendCode": "ኮዱን እንደገና ላክ"
 }
