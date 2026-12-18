@@ -567,7 +567,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   Future<void> submit() async {
     if (reference.text.trim().length < 6 || senderName.text.trim().length < 2 ||
         !RegExp(r'^[0-9]{4}$').hasMatch(last4.text.trim())) {
-      setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
+      setState(() => error = AppLocalizations.of(context)!.validTransferDetails);
       return;
     }
     final bookingId = widget.booking['id'].toString();
@@ -593,7 +593,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         operatorId = result['operator_id']?.toString();
       });
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Transfer submitted. Attach a payment receipt if available; the operator must still verify the bank statement.'),
+        content: Text(AppLocalizations.of(context)!.transferSubmittedNotice),
       ));
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -613,12 +613,12 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (file == null || !mounted) return;
       final ext = file.name.split('.').last.toLowerCase();
       if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
-        setState(() => error = 'Choose a JPG, PNG, or WebP image.');
+        setState(() => error = AppLocalizations.of(context)!.chooseImageFormat);
         return;
       }
       setState(() { selectedProof = file; error = null; pendingObjectPath = null; objectUploaded = false; });
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not select image: $e');
+      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.couldNotSelectImage}: $e');
     }
   }
 
@@ -635,7 +635,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       final objectPath = pendingObjectPath ?? '$userId/$operator/${widget.booking['id']}/${const Uuid().v4()}.$ext';
       pendingObjectPath = objectPath;
       final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) throw Exception('Image must be 5 MB or smaller.');
+      if (bytes.length > 5 * 1024 * 1024) throw Exception(AppLocalizations.of(context)!.imageSizeLimit);
       if (!objectUploaded) {
         await Supabase.instance.client.storage.from('bank-transfer-proofs').uploadBinary(
           objectPath,
@@ -647,9 +647,9 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       await widget.api.attachBankTransferProof(submission, objectPath);
       if (!mounted) return;
       setState(() => proofAttached = true);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Private payment proof uploaded successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
     } catch (e) {
-      if (mounted) setState(() => error = 'Proof upload failed: $e');
+      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.proofUploadFailed}: $e');
     } finally {
       if (mounted) setState(() => proofBusy = false);
     }
@@ -664,10 +664,10 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(AppLocalizations.of(context)!.officialReceivingAccount, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
-          Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
-          SelectableText('Account number: ${widget.instructions['account_number'] ?? 'Not configured'}'),
-          Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${AppLocalizations.of(context)!.bankLabel}: ${widget.instructions['bank_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          Text('${AppLocalizations.of(context)!.accountNameLabel}: ${widget.instructions['account_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          SelectableText('${AppLocalizations.of(context)!.accountNumberLabel}: ${widget.instructions['account_number'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          Text('${AppLocalizations.of(context)!.amountLabel}: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
         ]))),
         const SizedBox(height: 10),
         Text(AppLocalizations.of(context)!.bankTransferInstructions),
@@ -681,11 +681,11 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
           FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? AppLocalizations.of(context)!.submitting : AppLocalizations.of(context)!.submitTransferDetails)),
         ] else ...[
           const SizedBox(height: 16),
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.check_circle_outline, color: brandGreen),
             title: Text(AppLocalizations.of(context)!.transferSubmittedForReview),
-            subtitle: Text('Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.'),
+            subtitle: Text(AppLocalizations.of(context)!.bookingStillPending),
           ),
           if (proofAttached)
             ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
@@ -695,7 +695,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
               icon: const Icon(Icons.image_outlined),
               label: Text(selectedProof == null ? AppLocalizations.of(context)!.choosePaymentReceipt : AppLocalizations.of(context)!.changeSelectedImage),
             ),
-            if (selectedProof != null) Text('Selected: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
+            if (selectedProof != null) Text('${AppLocalizations.of(context)!.selectedFile}: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
             FilledButton.icon(
               onPressed: proofBusy || selectedProof == null ? null : uploadProof,
               icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
@@ -706,7 +706,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 10),
-        const Text('Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(AppLocalizations.of(context)!.receiptEvidenceNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]),
     );
   }
@@ -803,46 +803,46 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     if (!attachLocation) return null;
     setState(() => locating = true);
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('Location services are turned off. You can submit without GPS.');
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception(AppLocalizations.of(context)!.locationServicesOff);
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('Location permission was not granted. You can submit without GPS.');
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
       return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
     } finally { if (mounted) setState(() => locating = false); }
   }
   Future<void> submit() async {
-    if (description.text.trim().length < 5) { setState(() => error = 'Describe the issue in at least 5 characters.'); return; }
+    if (description.text.trim().length < 5) { setState(() => error = AppLocalizations.of(context)!.describeIncidentMin); return; }
     setState(() { sending = true; error = null; });
     try {
       Position? position;
       try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
       await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident report submitted to the safety team.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Report a safety incident'), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: const Text('My reports'))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.reportSafetyIncident), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: Text(AppLocalizations.of(context)!.myReports))]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Trip: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      Text('${AppLocalizations.of(context)!.trip}: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Incident type', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'medical',child:Text('Medical emergency')),DropdownMenuItem(value:'accident',child:Text('Accident')),DropdownMenuItem(value:'safety',child:Text('Safety concern')),DropdownMenuItem(value:'vehicle_breakdown',child:Text('Vehicle breakdown')),DropdownMenuItem(value:'road_hazard',child:Text('Road hazard')),DropdownMenuItem(value:'other',child:Text('Other'))],
+      DropdownButtonFormField<String>(value: category, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.incidentType, border: const OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'medical',child:Text(AppLocalizations.of(context)!.medicalEmergency)),DropdownMenuItem(value:'accident',child:Text(AppLocalizations.of(context)!.accident)),DropdownMenuItem(value:'safety',child:Text(AppLocalizations.of(context)!.safetyConcern)),DropdownMenuItem(value:'vehicle_breakdown',child:Text(AppLocalizations.of(context)!.vehicleBreakdown)),DropdownMenuItem(value:'road_hazard',child:Text(AppLocalizations.of(context)!.roadHazard)),DropdownMenuItem(value:'other',child:Text(AppLocalizations.of(context)!.other))],
         onChanged: (v) => setState(() => category = v ?? category)),
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: severity, decoration: const InputDecoration(labelText: 'Severity', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'critical',child:Text('Critical'))],
+      DropdownButtonFormField<String>(value: severity, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.severity, border: const OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'low',child:Text(AppLocalizations.of(context)!.low)),DropdownMenuItem(value:'medium',child:Text(AppLocalizations.of(context)!.medium)),DropdownMenuItem(value:'high',child:Text(AppLocalizations.of(context)!.high)),DropdownMenuItem(value:'critical',child:Text(AppLocalizations.of(context)!.critical))],
         onChanged: (v) => setState(() => severity = v ?? severity)),
       const SizedBox(height: 8),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: const Text('Attach current GPS location'), subtitle: Text(locating ? 'Getting location…' : 'Optional; only attached to this incident report')),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: Text(AppLocalizations.of(context)!.attachGpsLocation), subtitle: Text(locating ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.optionalLocation)),
       const SizedBox(height: 8),
-      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Describe the incident and where it occurred.', border: OutlineInputBorder())),
+      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.whatHappened, hintText: AppLocalizations.of(context)!.incidentDescriptionHint, border: const OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? 'Submitting…' : 'Submit incident report')),
+      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.submittingIncident : AppLocalizations.of(context)!.submitIncident)),
       const SizedBox(height: 10),
-      const Text('If anyone is in immediate danger, contact local emergency services directly. This app report is not an emergency dispatch service.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      Text(AppLocalizations.of(context)!.emergencyWarning, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
     ]),
   );
 }
@@ -856,16 +856,16 @@ class MyIncidentsPage extends StatefulWidget {
 class _MyIncidentsPageState extends State<MyIncidentsPage> {
   late Future<List<dynamic>> future = widget.api.myIncidents();
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My incident reports'), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.myIncidentReports), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadIncidentReports}: ${snapshot.error}'));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('You have not submitted any incident reports.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.myReportsEmpty));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
-          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\nStatus: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\n${AppLocalizations.of(context)!.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
       });
     }),
   );
