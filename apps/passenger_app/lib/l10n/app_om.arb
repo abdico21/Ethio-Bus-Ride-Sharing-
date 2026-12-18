@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "Qabsiisuu dura teessoon jiraachuu isaa jijjiiramuu danda'a. Qabsiisni milkaa'e qabannoo yeroo muraasaa qofa; tikeetii kaffalame miti.",
   "available": "Ni jira",
   "reserved": "Qabameera",
-  "selected": "Filatameera"
+  "selected": "Filatameera",
+  "callCenterTitle": "Gargaarsa qabsiisa giddugala bilbilaa",
+  "callCenterIntro": "Yoo hojjettoonni teessoo siif qabsiisuu barbaadde imala filadhu. Gaaffiin gargaarsaa teessoo hin qabsiisu yookaan kaffaltii hin raawwatu.",
+  "optionalTrip": "Imala (filannoo)",
+  "generalBookingHelp": "Gargaarsa qabsiisaa waliigalaa",
+  "howCanWeHelp": "Akkamitti si gargaaruu dandeenya?",
+  "callCenterNoteHint": "Karaa kee yookaan gaaffii qabsiisaa ibsi.",
+  "assistedBookingConsent": "Hojjettoonni giddugala bilbilaa imala kana irratti teessoo tokko yeroo muraasaaf akka naaf qabsiisan nan eeyyama. Kaffaltiin ammallee akka barbaachisu nan hubadha.",
+  "staffContactConsent": "Hojjetaan giddugala bilbilaa hayyama qabu waa'ee gaaffii kanaa akka na qunnamu nan eeyyama.",
+  "requestAssistance": "Gargaarsa gaafadhu",
+  "myRequests": "Gaaffiiwwan koo",
+  "upcomingTripsLoadError": "Imala dhufu fe'uun hin danda'amne",
+  "couldNotLoadRequests": "Gaaffiiwwan fe'uun hin danda'amne",
+  "noAssistanceRequests": "Hanga ammaatti gaaffii gargaarsaa hin dhiyeessine.",
+  "assistanceRequestSubmitted": "Gaaffiin gargaarsaa kee ergameera.",
+  "couldNotSubmitRequest": "Gaaffii dhiyeessuun hin danda'amne"
 }
