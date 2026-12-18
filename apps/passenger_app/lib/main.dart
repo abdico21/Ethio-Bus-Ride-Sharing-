@@ -439,26 +439,26 @@ class _BookingsPageState extends State<BookingsPage> {
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load bookings: ${snapshot.error}'), const SizedBox(height: 12), OutlinedButton(onPressed: () => setState(() => future = widget.api.bookings()), child: const Text('Try again'))])));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.couldNotLoadBookings}: ${snapshot.error}'), const SizedBox(height: 12), OutlinedButton(onPressed: () => setState(() => future = widget.api.bookings()), child: Text(AppLocalizations.of(context)!.tryAgain))])));
       final items = snapshot.data ?? [];
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [
         FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodSnapshot) {
-          if (methodSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.lock_outline, color: Colors.orange), title: Text('Payment methods unavailable'), subtitle: Text('Refresh to check setup status.')));
+          if (methodSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(AppLocalizations.of(context)!.paymentMethodsUnavailable), subtitle: Text(AppLocalizations.of(context)!.refreshToCheckSetup)));
           if (!methodSnapshot.hasData) return const LinearProgressIndicator();
           final data = methodSnapshot.data!;
           final methods = (data['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
           return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.account_balance_wallet_outlined, color: brandGreen), SizedBox(width: 8), Text('Payment options', style: TextStyle(fontWeight: FontWeight.bold))]),
+            Row(children: [const Icon(Icons.account_balance_wallet_outlined, color: brandGreen), const SizedBox(width: 8), Text(AppLocalizations.of(context)!.paymentOptions, style: const TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
-            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? 'Setup required'), trailing: Chip(label: Text(method['enabled'] == true ? 'Available' : 'Disabled')))),
-            const Text('No payment can be started from this screen. Never transfer money to an account supplied in chat or outside the official app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? AppLocalizations.of(context)!.setupRequired), trailing: Chip(label: Text(method['enabled'] == true ? AppLocalizations.of(context)!.available : AppLocalizations.of(context)!.disabled)))),
+            Text(AppLocalizations.of(context)!.paymentSafetyNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
           ])));
         }),
         FutureBuilder<List<dynamic>>(future: providersFuture, builder: (context, providerSnapshot) {
-          if (providerSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Payment availability could not be checked'), subtitle: Text('Refresh this page before attempting payment.')));
+          if (providerSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.info_outline), title: Text(AppLocalizations.of(context)!.paymentAvailabilityError), subtitle: Text(AppLocalizations.of(context)!.refreshBeforePayment)));
           if (!providerSnapshot.hasData) return const LinearProgressIndicator();
           final names = providerSnapshot.data!;
-          return Card(child: ListTile(leading: Icon(names.isEmpty ? Icons.lock_outline : Icons.payment, color: names.isEmpty ? Colors.orange : brandGreen), title: Text(names.isEmpty ? 'Online payments are not enabled yet' : 'Payment methods available'), subtitle: Text(names.isEmpty ? 'No payment provider is configured by the platform yet. Do not send money outside the app.' : names.join(' • '))));
+          return Card(child: ListTile(leading: Icon(names.isEmpty ? Icons.lock_outline : Icons.payment, color: names.isEmpty ? Colors.orange : brandGreen), title: Text(names.isEmpty ? AppLocalizations.of(context)!.onlinePaymentsDisabled : AppLocalizations.of(context)!.paymentMethodsAvailable), subtitle: Text(names.isEmpty ? AppLocalizations.of(context)!.noPaymentProvider : names.join(' • '))));
         }),
         FutureBuilder<Map<String, dynamic>>(future: walletFuture, builder: (context, walletSnapshot) {
           if (walletSnapshot.hasError) return const SizedBox.shrink();
@@ -467,56 +467,56 @@ class _BookingsPageState extends State<BookingsPage> {
           final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
           return Card(child: ListTile(
             leading: const Icon(Icons.account_balance_wallet_outlined, color: brandGreen),
-            title: const Text('Wallet'),
-            subtitle: Text('${wallet['currency']} $balance available'),
+            title: Text(AppLocalizations.of(context)!.wallet),
+            subtitle: Text('${wallet['currency']} $balance ${AppLocalizations.of(context)!.availableBalance}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WalletPage(api: widget.api))),
           ));
         }),
         FutureBuilder<List<dynamic>>(future: remindersFuture, builder: (context, reminderSnapshot) {
-          if (reminderSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.notifications_none), title: Text('Trip reminders unavailable'), subtitle: Text('Reminder schedule will appear after the latest database migration is applied.')));
+          if (reminderSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.notifications_none), title: Text(AppLocalizations.of(context)!.tripRemindersUnavailable), subtitle: Text(AppLocalizations.of(context)!.reminderMigrationNotice)));
           if (!reminderSnapshot.hasData || reminderSnapshot.data!.isEmpty) return const SizedBox.shrink();
           final reminders = reminderSnapshot.data!;
           return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.notifications_active_outlined, color: brandGreen), SizedBox(width: 8), Text('Scheduled trip reminders', style: TextStyle(fontWeight: FontWeight.bold))]),
+            Row(children: [const Icon(Icons.notifications_active_outlined, color: brandGreen), const SizedBox(width: 8), Text(AppLocalizations.of(context)!.scheduledTripReminders, style: const TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
-            ...reminders.map((raw) { final r = Map<String,dynamic>.from(raw); final sent = r['sent_at'] != null; final kind = r['reminder_kind'] == '24_hours' ? '24-hour reminder' : '2-hour reminder'; final when = DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(r['scheduled_for']).toLocal()); return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(sent ? Icons.check_circle_outline : Icons.schedule, color: sent ? brandGreen : Colors.orange), title: Text(kind), subtitle: Text('${r['origin_city'] ?? 'Origin'} → ${r['destination_city'] ?? 'Destination'}\n$when'), trailing: Text(sent ? 'Sent' : 'Scheduled', style: const TextStyle(fontSize: 11))); }),
+            ...reminders.map((raw) { final r = Map<String,dynamic>.from(raw); final sent = r['sent_at'] != null; final kind = r['reminder_kind'] == '24_hours' ? AppLocalizations.of(context)!.reminder24Hours : AppLocalizations.of(context)!.reminder2Hours; final when = DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(r['scheduled_for']).toLocal()); return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(sent ? Icons.check_circle_outline : Icons.schedule, color: sent ? brandGreen : Colors.orange), title: Text(kind), subtitle: Text('${r['origin_city'] ?? AppLocalizations.of(context)!.origin} → ${r['destination_city'] ?? AppLocalizations.of(context)!.destination}\n$when'), trailing: Text(sent ? AppLocalizations.of(context)!.sent : AppLocalizations.of(context)!.scheduled, style: const TextStyle(fontSize: 11))); }),
           ])));
         }),
-        if (items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Your bookings will appear here.'))),
+        if (items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text(AppLocalizations.of(context)!.noBookingsYet))),
         ...items.map((e) {
           final b = Map<String, dynamic>.from(e);
           final expired = b['hold_expired'] == true;
           final pending = b['status'] == 'pending' && !expired;
           final amount = ((b['amount_minor'] as num) / 100).toStringAsFixed(2);
-          final departure = b['departure_at'] == null ? 'Departure unavailable' : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
+          final departure = b['departure_at'] == null ? AppLocalizations.of(context)!.departureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('Seat ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? 'expired' : b['status'].toString()))]),
+            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('${AppLocalizations.of(context)!.seatLabel} ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? AppLocalizations.of(context)!.expired : b['status'].toString()))]),
             Text(departure), Text('${b['currency']} $amount'),
-            Text('Booking ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            Text('${AppLocalizations.of(context)!.bookingLabel} ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (b['status'] == 'refunded')
-              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+              Text(AppLocalizations.of(context)!.refundRecorded, style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
             if (b['cancellation_refund_amount_minor'] != null)
-              Text('Refund amount: ${b['currency']} ${b['cancellation_refund_amount_minor']} minor units'),
+              Text('${AppLocalizations.of(context)!.refundAmount}: ${b['currency']} ${b['cancellation_refund_amount_minor']} minor units'),
             if (b['cancellation_refund_reference'] != null)
-              Text('Refund reference: ${b['cancellation_refund_reference']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: const Text('Report incident')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Message driver')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Track bus'))]),
+              Text('${AppLocalizations.of(context)!.refundReference}: ${b['cancellation_refund_reference']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: Text(AppLocalizations.of(context)!.reportIncident)), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: Text(AppLocalizations.of(context)!.messageDriver)), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: Text(AppLocalizations.of(context)!.trackBus))]),
             if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == 'requested' || b['cancellation_request_status'] == 'approved'))
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(
-                b['cancellation_request_status'] == 'requested' ? 'Cancellation request submitted • awaiting review' : 'Cancellation approved • refund processing pending',
+                b['cancellation_request_status'] == 'requested' ? AppLocalizations.of(context)!.cancellationAwaitingReview : AppLocalizations.of(context)!.cancellationApprovedPendingRefund,
                 style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
               )),
             if (b['status'] == 'confirmed' && b['cancellation_request_status'] == 'completed')
-              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+              Text(AppLocalizations.of(context)!.refundRecorded, style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
             if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == null || b['cancellation_request_status'] == 'rejected'))
               Align(alignment: Alignment.centerRight, child: TextButton.icon(
                 onPressed: requestingCancellation.contains(b['id'].toString()) ? null : () => requestCancellation(b),
                 icon: requestingCancellation.contains(b['id'].toString())
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.assignment_return_outlined),
-                label: Text(b['cancellation_request_status'] == 'rejected' ? 'Request again' : 'Request cancellation / refund'),
+                label: Text(b['cancellation_request_status'] == 'rejected' ? AppLocalizations.of(context)!.requestAgain : AppLocalizations.of(context)!.requestCancellationRefund),
               )),
-            if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: const Text('Cancel seat hold'))),
+            if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
               final available = methods.any((method) => method['code'] == 'bank_transfer' && method['enabled'] == true);
@@ -528,10 +528,10 @@ class _BookingsPageState extends State<BookingsPage> {
                   if (mounted) refresh();
                 },
                 icon: const Icon(Icons.account_balance),
-                label: const Text('Submit bank transfer'),
+                label: Text(AppLocalizations.of(context)!.submitBankTransfer),
               ));
             }),
-            if (expired) const Text('This temporary hold has expired. Select an available seat again to reserve it.', style: TextStyle(color: Colors.orange, fontSize: 12)),
+            if (expired) Text(AppLocalizations.of(context)!.expiredHoldNotice, style: const TextStyle(color: Colors.orange, fontSize: 12)),
           ])));
         }),
       ]));
