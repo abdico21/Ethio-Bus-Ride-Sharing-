@@ -40,6 +40,13 @@ void main() {
       expect(l10n.submitTransferDetails, isNotEmpty);
       expect(l10n.transferSubmittedForReview, isNotEmpty);
       expect(l10n.uploadProofImage, isNotEmpty);
+      expect(l10n.couldNotLoadTickets, isNotEmpty);
+      expect(l10n.noTicketsYet, isNotEmpty);
+      expect(l10n.ticketRevoked, isNotEmpty);
+      expect(l10n.ticketCodeLabel, isNotEmpty);
+      expect(l10n.seatLabel, isNotEmpty);
+      expect(l10n.departureLabel, isNotEmpty);
+      expect(l10n.keepQrPrivate, isNotEmpty);
       expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
       observed.add(l10n.journeyStartsHere);
     }
