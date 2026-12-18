@@ -94,5 +94,12 @@
   "changeSelectedImage": "የተመረጠውን ምስል ቀይር",
   "uploadingPrivately": "በግል በመጫን ላይ…",
   "uploadProofImage": "የማስረጃ ምስል ጫን",
-  "done": "ተጠናቋል"
+  "done": "ተጠናቋል",
+  "couldNotLoadTickets": "ትኬቶችን መጫን አልተቻለም",
+  "noTicketsYet": "ገና ትኬቶች የሉም። ትኬት የሚታየው ቦታ ማስያዣው ተከፍሎ ከተረጋገጠ በኋላ ብቻ ነው።",
+  "ticketRevoked": "ይህ ትኬት ተሰርዟል።",
+  "ticketCodeLabel": "የኢትዮ ባስ ትኬት",
+  "seatLabel": "መቀመጫ",
+  "departureLabel": "መነሻ",
+  "keepQrPrivate": "ይህን QR በግል ይጠብቁትና ሲሳፈሩ ለሹፌሩ ያሳዩ።"
 }
