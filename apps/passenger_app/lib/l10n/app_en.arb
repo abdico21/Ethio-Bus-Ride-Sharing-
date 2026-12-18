@@ -101,5 +101,17 @@
   "ticketCodeLabel": "Ethio Bus ticket",
   "seatLabel": "Seat",
   "departureLabel": "Departure",
-  "keepQrPrivate": "Keep this QR private and show it to the driver at boarding."
+  "keepQrPrivate": "Keep this QR private and show it to the driver at boarding.",
+  "cancelSeatHoldTitle": "Cancel seat hold?",
+  "cancelSeatHoldMessage": "This releases your pending seat reservation. Confirmed or paid bookings cannot be cancelled here.",
+  "keepBooking": "Keep booking",
+  "cancelHold": "Cancel hold",
+  "seatHoldCancelled": "Seat hold cancelled.",
+  "couldNotCancelBooking": "Could not cancel booking",
+  "requestBookingCancellation": "Request booking cancellation",
+  "cancellationReason": "Reason for cancellation",
+  "cancellationReasonHint": "Explain why you need to cancel this paid booking",
+  "submitRequest": "Submit request",
+  "cancellationRequestSubmitted": "Cancellation request submitted. Refund is not automatic and awaits administrator review.",
+  "cancellationRequestError": "Could not submit cancellation request"
 }
