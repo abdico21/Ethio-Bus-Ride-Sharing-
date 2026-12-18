@@ -154,5 +154,9 @@
   "requestCancellationRefund": "Request cancellation / refund",
   "cancelSeatHold": "Cancel seat hold",
   "submitBankTransfer": "Submit bank transfer",
-  "expiredHoldNotice": "This temporary hold has expired. Select an available seat again to reserve it."
+  "expiredHoldNotice": "This temporary hold has expired. Select an available seat again to reserve it.",
+  "bookingPending": "Pending",
+  "bookingConfirmed": "Confirmed",
+  "bookingCancelled": "Cancelled",
+  "bookingRefunded": "Refunded"
 }
