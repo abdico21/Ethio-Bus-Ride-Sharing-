@@ -31,10 +31,10 @@ async def require_verified_driver_applicant(
 
     email = auth_user.get("email")
     phone = auth_user.get("phone")
-    email_verified = bool(auth_user.get("email_confirmed_at") and email)
-    phone_verified = bool(auth_user.get("phone_confirmed_at") and phone)
     metadata = auth_user.get("raw_user_meta_data") or {}
     phone_password_account = bool(metadata.get("phone_login") and metadata.get("phone_e164"))
+    email_verified = bool(auth_user.get("email_confirmed_at") and email) and not phone_password_account
+    phone_verified = bool(auth_user.get("phone_confirmed_at") and phone)
     # Phone/password accounts intentionally have no proof of phone ownership.
     if not (email_verified or phone_verified or phone_password_account):
         raise HTTPException(403, "Verify your email address or phone number before submitting or viewing a driver application.")
