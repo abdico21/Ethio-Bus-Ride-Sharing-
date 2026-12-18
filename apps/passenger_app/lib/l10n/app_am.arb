@@ -158,5 +158,17 @@
   "bookingPending": "በመጠባበቅ ላይ",
   "bookingConfirmed": "ተረጋግጧል",
   "bookingCancelled": "ተሰርዟል",
-  "bookingRefunded": "ተመላሽ ተደርጓል"
+  "bookingRefunded": "ተመላሽ ተደርጓል",
+  "walletUnavailable": "የኪስ ቦርሳው አይገኝም",
+  "availableWalletBalance": "ያለው የኪስ ቦርሳ ቀሪ ሂሳብ",
+  "walletFundingDisabled": "የኪስ ቦርሳ ማስሞላትና ገንዘብ ማውጣት አልተነቃቁም።",
+  "walletHistory": "የኪስ ቦርሳ ታሪክ",
+  "noWalletTransactions": "እስካሁን የኪስ ቦርሳ ግብይት የለም።",
+  "walletServicesDisabled": "የተረጋገጡ የክፍያና የገንዘብ ማውጫ አገልግሎቶች እስኪዋቀሩ ድረስ ገንዘብ መጨመር፣ ማውጣትና በኪስ ቦርሳ መክፈል ተሰናክሏል።",
+  "credit": "ገቢ",
+  "debit": "ወጪ",
+  "callCenterRequest": "ጥያቄ",
+  "requestStatus": "ሁኔታ",
+  "bookingReference": "ማስያዣ",
+  "paymentRequired": "ክፍያ ያስፈልጋል"
 }
