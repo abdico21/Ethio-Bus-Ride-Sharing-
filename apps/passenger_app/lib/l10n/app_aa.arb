@@ -154,5 +154,9 @@
   "requestCancellationRefund": "Abba geytimih / lacag abba essero",
   "cancelSeatHold": "Fanit qabsi abba",
   "submitBankTransfer": "Bank transfer rub",
-  "expiredHoldNotice": "Wakti qabsi gexime. Fanit mango doori tanik qabsi."
+  "expiredHoldNotice": "Wakti qabsi gexime. Fanit mango doori tanik qabsi.",
+  "bookingPending": "Eega",
+  "bookingConfirmed": "Xiqe",
+  "bookingCancelled": "Abba geytime",
+  "bookingRefunded": "Lacag abba geytime"
 }
