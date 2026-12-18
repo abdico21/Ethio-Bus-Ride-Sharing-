@@ -236,5 +236,6 @@
   "notConfigured": "Hin qindaa'in",
   "bookingStillPending": "Booking kee ammallee eegaa jira. QR ticket kan kennamu opereetariin kaffaltii mirkaneesse booda qofa.",
   "selectedFile": "Filatame",
-  "receiptEvidenceNotice": "Suuraan ragaa kaffaltii ragaa dabalataa qofa. Opereetaroonni dabarsa baankii dhugaa mirkaneessuu qabu. Jecha iccitii, PIN ykn koodii yeroo tokkoo hin ergin."
+  "receiptEvidenceNotice": "Suuraan ragaa kaffaltii ragaa dabalataa qofa. Opereetaroonni dabarsa baankii dhugaa mirkaneessuu qabu. Jecha iccitii, PIN ykn koodii yeroo tokkoo hin ergin.",
+  "myReports": "Gabaasa koo"
 }
