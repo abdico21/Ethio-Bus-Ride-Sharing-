@@ -236,5 +236,6 @@
   "notConfigured": "Not configured",
   "bookingStillPending": "Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.",
   "selectedFile": "Selected",
-  "receiptEvidenceNotice": "Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes."
+  "receiptEvidenceNotice": "Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes.",
+  "myReports": "My reports"
 }
