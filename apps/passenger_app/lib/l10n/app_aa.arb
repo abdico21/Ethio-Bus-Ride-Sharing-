@@ -56,5 +56,10 @@
   "invalidEmailAddress": "Faxxiimak emailih addres culus.",
   "passwordTooShort": "Sirrih kalima uguwah 8 harf le kinni.",
   "couldNotLoadCities": "Magaaloota yasmiteh ma duudumtem",
-  "couldNotSearchTrips": "Qaxaadi gexsi ma duudumtem"
+  "couldNotSearchTrips": "Qaxaadi gexsi ma duudumtem",
+  "chooseSeat": "Fardi doorit",
+  "couldNotLoadSeats": "Fardit yasmiteh ma duudumtem",
+  "reserving": "Qabsi abta…",
+  "reserveSelectedSeat": "Doorimeh fardi qabsi ab",
+  "seatAvailabilityNotice": "Qabsi abinal fardi geytimta wayta. Qabsi guul leh waktiik qabsi kinni; kaffalimeh ticket ma kinni."
 }
