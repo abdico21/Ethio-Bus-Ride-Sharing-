@@ -338,9 +338,9 @@ class _TripsPageState extends State<TripsPage> {
 class SeatSelectionPage extends StatefulWidget { const SeatSelectionPage({super.key, required this.api, required this.trip}); final ApiClient api; final Map<String, dynamic> trip; @override State<SeatSelectionPage> createState() => _SeatSelectionPageState(); }
 class _SeatSelectionPageState extends State<SeatSelectionPage> {
   late Future<Map<String, dynamic>> future = widget.api.seats(widget.trip['id']); String? selected; String? bookingKey; bool busy = false; String? message;
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Choose a seat')), body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.chooseSeat)), body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-    if (snapshot.hasError) return Center(child: Text('Could not load seats: ${snapshot.error}'));
+    if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadSeats}: ${snapshot.error}'));
     final seats = (snapshot.data!['items'] as List).map((e) => Map<String, dynamic>.from(e)).toList(); final trip = Map<String, dynamic>.from(snapshot.data!['trip']);
     return Column(children: [Padding(padding: const EdgeInsets.all(16), child: Text('${widget.trip['origin_city']} → ${widget.trip['destination_city']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(trip['departure_at']).toLocal())}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
       const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Legend(color: brandGreen, text: 'Available'), SizedBox(width: 16), Legend(color: Colors.grey, text: 'Reserved'), SizedBox(width: 16), Legend(color: Colors.orange, text: 'Selected')]),
@@ -354,8 +354,8 @@ class _SeatSelectionPageState extends State<SeatSelectionPage> {
         try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); if (!mounted) return; setState(() => message = 'Seat reserved. Booking ${result['id']} is ${result['status']}. This is a temporary 10-minute hold; payment is not yet enabled, so no travel ticket has been issued.'); }
         catch (e) { if (mounted) setState(() => message = 'Could not reserve this seat: $e'); }
         finally { if (mounted) setState(() { busy = false; if (message != null && message!.startsWith('Seat reserved.')) { selected = null; bookingKey = null; } future = widget.api.seats(widget.trip['id']); }); }
-      }, child: Text(busy ? 'Reserving…' : 'Reserve selected seat')))),
-      const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('Seat availability can change before reservation. A successful reservation is a temporary hold, not a paid ticket.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
+      }, child: Text(busy ? AppLocalizations.of(context)!.reserving : AppLocalizations.of(context)!.reserveSelectedSeat)))),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text(AppLocalizations.of(context)!.seatAvailabilityNotice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
     ]);
   }));
 }
