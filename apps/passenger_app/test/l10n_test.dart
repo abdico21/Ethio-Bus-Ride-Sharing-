@@ -18,6 +18,8 @@ void main() {
       final localization = await AppLocalizations.delegate.load(Locale(code));
       expect(localization.appTitle, isNotEmpty);
       expect(localization.chooseLanguage, isNotEmpty);
+      expect(localization.settings, isNotEmpty);
+      expect(localization.languageSettings, isNotEmpty);
     }
   });
 }
