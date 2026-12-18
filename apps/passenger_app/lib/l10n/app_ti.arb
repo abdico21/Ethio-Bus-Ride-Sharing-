@@ -158,5 +158,17 @@
   "bookingPending": "ይጽበ",
   "bookingConfirmed": "ተረጋጊጹ",
   "bookingCancelled": "ተሰሪዙ",
-  "bookingRefunded": "ተመሊሱ"
+  "bookingRefunded": "ተመሊሱ",
+  "walletUnavailable": "ቦርሳ ገንዘብ ኣይርከብን",
+  "availableWalletBalance": "ዘሎ ቀሪ ሒሳብ ቦርሳ",
+  "walletFundingDisabled": "ቦርሳ ምምላእን ገንዘብ ምውጻእን ኣይተኸፍተን።",
+  "walletHistory": "ታሪኽ ቦርሳ",
+  "noWalletTransactions": "ክሳብ ሕጂ ናይ ቦርሳ ልውውጥ የለን።",
+  "walletServicesDisabled": "ዝተረጋገጹ ኣገልግሎታት ክፍሊትን ምውጻእ ገንዘብን ክሳብ ዝቕነቡ ገንዘብ ምውሳኽ፣ ምውጻእን ብቦርሳ ምኽፋልን ተኣጊዱ እዩ።",
+  "credit": "ኣታዊ",
+  "debit": "ወጻኢ",
+  "callCenterRequest": "ሕቶ",
+  "requestStatus": "ኩነታት",
+  "bookingReference": "ምዝገባ",
+  "paymentRequired": "ክፍሊት የድሊ"
 }
