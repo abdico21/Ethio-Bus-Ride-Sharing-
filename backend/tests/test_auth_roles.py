@@ -2,7 +2,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.core.auth import require_active_user, require_roles
+from app.core.auth import require_accessible_user, require_active_user, require_roles
 
 
 @pytest.mark.parametrize(
@@ -51,3 +51,18 @@ async def test_active_user_dependency_allows_active_account():
 def test_role_dependency_requires_at_least_one_allowed_role():
     with pytest.raises(ValueError, match="At least one role must be provided"):
         require_roles()
+
+
+@pytest.mark.asyncio
+async def test_pending_account_can_submit_an_application():
+    user = {"roles": ["passenger"], "account_status": "pending"}
+    assert await require_accessible_user(user=user) == user
+
+
+@pytest.mark.parametrize("account_status", ["suspended", "rejected"])
+@pytest.mark.asyncio
+async def test_inaccessible_account_cannot_submit_an_application(account_status):
+    user = {"roles": ["passenger"], "account_status": account_status}
+    with pytest.raises(HTTPException) as error:
+        await require_accessible_user(user=user)
+    assert error.value.status_code == 403
