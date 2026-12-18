@@ -61,5 +61,8 @@
   "couldNotLoadSeats": "Could not load seats",
   "reserving": "Reserving…",
   "reserveSelectedSeat": "Reserve selected seat",
-  "seatAvailabilityNotice": "Seat availability can change before reservation. A successful reservation is a temporary hold, not a paid ticket."
+  "seatAvailabilityNotice": "Seat availability can change before reservation. A successful reservation is a temporary hold, not a paid ticket.",
+  "available": "Available",
+  "reserved": "Reserved",
+  "selected": "Selected"
 }
