@@ -34,6 +34,12 @@ void main() {
       expect(l10n.staffContactConsent, isNotEmpty);
       expect(l10n.requestAssistance, isNotEmpty);
       expect(l10n.noAssistanceRequests, isNotEmpty);
+      expect(l10n.bankTransfer, isNotEmpty);
+      expect(l10n.officialReceivingAccount, isNotEmpty);
+      expect(l10n.bankTransactionReference, isNotEmpty);
+      expect(l10n.submitTransferDetails, isNotEmpty);
+      expect(l10n.transferSubmittedForReview, isNotEmpty);
+      expect(l10n.uploadProofImage, isNotEmpty);
       expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
       observed.add(l10n.journeyStartsHere);
     }
