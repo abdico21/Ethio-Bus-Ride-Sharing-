@@ -101,5 +101,17 @@
   "ticketCodeLabel": "Tikeetii Ethio Bus",
   "seatLabel": "Teessoo",
   "departureLabel": "Ka'umsa",
-  "keepQrPrivate": "QR kana iccitii godhaa; yeroo konkolaataa yaabbattan konkolaachisaatti agarsiisaa."
+  "keepQrPrivate": "QR kana iccitii godhaa; yeroo konkolaataa yaabbattan konkolaachisaatti agarsiisaa.",
+  "cancelSeatHoldTitle": "Teessoo qabame haaqnaa?",
+  "cancelSeatHoldMessage": "Kun teessoo yeroo muraasaaf qabame ni hiika. Booking mirkanaa'e ykn kaffalame as irraa haqamuu hin danda'u.",
+  "keepBooking": "Booking tursiisi",
+  "cancelHold": "Qabannaa haqi",
+  "seatHoldCancelled": "Qabannaan teessoo haqameera.",
+  "couldNotCancelBooking": "Booking haquun hin danda'amne",
+  "requestBookingCancellation": "Gaaffii booking haquu",
+  "cancellationReason": "Sababa haquu",
+  "cancellationReasonHint": "Booking kaffalame kana maaliif haquu akka barbaaddan ibsaa",
+  "submitRequest": "Gaaffii ergi",
+  "cancellationRequestSubmitted": "Gaaffiin haquu ergameera. Maallaqni ofumaan hin deebi'u; qorannoo bulchiinsaa eega.",
+  "cancellationRequestError": "Gaaffii haquu erguun hin danda'amne"
 }
