@@ -56,5 +56,10 @@
   "invalidEmailAddress": "Teessoo imeelii sirrii galchi.",
   "passwordTooShort": "Jechi darbii yoo xiqqaate qubee 8 qabaachuu qaba.",
   "couldNotLoadCities": "Magaalota fe'uun hin danda'amne",
-  "couldNotSearchTrips": "Imala barbaaduun hin danda'amne"
+  "couldNotSearchTrips": "Imala barbaaduun hin danda'amne",
+  "chooseSeat": "Teessoo filadhu",
+  "couldNotLoadSeats": "Teessoo fe'uun hin danda'amne",
+  "reserving": "Qabsiisaa jira…",
+  "reserveSelectedSeat": "Teessoo filatame qabsiisi",
+  "seatAvailabilityNotice": "Qabsiisuu dura teessoon jiraachuu isaa jijjiiramuu danda'a. Qabsiisni milkaa'e qabannoo yeroo muraasaa qofa; tikeetii kaffalame miti."
 }
