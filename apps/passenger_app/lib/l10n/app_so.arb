@@ -94,5 +94,12 @@
   "changeSelectedImage": "Beddel sawirka la doortay",
   "uploadingPrivately": "Si gaar ah ayaa loo gelinayaa…",
   "uploadProofImage": "Soo geli sawirka caddeynta",
-  "done": "Dhammaad"
+  "done": "Dhammaad",
+  "couldNotLoadTickets": "Tigidhada lama soo rari karin",
+  "noTicketsYet": "Weli tigidh ma jiraan. Tigidhku wuxuu halkan ka muuqanayaa marka ballanta si guul leh loo bixiyo oo loo xaqiijiyo.",
+  "ticketRevoked": "Tigidhkan waa la buriyay.",
+  "ticketCodeLabel": "Tigidhka Ethio Bus",
+  "seatLabel": "Kursi",
+  "departureLabel": "Bixitaan",
+  "keepQrPrivate": "QR-kan si gaar ah u ilaali, una tus darawalka markaad fuulayso."
 }
