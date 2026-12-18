@@ -15,6 +15,14 @@ async function internalEmail(phone: string): Promise<string> {
   return `phone-${hex}@auth.ethiobus.invalid`;
 }
 
+async function ipFingerprint(ip: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
@@ -35,6 +43,21 @@ Deno.serve(async (req: Request) => {
   if (password.length < 8 || password.length > 128) return json(422, { error: "Password must be between 8 and 128 characters." });
 
   const base = supabaseUrl.replace(/\/$/, "");
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  const keyHash = await ipFingerprint(`${mode}:${ip}`, serviceKey);
+  const limitResponse = await fetch(`${base}/rest/v1/rpc/consume_phone_auth_rate_limit`, {
+    method: "POST",
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      p_key_hash: keyHash,
+      p_action: mode,
+      p_limit: mode === "signup" ? 5 : 20,
+      p_window_seconds: mode === "signup" ? 3600 : 900,
+    }),
+  });
+  if (!limitResponse.ok) return json(503, { error: "Authentication rate limiter is temporarily unavailable." });
+  if (await limitResponse.json() !== true) return json(429, { error: "Too many attempts. Please wait and try again." });
+
   const email = await internalEmail(phone);
   if (mode === "signup") {
     const created = await fetch(`${base}/auth/v1/admin/users`, {
@@ -50,6 +73,7 @@ Deno.serve(async (req: Request) => {
       return json(503, { error: "Account creation is temporarily unavailable." });
     }
   }
+
   const token = await fetch(`${base}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: anonKey, "Content-Type": "application/json" },
