@@ -712,9 +712,9 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
 
 class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
 class _TicketsPageState extends State<TicketsPage> { late Future<List<dynamic>> future = widget.api.tickets(); @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
-  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('Could not load tickets: ${snapshot.error}'));
-  final items = snapshot.data ?? []; if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No tickets yet. Tickets appear here only after a booking is successfully paid and confirmed.')));
-  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('Ethio Bus • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else const Text('This ticket has been revoked.', style: TextStyle(color: Colors.red)), Text('Seat ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('Departure: ${t['departure_at'] ?? '—'}'), const Text('Keep this QR private and show it to the driver at boarding.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))]))); }).toList()));
+  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
+  final items = snapshot.data ?? []; if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
+  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)), Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('${AppLocalizations.of(context)!.departureLabel}: ${t['departure_at'] ?? '—'}'), Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))]))); }).toList()));
 }); }
 
 
@@ -1047,7 +1047,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
           return DropdownButtonFormField<String?>(
             value: selectedTripId,
             isExpanded: true,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: AppLocalizations.of(context)!.optionalTrip,
               border: OutlineInputBorder(),
             ),
@@ -1073,7 +1073,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
         minLines: 3,
         maxLines: 5,
         maxLength: 1000,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: AppLocalizations.of(context)!.howCanWeHelp,
           hintText: AppLocalizations.of(context)!.callCenterNoteHint,
           border: OutlineInputBorder(),
