@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/l10n/app_localizations.dart';
 import '../lib/main.dart';
 
 void main() {
@@ -13,9 +14,14 @@ void main() {
     );
   });
 
-  testWidgets('renders restricted admin sign-in controls',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AdminLogin()));
+  testWidgets('renders restricted admin sign-in controls', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const AdminLogin(),
+    ));
+    await tester.pumpAndSettle();
 
     expect(find.text('Ethio Bus Admin'), findsOneWidget);
     expect(find.text('Restricted staff access. Admin role is verified by the server.'), findsOneWidget);
