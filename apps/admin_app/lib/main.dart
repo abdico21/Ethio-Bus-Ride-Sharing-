@@ -11,6 +11,34 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Phone numbers are account identifiers only; this flow does not verify ownership or send SMS.
+Future<void> authenticateWithPhonePassword({
+  required String phone,
+  required String password,
+  required bool createAccount,
+  String? fullName,
+}) async {
+  final response = await Dio().post(
+    '$apiBaseUrl/auth/phone/${createAccount ? 'signup' : 'login'}',
+    data: {
+      'phone': phone,
+      'password': password,
+      if (createAccount && fullName != null && fullName.trim().isNotEmpty)
+        'full_name': fullName.trim(),
+    },
+    options: Options(
+      sendTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: const {'Accept': 'application/json'},
+    ),
+  );
+  final refreshToken = response.data is Map ? response.data['refresh_token'] : null;
+  if (refreshToken is! String || refreshToken.isEmpty) {
+    throw Exception('The authentication service did not return a session.');
+  }
+  await Supabase.instance.client.auth.setSession(refreshToken);
+}
+
 const green = Color(0xff0F6F3A);
 
 Future<void> main() async {
@@ -224,12 +252,11 @@ class _AdminLoginState extends State<AdminLogin> {
     try {
       if (createAccount) {
         if (!usePhone) throw Exception('Admin account self-registration is phone-only. Contact the system owner for staff authorization.');
-        final result = await Supabase.instance.client.auth.signUp(phone: phoneValue, password: password.text);
-        if (result.session == null) { setState(() { awaitingOtp = true; info = 'SMS verification code sent. Account will still require an administrator role to access this app.'; }); }
-        else { setState(() => info = 'Phone account created. Administrator role approval is still required before access.'); }
+        await authenticateWithPhonePassword(phone: phoneValue, password: password.text, createAccount: true);
+        if (mounted) setState(() => info = 'Phone/password account created. Your phone number is not verified. Administrator role approval is still required before access.');
       } else {
         if (usePhone) {
-          await Supabase.instance.client.auth.signInWithPassword(phone: phoneValue, password: password.text);
+          await authenticateWithPhonePassword(phone: phoneValue, password: password.text, createAccount: false);
         } else {
           await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
         }
