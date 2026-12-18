@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:ethio_bus_passenger/l10n/app_localizations.dart';
+import '../lib/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/main.dart';
