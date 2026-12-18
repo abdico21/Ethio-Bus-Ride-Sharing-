@@ -14,5 +14,16 @@
   "afaanOromo": "Oromiffa",
   "tigrinya": "Tigrinya",
   "somali": "Soomaali",
-  "afar": "Qafar af"
+  "afar": "Qafar af",
+  "confirmMobileNumber": "Mobile number xaqiiji",
+  "joinAsDriver": "Ethio Bus kee darawalih addat gey",
+  "welcomeBackDriver": "Qimbisak soo dhawow, darawal",
+  "email": "Email",
+  "phoneNumber": "Telefoon number",
+  "phoneNumberHint": "+251912345678 hinnay 0912345678",
+  "password": "Password",
+  "passwordMinLength": "8 xaraf hinnay lakal isticmaal.",
+  "smsCodeSentTo": "{phone} fanah rubime SMS code rub.",
+  "smsVerificationCode": "SMS xaqiijin code",
+  "resendCode": "Code fanah rub"
 }
