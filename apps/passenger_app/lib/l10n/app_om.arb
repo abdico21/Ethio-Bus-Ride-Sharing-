@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "Gaaffiiwwan fe'uun hin danda'amne",
   "noAssistanceRequests": "Hanga ammaatti gaaffii gargaarsaa hin dhiyeessine.",
   "assistanceRequestSubmitted": "Gaaffiin gargaarsaa kee ergameera.",
-  "couldNotSubmitRequest": "Gaaffii dhiyeessuun hin danda'amne"
+  "couldNotSubmitRequest": "Gaaffii dhiyeessuun hin danda'amne",
+  "bankTransfer": "Maallaqa baankii dabarsuu",
+  "officialReceivingAccount": "Herrega fudhataa mootummaa",
+  "bankTransferInstructions": "Maallaqa gara herrega mootummaa armaan olii qofa dabarsi. Ogeessi wabii dabarsaa kee ibsa baankii waliin wal bira qaba. Dabarsi hanga xumuramutti hin galchin.",
+  "bankTransactionReference": "Lakkoofsa wabii daldala baankii",
+  "sendingAccountName": "Maqaa herrega ergaa irratti jiru",
+  "sendingAccountLastFour": "Lakkoofsa dhumaa afur herrega ergaa",
+  "submitting": "Ergamaa jira…",
+  "submitTransferDetails": "Odeeffannoo dabarsaa ergi",
+  "transferSubmittedForReview": "Dabarsi qorannoof ergameera",
+  "privateProofAttached": "Ragaan kaffaltii dhuunfaa maxxanfameera",
+  "choosePaymentReceipt": "Suuraa nagahee kaffaltii filadhu",
+  "changeSelectedImage": "Suuraa filatame jijjiiri",
+  "uploadingPrivately": "Dhuunfaadhaan olkaa'amaa jira…",
+  "uploadProofImage": "Suuraa ragaa olkaa'i",
+  "done": "Xumurame"
 }
