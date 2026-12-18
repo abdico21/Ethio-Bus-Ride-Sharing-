@@ -339,7 +339,7 @@ class _AdminHomeState extends State<AdminHome> {
   }
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
     body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Call center')]),
   );
@@ -364,7 +364,7 @@ class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotifications));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
         padding: const EdgeInsets.all(12), itemCount: items.length, separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, index) {
@@ -373,7 +373,7 @@ class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
             title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
-            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: const Text('Mark read')) : const Icon(Icons.check, size: 18),
+            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markRead)) : const Icon(Icons.check, size: 18),
           );
         },
       ));
@@ -390,11 +390,11 @@ class _DashboardPageState extends State<DashboardPage> {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     final metrics = Map<String,dynamic>.from(snap.data!['metrics']); final pending = List<Map<String,dynamic>>.from((snap.data!['pending_approvals'] as List).map((e) => Map<String,dynamic>.from(e)));
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text('Platform overview', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AppLocalizations.of(context)!.adminOverview, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard('Total users', metrics['total_users']), MetricCard('Pending users', metrics['pending_users']), MetricCard('Pending operators', metrics['pending_operators']), MetricCard('Pending vehicles', metrics['pending_vehicles']), MetricCard('Active trips', metrics['active_trips']), MetricCard('Confirmed bookings', metrics['confirmed_bookings']), MetricCard('Successful payments', metrics['successful_payments']), MetricCard('Accepted scans', metrics['accepted_scans'])]),
-      Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: const Text('Payment reconciliation'), subtitle: const Text('Review successful payments needing booking or refund investigation.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
+      Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: const Text('Review successful payments needing booking or refund investigation.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: const Text('Booking cancellations & refunds'), subtitle: const Text('Review passenger requests and record refunds after external payout.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
-      const SizedBox(height: 22), Text('Pending approvals', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
+      const SizedBox(height: 22), Text(AppLocalizations.of(context)!.pendingApprovals, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
       if (pending.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending approvals.'))),
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: 'Review', onSelected: (v) => action(item, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text('Approve / activate')), PopupMenuItem(value: 'rejected', child: Text('Reject'))])))),
     ]));

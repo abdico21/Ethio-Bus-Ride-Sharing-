@@ -14,5 +14,15 @@
   "afaanOromo": "Afaan Oromoo",
   "tigrinya": "Tigriffa",
   "somali": "Afaan Somaalee",
-  "afar": "Afaan Affaar"
+  "afar": "Afaan Affaar",
+  "notificationsTitle": "Beeksisawwan",
+  "noNotifications": "Beeksisni hin jiru.",
+  "markRead": "Kan dubbifame godhi",
+  "operatorWorkspace": "Bakka hojii opereetaraa",
+  "fleetOverview": "Ilaalcha waliigalaa konkolaataa",
+  "fleetOverviewDescription": "Dhaabbilee, konkolaattota fi tajaajiloota karoorfaman hordofi.",
+  "adminOverview": "Ilaalcha waliigalaa waltajjii",
+  "paymentReconciliation": "Madaallii kaffaltii",
+  "pendingApprovals": "Eeyyama eegaa jiran",
+  "noPendingApprovals": "Eeyyamni eegaa jiru hin jiru."
 }

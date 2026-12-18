@@ -14,5 +14,15 @@
   "afaanOromo": "አፋን ኦሮሞ",
   "tigrinya": "ትግርኛ",
   "somali": "ሶማሊ",
-  "afar": "አፋር"
+  "afar": "አፋር",
+  "notificationsTitle": "ማሳወቂያዎች",
+  "noNotifications": "ምንም ማሳወቂያ የለም።",
+  "markRead": "እንደተነበበ ምልክት አድርግ",
+  "operatorWorkspace": "የኦፕሬተር ሥራ ቦታ",
+  "fleetOverview": "የተሽከርካሪ አጠቃላይ እይታ",
+  "fleetOverviewDescription": "ድርጅቶችዎን፣ ተሽከርካሪዎችን እና የታቀዱ አገልግሎቶችን ይከታተሉ።",
+  "adminOverview": "የመድረኩ አጠቃላይ እይታ",
+  "paymentReconciliation": "የክፍያ ማስታረቅ",
+  "pendingApprovals": "በመጠባበቅ ላይ ያሉ ማጽደቆች",
+  "noPendingApprovals": "በመጠባበቅ ላይ ምንም ማጽደቅ የለም።"
 }
