@@ -158,5 +158,17 @@
   "bookingPending": "Sugaya",
   "bookingConfirmed": "La xaqiijiyay",
   "bookingCancelled": "La joojiyay",
-  "bookingRefunded": "Lacagtii waa la celiyay"
+  "bookingRefunded": "Lacagtii waa la celiyay",
+  "walletUnavailable": "Boorsada lama heli karo",
+  "availableWalletBalance": "Haraaga boorsada ee la heli karo",
+  "walletFundingDisabled": "Ku shubista boorsada iyo lacag-bixintu lama hawlgelin.",
+  "walletHistory": "Taariikhda boorsada",
+  "noWalletTransactions": "Weli wax macaamil boorso ah ma jiro.",
+  "walletServicesDisabled": "Ku darista lacag, la bixista, iyo bixinta boorsada waa dansan yihiin ilaa adeegyada lacag-bixinta iyo bixinta la xaqiijiyo.",
+  "credit": "Lacag soo gashay",
+  "debit": "Lacag baxday",
+  "callCenterRequest": "Codsi",
+  "requestStatus": "Xaalad",
+  "bookingReference": "Ballan",
+  "paymentRequired": "lacag-bixin ayaa loo baahan yahay"
 }
