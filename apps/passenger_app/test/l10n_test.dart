@@ -17,7 +17,7 @@ class _FallbackMaterialLocalizationsDelegate
     final target = GlobalMaterialLocalizations.delegate.isSupported(locale)
         ? locale
         : const Locale('en');
-    return (await GlobalMaterialLocalizations.delegate.load(target))!;
+    return await GlobalMaterialLocalizations.delegate.load(target);
   }
 
   @override
@@ -36,7 +36,7 @@ class _FallbackCupertinoLocalizationsDelegate
     final target = GlobalCupertinoLocalizations.delegate.isSupported(locale)
         ? locale
         : const Locale('en');
-    return (await GlobalCupertinoLocalizations.delegate.load(target))!;
+    return await GlobalCupertinoLocalizations.delegate.load(target);
   }
 
   @override
