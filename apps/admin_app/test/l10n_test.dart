@@ -17,6 +17,16 @@ void main() {
     for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
       final localization = await AppLocalizations.delegate.load(Locale(code));
       expect(localization.appTitle, isNotEmpty);
+      expect(localization.notificationsTitle, isNotEmpty);
+      expect(localization.noNotifications, isNotEmpty);
+      expect(localization.markRead, isNotEmpty);
+      expect(localization.operatorWorkspace, isNotEmpty);
+      expect(localization.fleetOverview, isNotEmpty);
+      expect(localization.fleetOverviewDescription, isNotEmpty);
+      expect(localization.adminOverview, isNotEmpty);
+      expect(localization.paymentReconciliation, isNotEmpty);
+      expect(localization.pendingApprovals, isNotEmpty);
+      expect(localization.noPendingApprovals, isNotEmpty);
       expect(localization.chooseLanguage, isNotEmpty);
     }
   });
