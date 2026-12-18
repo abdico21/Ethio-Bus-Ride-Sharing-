@@ -101,5 +101,17 @@
   "ticketCodeLabel": "የኢትዮ ባስ ትኬት",
   "seatLabel": "መቀመጫ",
   "departureLabel": "መነሻ",
-  "keepQrPrivate": "ይህን QR በግል ይጠብቁትና ሲሳፈሩ ለሹፌሩ ያሳዩ።"
+  "keepQrPrivate": "ይህን QR በግል ይጠብቁትና ሲሳፈሩ ለሹፌሩ ያሳዩ።",
+  "cancelSeatHoldTitle": "የመቀመጫ ማቆያው ይሰረዝ?",
+  "cancelSeatHoldMessage": "ይህ ጊዜያዊ የመቀመጫ ማስያዣዎን ይለቃል። የተረጋገጡ ወይም የተከፈሉ ማስያዣዎችን ከዚህ መሰረዝ አይቻልም።",
+  "keepBooking": "ማስያዣውን አቆይ",
+  "cancelHold": "ማቆያውን ሰርዝ",
+  "seatHoldCancelled": "የመቀመጫ ማቆያው ተሰርዟል።",
+  "couldNotCancelBooking": "ማስያዣውን መሰረዝ አልተቻለም",
+  "requestBookingCancellation": "የማስያዣ ስረዛ ጥያቄ",
+  "cancellationReason": "የስረዛ ምክንያት",
+  "cancellationReasonHint": "ይህን የተከፈለ ማስያዣ ለምን መሰረዝ እንደሚፈልጉ ያብራሩ",
+  "submitRequest": "ጥያቄውን ላክ",
+  "cancellationRequestSubmitted": "የስረዛ ጥያቄው ተልኳል። ተመላሽ ክፍያው በራስ-ሰር አይፈጸምም፤ የአስተዳዳሪ ግምገማ ይጠብቃል።",
+  "cancellationRequestError": "የስረዛ ጥያቄውን መላክ አልተቻለም"
 }
