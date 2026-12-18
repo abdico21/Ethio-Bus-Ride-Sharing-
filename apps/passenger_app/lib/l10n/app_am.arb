@@ -61,5 +61,8 @@
   "couldNotLoadSeats": "መቀመጫዎችን መጫን አልተቻለም",
   "reserving": "በማስያዝ ላይ…",
   "reserveSelectedSeat": "የተመረጠውን መቀመጫ ያስይዙ",
-  "seatAvailabilityNotice": "ከማስያዝ በፊት የመቀመጫ መኖር ሊለወጥ ይችላል። የተሳካ ማስያዣ ጊዜያዊ ይዞታ ነው፤ የተከፈለ ትኬት አይደለም።"
+  "seatAvailabilityNotice": "ከማስያዝ በፊት የመቀመጫ መኖር ሊለወጥ ይችላል። የተሳካ ማስያዣ ጊዜያዊ ይዞታ ነው፤ የተከፈለ ትኬት አይደለም።",
+  "available": "ይገኛል",
+  "reserved": "ተይዟል",
+  "selected": "ተመርጧል"
 }
