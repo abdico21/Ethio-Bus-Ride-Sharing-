@@ -15,6 +15,7 @@ void main() {
   testWidgets('renders passenger sign-in and account creation controls',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
       localizationsDelegates: [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
