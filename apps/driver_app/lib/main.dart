@@ -376,39 +376,39 @@ class _SignInPageState extends State<SignInPage> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.directions_bus_filled, size: 56, color: Color(0xff0F6F3A)),
                 const SizedBox(height: 12),
-                Text(awaitingPhoneOtp ? 'Confirm your mobile number' : createAccount ? 'Join Ethio Bus as a driver' : 'Welcome back, driver',
+                Text(awaitingPhoneOtp ? AppLocalizations.of(context)!.confirmMobileNumber : createAccount ? AppLocalizations.of(context)!.joinAsDriver : AppLocalizations.of(context)!.welcomeBackDriver,
                     style: Theme.of(context).textTheme.titleLarge),
                 if (!awaitingPhoneOtp) ...[
                   const SizedBox(height: 20),
                   Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('Email'), selected: !usePhone,
+                    ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone,
                       onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
-                    ChoiceChip(label: const Text('Phone number'), selected: usePhone,
+                    ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone,
                       onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
                   ]),
                   const SizedBox(height: 16),
                   if (usePhone)
                     TextField(controller: phone, keyboardType: TextInputType.phone,
                       autofillHints: const [AutofillHints.telephoneNumber],
-                      decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
+                      decoration: InputDecoration(labelText: AppLocalizations.of(context)!.phoneNumber, hintText: AppLocalizations.of(context)!.phoneNumberHint, border: const OutlineInputBorder()))
                   else
                     TextField(controller: email, keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+                      decoration: InputDecoration(labelText: AppLocalizations.of(context)!.email, border: const OutlineInputBorder())),
                   const SizedBox(height: 12),
                   TextField(controller: password, obscureText: true,
                     autofillHints: [createAccount ? AutofillHints.newPassword : AutofillHints.password],
-                    decoration: InputDecoration(labelText: 'Password',
-                      helperText: createAccount ? 'Use at least 8 characters.' : null,
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.password,
+                      helperText: createAccount ? AppLocalizations.of(context)!.passwordMinLength : null,
                       border: const OutlineInputBorder())),
                 ] else ...[
                   const SizedBox(height: 12),
-                  Text('Enter the SMS code sent to $normalizedPhone.'),
+                  Text(AppLocalizations.of(context)!.smsCodeSentTo(normalizedPhone)),
                   const SizedBox(height: 12),
                   TextField(controller: otp, keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
-                    decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-                  TextButton(onPressed: busy ? null : resendPhoneOtp, child: const Text('Resend code')),
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: const OutlineInputBorder())),
+                  TextButton(onPressed: busy ? null : resendPhoneOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
                 ],
                 if (error != null) Padding(
                   padding: const EdgeInsets.only(top: 12),
