@@ -51,5 +51,10 @@
   "searchBuses": "Konkolaattota barbaadi",
   "chooseRoutePrompt": "Karaa kee filadhuutii imala jiru barbaadi.",
   "noUpcomingTrips": "Karaa kanaaf imalli dhufu hin jiru.",
-  "perSeat": "teessoo tokkoof"
+  "perSeat": "teessoo tokkoof",
+  "invalidPhoneNumber": "Lakkoofsa bilbilaa sirrii galchi, fakkeenyaaf +251912345678.",
+  "invalidEmailAddress": "Teessoo imeelii sirrii galchi.",
+  "passwordTooShort": "Jechi darbii yoo xiqqaate qubee 8 qabaachuu qaba.",
+  "couldNotLoadCities": "Magaalota fe'uun hin danda'amne",
+  "couldNotSearchTrips": "Imala barbaaduun hin danda'amne"
 }
