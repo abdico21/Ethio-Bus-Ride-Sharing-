@@ -26,17 +26,18 @@ void main() {
       home: const AuthPage(),
     ));
 
+    await tester.pumpAndSettle();
     final english = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(english.appTitle), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('Email address'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text(english.emailAddress), findsOneWidget);
+    expect(find.text(english.password), findsOneWidget);
+    expect(find.text(english.signIn), findsOneWidget);
 
-    await tester.tap(find.text('New passenger? Create an account'));
+    await tester.tap(find.text(english.newPassengerCreateAccount));
     await tester.pump();
 
-    expect(find.text('Create passenger account'), findsOneWidget);
-    expect(find.text('Already have an account? Sign in'), findsOneWidget);
+    expect(find.text(english.createPassengerAccount), findsOneWidget);
+    expect(find.text(english.alreadyHaveAccount), findsOneWidget);
   });
 }
