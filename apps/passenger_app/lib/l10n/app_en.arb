@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "Could not load requests",
   "noAssistanceRequests": "You have not submitted an assistance request.",
   "assistanceRequestSubmitted": "Your assistance request was submitted.",
-  "couldNotSubmitRequest": "Could not submit request"
+  "couldNotSubmitRequest": "Could not submit request",
+  "bankTransfer": "Bank transfer",
+  "officialReceivingAccount": "Official receiving account",
+  "bankTransferInstructions": "Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.",
+  "bankTransactionReference": "Bank transaction reference",
+  "sendingAccountName": "Name on sending account",
+  "sendingAccountLastFour": "Last four digits of sending account",
+  "submitting": "Submitting…",
+  "submitTransferDetails": "Submit transfer details",
+  "transferSubmittedForReview": "Transfer submitted for review",
+  "privateProofAttached": "Private proof image attached",
+  "choosePaymentReceipt": "Choose payment receipt image",
+  "changeSelectedImage": "Change selected image",
+  "uploadingPrivately": "Uploading privately…",
+  "uploadProofImage": "Upload proof image",
+  "done": "Done"
 }
