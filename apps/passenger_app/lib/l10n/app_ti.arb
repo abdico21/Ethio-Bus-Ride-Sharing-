@@ -94,5 +94,12 @@
   "changeSelectedImage": "ዝተመርጸ ምስሊ ቀይር",
   "uploadingPrivately": "ብውልቂ ይጽዓን ኣሎ…",
   "uploadProofImage": "ምስሊ መርትዖ ጽዓን",
-  "done": "ተወዲኡ"
+  "done": "ተወዲኡ",
+  "couldNotLoadTickets": "ቲኬታት ምጽዓን ኣይተኻእለን",
+  "noTicketsYet": "ገና ቲኬት የለን። ቲኬት ዝርአ ክፍሊት ድሕሪ ምፍጻሙን ምርግጋጹን ጥራይ እዩ።",
+  "ticketRevoked": "እዚ ቲኬት ተሰሪዙ እዩ።",
+  "ticketCodeLabel": "ቲኬት ኢትዮ ባስ",
+  "seatLabel": "መቐመጢ",
+  "departureLabel": "መበገሲ",
+  "keepQrPrivate": "ነዚ QR ብምስጢር ሓዙዎ፤ ኣብ እዋን ምስቃል ንሹፌር ኣርእይዎ።"
 }
