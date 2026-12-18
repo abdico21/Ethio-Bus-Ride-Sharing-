@@ -14,8 +14,6 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ethio_bus"
     supabase_url: str = ""
-    supabase_anon_key: str = ""
-    supabase_service_role_key: str = ""
     supabase_jwks_url: str = ""
     supabase_issuer: str = ""
     supabase_audience: str = "authenticated"
