@@ -203,10 +203,10 @@ class _AuthPageState extends State<AuthPage> {
         if (usePhone) {
           final result = await Supabase.instance.client.auth.signUp(phone: phoneValue, password: password.text);
           if (result.session == null) { setState(() { awaitingOtp = true; info = 'SMS verification code sent to $phoneValue.'; }); }
-          else { setState(() => info = 'Passenger account created.'); }
+          else { setState(() => info = AppLocalizations.of(context)!.passengerAccountCreated); }
         } else {
           final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: passengerAuthRedirectUrl);
-          if (result.session == null) setState(() => info = 'Account created. Check your email to confirm it, then sign in.');
+          if (result.session == null) setState(() => info = AppLocalizations.of(context)!.checkEmailConfirm);
         }
       } else if (usePhone) {
         await Supabase.instance.client.auth.signInWithPassword(phone: phoneValue, password: password.text);
@@ -217,44 +217,44 @@ class _AuthPageState extends State<AuthPage> {
     finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> verifyOtp() async {
-    if (otp.text.trim().length < 4) { setState(() => error = 'Enter the SMS verification code.'); return; }
+    if (otp.text.trim().length < 4) { setState(() => error = AppLocalizations.of(context)!.enterSmsCode); return; }
     setState(() { busy = true; error = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
-      if (mounted) setState(() { awaitingOtp = false; info = 'Phone verified. Your passenger account is ready.'; });
+      if (mounted) setState(() { awaitingOtp = false; info = AppLocalizations.of(context)!.phoneVerified; });
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> resendOtp() async {
     setState(() { busy = true; error = null; });
-    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = 'A new SMS code was sent.'); }
+    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = AppLocalizations.of(context)!.newSmsCodeSent); }
     catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); otp.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text('Ethio Bus', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
-    const Text('Your journey starts here', textAlign: TextAlign.center), const SizedBox(height: 24),
+    const Text('${AppLocalizations.of(context)!.journeyStartsHere}', textAlign: TextAlign.center), const SizedBox(height: 24),
     if (!awaitingOtp) ...[
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
-        ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
+        ChoiceChip(label: const Text('${AppLocalizations.of(context)!.email}'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+        ChoiceChip(label: const Text('${AppLocalizations.of(context)!.phoneNumber}'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
       ]),
       const SizedBox(height: 14),
-      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
-      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address', border: OutlineInputBorder())),
+      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.phoneNumber, hintText: AppLocalizations.of(context)!.phoneHint, border: OutlineInputBorder()))
+      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.emailAddress, border: OutlineInputBorder())),
       const SizedBox(height: 12),
-      TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: 'Password', helperText: createAccount ? 'Use at least 8 characters.' : null, border: const OutlineInputBorder())),
+      TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.password, helperText: createAccount ? AppLocalizations.of(context)!.passwordMinLength : null, border: const OutlineInputBorder())),
     ] else ...[
-      Text('Enter the SMS code sent to $normalizedPhone.'),
-      TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-      TextButton(onPressed: busy ? null : resendOtp, child: const Text('Resend code')),
+      Text('${AppLocalizations.of(context)!.smsCodeSentTo(normalizedPhone)}'),
+      TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: OutlineInputBorder())),
+      TextButton(onPressed: busy ? null : resendOtp, child: const Text('${AppLocalizations.of(context)!.resendCode}')),
     ],
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: brandGreen))),
     const SizedBox(height: 18),
-    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? 'Please wait…' : awaitingOtp ? 'Verify phone' : createAccount ? 'Create passenger account' : 'Sign in')),
-    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? 'Already have an account? Sign in' : 'New passenger? Create an account')),
+    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : awaitingOtp ? AppLocalizations.of(context)!.verifyPhone : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
+    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
 
@@ -303,10 +303,10 @@ class _PassengerHomeState extends State<PassengerHome> {
           ),
         ),
       ),
-      IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
+      IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
     ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Assistance')]),
+      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance)]),
     );
   }
 }
@@ -321,15 +321,15 @@ class _TripsPageState extends State<TripsPage> {
       if (snapshot.hasError) return Text('Could not load cities: ${snapshot.error}');
       if (!snapshot.hasData) return const LinearProgressIndicator();
       final cities = snapshot.data!.map((e) => Map<String, dynamic>.from(e)).toList();
-      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: const InputDecoration(labelText: 'From', border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text('Any origin')), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: const InputDecoration(labelText: 'To', border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text('Any destination')), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: const Text('Search buses')))]);
+      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.fromLabel, border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyOrigin)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.toLabel, border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyDestination)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: Text(AppLocalizations.of(context)!.searchBuses)))]);
     })),
-    Expanded(child: tripFuture == null ? const Center(child: Text('Choose your route and search for available buses.')) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
+    Expanded(child: tripFuture == null ? Center(child: Text(AppLocalizations.of(context)!.chooseRoutePrompt)) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Text('Could not search trips: ${snapshot.error}'));
-      final trips = snapshot.data ?? []; if (trips.isEmpty) return const Center(child: Text('No upcoming trips found for this route.'));
+      final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
       return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
         final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} seats'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), const Text('per seat', style: TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
+        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} seats'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
       }));
     }))
   ]);
