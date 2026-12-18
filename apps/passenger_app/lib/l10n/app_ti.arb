@@ -101,5 +101,17 @@
   "ticketCodeLabel": "ቲኬት ኢትዮ ባስ",
   "seatLabel": "መቐመጢ",
   "departureLabel": "መበገሲ",
-  "keepQrPrivate": "ነዚ QR ብምስጢር ሓዙዎ፤ ኣብ እዋን ምስቃል ንሹፌር ኣርእይዎ።"
+  "keepQrPrivate": "ነዚ QR ብምስጢር ሓዙዎ፤ ኣብ እዋን ምስቃል ንሹፌር ኣርእይዎ።",
+  "cancelSeatHoldTitle": "እቲ ግዝያዊ ምሓዝ መቐመጢ ይሰረዝ?",
+  "cancelSeatHoldMessage": "እዚ ግዝያዊ ምሓዝ መቐመጢኻ ይፈትሖ። ዝተረጋገጹ ወይ ዝተኸፍሉ ምዝገባታት ካብዚ ክስረዙ ኣይክእሉን።",
+  "keepBooking": "ምዝገባ ኣቐጽል",
+  "cancelHold": "ምሓዝ ሰርዝ",
+  "seatHoldCancelled": "ምሓዝ መቐመጢ ተሰሪዙ።",
+  "couldNotCancelBooking": "ምዝገባ ምስራዝ ኣይተኻእለን",
+  "requestBookingCancellation": "ሕቶ ምስራዝ ምዝገባ",
+  "cancellationReason": "ምኽንያት ምስራዝ",
+  "cancellationReasonHint": "ነዚ ዝተኸፍለ ምዝገባ ክትስርዞ ስለምንታይ ከም እትደሊ ግለጽ",
+  "submitRequest": "ሕቶ ስደድ",
+  "cancellationRequestSubmitted": "ሕቶ ምስራዝ ተላኢኹ። ገንዘብ ብኣውቶማቲክ ኣይምለስን፤ ምርመራ ኣመሓዳሪ ይጽበ።",
+  "cancellationRequestError": "ሕቶ ምስራዝ ምስዳድ ኣይተኻእለን"
 }
