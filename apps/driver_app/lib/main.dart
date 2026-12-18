@@ -15,6 +15,7 @@ const apiBaseUrl = String.fromEnvironment(
 );
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const driverAuthRedirectUrl = 'et.ethiobus.staging.driver://auth-callback';
 // Phone numbers are account identifiers only; this flow does not verify ownership or send SMS.
 Future<void> authenticateWithPhonePassword({
   required String phone,
@@ -320,6 +321,7 @@ class _SignInPageState extends State<SignInPage> {
           final result = await Supabase.instance.client.auth.signUp(
             email: emailValue,
             password: passwordValue,
+            emailRedirectTo: driverAuthRedirectUrl,
           );
           if (result.session == null && mounted) {
             setState(() => info = 'Account created. Check your email and confirm your address, then return here to sign in.');
