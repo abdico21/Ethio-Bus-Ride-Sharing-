@@ -61,5 +61,8 @@
   "couldNotLoadSeats": "Teessoo fe'uun hin danda'amne",
   "reserving": "Qabsiisaa jira…",
   "reserveSelectedSeat": "Teessoo filatame qabsiisi",
-  "seatAvailabilityNotice": "Qabsiisuu dura teessoon jiraachuu isaa jijjiiramuu danda'a. Qabsiisni milkaa'e qabannoo yeroo muraasaa qofa; tikeetii kaffalame miti."
+  "seatAvailabilityNotice": "Qabsiisuu dura teessoon jiraachuu isaa jijjiiramuu danda'a. Qabsiisni milkaa'e qabannoo yeroo muraasaa qofa; tikeetii kaffalame miti.",
+  "available": "Ni jira",
+  "reserved": "Qabameera",
+  "selected": "Filatameera"
 }
