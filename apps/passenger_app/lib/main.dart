@@ -671,11 +671,11 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         Text(AppLocalizations.of(context)!.bankTransferInstructions),
         if (!submitted) ...[
           const SizedBox(height: 16),
-          TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: OutlineInputBorder())),
+          TextField(controller: reference, maxLength: 100, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: OutlineInputBorder())),
+          TextField(controller: senderName, maxLength: 120, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, border: OutlineInputBorder())),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, border: const OutlineInputBorder())),
           FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? AppLocalizations.of(context)!.submitting : AppLocalizations.of(context)!.submitTransferDetails)),
         ] else ...[
           const SizedBox(height: 16),
@@ -686,7 +686,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             subtitle: Text('Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.'),
           ),
           if (proofAttached)
-            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
           else ...[
             OutlinedButton.icon(
               onPressed: proofBusy ? null : chooseProof,
@@ -713,7 +713,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
 class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
 class _TicketsPageState extends State<TicketsPage> { late Future<List<dynamic>> future = widget.api.tickets(); @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
   if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
-  final items = snapshot.data ?? []; if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
+  final items = snapshot.data ?? []; if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
   return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)), Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('${AppLocalizations.of(context)!.departureLabel}: ${t['departure_at'] ?? '—'}'), Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))]))); }).toList()));
 }); }
 
