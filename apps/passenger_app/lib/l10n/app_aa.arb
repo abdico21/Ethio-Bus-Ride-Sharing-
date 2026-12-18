@@ -51,5 +51,10 @@
   "searchBuses": "Basit gexsi",
   "chooseRoutePrompt": "Gaddisak doorit, basit gexsi.",
   "noUpcomingTrips": "Tama gaddisak qaxa mali.",
-  "perSeat": "fardiih"
+  "perSeat": "fardiih",
+  "invalidPhoneNumber": "Telefoonih lakkoh faxxiimak culus, massal +251912345678.",
+  "invalidEmailAddress": "Faxxiimak emailih addres culus.",
+  "passwordTooShort": "Sirrih kalima uguwah 8 harf le kinni.",
+  "couldNotLoadCities": "Magaaloota yasmiteh ma duudumtem",
+  "couldNotSearchTrips": "Qaxaadi gexsi ma duudumtem"
 }
