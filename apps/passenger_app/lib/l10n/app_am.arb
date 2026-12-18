@@ -56,5 +56,10 @@
   "invalidEmailAddress": "ትክክለኛ የኢሜይል አድራሻ ያስገቡ።",
   "passwordTooShort": "የይለፍ ቃሉ ቢያንስ 8 ቁምፊዎች መሆን አለበት።",
   "couldNotLoadCities": "ከተሞችን መጫን አልተቻለም",
-  "couldNotSearchTrips": "ጉዞዎችን መፈለግ አልተቻለም"
+  "couldNotSearchTrips": "ጉዞዎችን መፈለግ አልተቻለም",
+  "chooseSeat": "መቀመጫ ይምረጡ",
+  "couldNotLoadSeats": "መቀመጫዎችን መጫን አልተቻለም",
+  "reserving": "በማስያዝ ላይ…",
+  "reserveSelectedSeat": "የተመረጠውን መቀመጫ ያስይዙ",
+  "seatAvailabilityNotice": "ከማስያዝ በፊት የመቀመጫ መኖር ሊለወጥ ይችላል። የተሳካ ማስያዣ ጊዜያዊ ይዞታ ነው፤ የተከፈለ ትኬት አይደለም።"
 }
