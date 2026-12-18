@@ -94,5 +94,12 @@
   "changeSelectedImage": "Suuraa filatame jijjiiri",
   "uploadingPrivately": "Dhuunfaadhaan olkaa'amaa jira…",
   "uploadProofImage": "Suuraa ragaa olkaa'i",
-  "done": "Xumurame"
+  "done": "Xumurame",
+  "couldNotLoadTickets": "Tikeetota fe'uu hin dandeenye",
+  "noTicketsYet": "Ammaaf tikeetonni hin jiran. Tikeettiin kan mul'atu kaffaltiin milkaa'ee erga mirkanaa'ee booda qofa.",
+  "ticketRevoked": "Tikeettiin kun haqameera.",
+  "ticketCodeLabel": "Tikeetii Ethio Bus",
+  "seatLabel": "Teessoo",
+  "departureLabel": "Ka'umsa",
+  "keepQrPrivate": "QR kana iccitii godhaa; yeroo konkolaataa yaabbattan konkolaachisaatti agarsiisaa."
 }
