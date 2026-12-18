@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:ethio_bus_passenger/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/main.dart';
@@ -12,9 +14,19 @@ void main() {
 
   testWidgets('renders passenger sign-in and account creation controls',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        ...AppLocalizations.localizationsDelegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const AuthPage(),
+    ));
 
-    expect(find.text('Ethio Bus'), findsOneWidget);
+    final english = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(english.appTitle), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
