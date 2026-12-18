@@ -17,6 +17,34 @@ const apiBaseUrl = String.fromEnvironment(
 );
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Phone numbers are account identifiers only; this flow does not verify ownership or send SMS.
+Future<void> authenticateWithPhonePassword({
+  required String phone,
+  required String password,
+  required bool createAccount,
+  String? fullName,
+}) async {
+  final response = await Dio().post(
+    '$apiBaseUrl/auth/phone/${createAccount ? 'signup' : 'login'}',
+    data: {
+      'phone': phone,
+      'password': password,
+      if (createAccount && fullName != null && fullName.trim().isNotEmpty)
+        'full_name': fullName.trim(),
+    },
+    options: Options(
+      sendTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: const {'Accept': 'application/json'},
+    ),
+  );
+  final refreshToken = response.data is Map ? response.data['refresh_token'] : null;
+  if (refreshToken is! String || refreshToken.isEmpty) {
+    throw Exception('The authentication service did not return a session.');
+  }
+  await Supabase.instance.client.auth.setSession(refreshToken);
+}
+
 const brandGreen = Color(0xff0F6F3A);
 const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
 final operatorNavigatorKey = GlobalKey<NavigatorState>();
@@ -266,7 +294,7 @@ class _OperatorSignInState extends State<OperatorSignIn> {
     setState(() { busy = true; error = null; });
     try {
       if (usePhone) {
-        await Supabase.instance.client.auth.signInWithPassword(phone: normalizedPhone, password: password.text);
+        await authenticateWithPhonePassword(phone: normalizedPhone, password: password.text, createAccount: false);
       } else {
         await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
       }
@@ -350,18 +378,8 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
     setState(() { creating = true; error = null; message = null; });
     try {
       if (usePhoneAccount) {
-        final signup = await Supabase.instance.client.auth.signUp(
-          phone: normalizedPhone,
-          password: password.text,
-        );
-        if (signup.session == null) {
-          setState(() {
-            awaitingPhoneOtp = true;
-            message = 'SMS verification code sent to $normalizedPhone. Verify it before submitting the association application.';
-          });
-        } else {
-          setState(() => message = 'Phone account created. Complete the association details and submit below.');
-        }
+        await authenticateWithPhonePassword(phone: normalizedPhone, password: password.text, createAccount: true);
+        if (mounted) setState(() => message = 'Phone/password account created. Your phone number is not verified. Complete the association details and submit for administrator review.');
       } else {
         final signup = await Supabase.instance.client.auth.signUp(
           email: email.text.trim(),
