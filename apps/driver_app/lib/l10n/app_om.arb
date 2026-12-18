@@ -14,5 +14,16 @@
   "afaanOromo": "Afaan Oromoo",
   "tigrinya": "Tigriffa",
   "somali": "Afaan Somaalee",
-  "afar": "Afaan Affaar"
+  "afar": "Afaan Affaar",
+  "confirmMobileNumber": "Lakkoofsa bilbilaa kee mirkaneessi",
+  "joinAsDriver": "Akka konkolaachisaatti Ethio Bus waliin makami",
+  "welcomeBackDriver": "Baga deebite, konkolaachisaa",
+  "email": "Imeelii",
+  "phoneNumber": "Lakkoofsa bilbilaa",
+  "phoneNumberHint": "+251912345678 ykn 0912345678",
+  "password": "Jecha darbii",
+  "passwordMinLength": "Yoo xiqqaate qubee 8 fayyadami.",
+  "smsCodeSentTo": "Koodii SMS gara {phone} ergame galchi.",
+  "smsVerificationCode": "Koodii mirkaneessa SMS",
+  "resendCode": "Koodii irra deebi'ii ergi"
 }
