@@ -380,19 +380,19 @@ class _BookingsPageState extends State<BookingsPage> {
   Future<void> cancel(Map<String, dynamic> booking) async {
     final id = booking['id'].toString();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Cancel seat hold?'),
-      content: const Text('This releases your pending seat reservation. Confirmed or paid bookings cannot be cancelled here.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep booking')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel hold'))],
+      title: Text(AppLocalizations.of(context)!.cancelSeatHoldTitle),
+      content: Text(AppLocalizations.of(context)!.cancelSeatHoldMessage),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.keepBooking)), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.cancelHold))],
     ));
     if (confirmed != true || !mounted) return;
     setState(() => cancelling.add(id));
     try {
       await widget.api.cancelBooking(id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Seat hold cancelled.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.seatHoldCancelled)));
       setState(() => future = widget.api.bookings());
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not cancel booking: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotCancelBooking}: $e')));
     } finally { if (mounted) setState(() => cancelling.remove(id)); }
   }
 
@@ -400,16 +400,16 @@ class _BookingsPageState extends State<BookingsPage> {
     final id = booking['id'].toString();
     final reasonController = TextEditingController();
     final reason = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Request booking cancellation'),
+      title: Text(AppLocalizations.of(context)!.requestBookingCancellation),
       content: TextField(
         controller: reasonController,
         minLines: 2,
         maxLines: 4,
         maxLength: 1000,
-        decoration: const InputDecoration(
-          labelText: 'Reason for cancellation',
-          hintText: 'Explain why you need to cancel this paid booking',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.cancellationReason,
+          hintText: AppLocalizations.of(context)!.cancellationReasonHint,
+          border: const OutlineInputBorder(),
         ),
       ),
       actions: [
@@ -417,7 +417,7 @@ class _BookingsPageState extends State<BookingsPage> {
         FilledButton(onPressed: () {
           final value = reasonController.text.trim();
           if (value.length >= 3) Navigator.pop(context, value);
-        }, child: const Text('Submit request')),
+        }, child: Text(AppLocalizations.of(context)!.submitRequest)),
       ],
     ));
     reasonController.dispose();
@@ -426,10 +426,10 @@ class _BookingsPageState extends State<BookingsPage> {
     try {
       await widget.api.requestBookingCancellation(id, reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cancellation request submitted. Refund is not automatic and awaits administrator review.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.cancellationRequestSubmitted)));
       setState(() => future = widget.api.bookings());
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit cancellation request: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.cancellationRequestError}: $e')));
     } finally {
       if (mounted) setState(() => requestingCancellation.remove(id));
     }
