@@ -51,5 +51,10 @@
   "searchBuses": "ኣውቶቡሳት ድለ",
   "chooseRoutePrompt": "መንገድኻ ምረጽ እሞ ዝርከቡ ኣውቶቡሳት ድለ።",
   "noUpcomingTrips": "ኣብዚ መንገዲ ዝመጽእ ጉዕዞ ኣይተረኽበን።",
-  "perSeat": "ንሓደ መቐመጢ"
+  "perSeat": "ንሓደ መቐመጢ",
+  "invalidPhoneNumber": "ቅኑዕ ቁጽሪ ተሌፎን ኣእቱ፣ ንኣብነት +251912345678።",
+  "invalidEmailAddress": "ቅኑዕ ኣድራሻ ኢመይል ኣእቱ።",
+  "passwordTooShort": "መሕለፊ ቃል እንተወሓደ 8 ፊደላት ክህልዎ ኣለዎ።",
+  "couldNotLoadCities": "ከተማታት ምጽዓን ኣይተኻእለን",
+  "couldNotSearchTrips": "ጉዕዞታት ምድላይ ኣይተኻእለን"
 }
