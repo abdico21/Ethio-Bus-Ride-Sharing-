@@ -154,5 +154,9 @@
   "requestCancellationRefund": "ምስራዝ / ተመላሽ ክፍሊት ሕተት",
   "cancelSeatHold": "ምሓዝ መቐመጢ ሰርዝ",
   "submitBankTransfer": "ምስግጋር ባንክ ኣቕርብ",
-  "expiredHoldNotice": "እዚ ግዝያዊ ምሓዝ ግዜኡ ሓሊፉ። እንደገና ንምሓዝ ዘይተሓዘ መቐመጢ ምረጽ።"
+  "expiredHoldNotice": "እዚ ግዝያዊ ምሓዝ ግዜኡ ሓሊፉ። እንደገና ንምሓዝ ዘይተሓዘ መቐመጢ ምረጽ።",
+  "bookingPending": "ይጽበ",
+  "bookingConfirmed": "ተረጋጊጹ",
+  "bookingCancelled": "ተሰሪዙ",
+  "bookingRefunded": "ተመሊሱ"
 }
