@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import '../lib/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/main.dart';
@@ -12,18 +14,30 @@ void main() {
 
   testWidgets('renders passenger sign-in and account creation controls',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const AuthPage(),
+    ));
 
-    expect(find.text('Ethio Bus'), findsOneWidget);
+    await tester.pumpAndSettle();
+    final english = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(english.appTitle), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('Email address'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text(english.emailAddress), findsOneWidget);
+    expect(find.text(english.password), findsOneWidget);
+    expect(find.text(english.signIn), findsOneWidget);
 
-    await tester.tap(find.text('New passenger? Create an account'));
+    await tester.tap(find.text(english.newPassengerCreateAccount));
     await tester.pump();
 
-    expect(find.text('Create passenger account'), findsOneWidget);
-    expect(find.text('Already have an account? Sign in'), findsOneWidget);
+    expect(find.text(english.createPassengerAccount), findsOneWidget);
+    expect(find.text(english.alreadyHaveAccount), findsOneWidget);
   });
 }

@@ -7,15 +7,19 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   dio: ^5.8.0+1
   supabase_flutter: ^2.8.4
   firebase_core: ^3.12.1
   firebase_messaging: ^15.2.4
   intl: ^0.20.2
+  shared_preferences: ^2.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
 flutter:
+  generate: true
   uses-material-design: true

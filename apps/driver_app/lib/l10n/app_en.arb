@@ -1,0 +1,36 @@
+{
+  "@@locale": "en",
+  "appTitle": "Ethio Bus Ride-Sharing",
+  "language": "Language",
+  "chooseLanguage": "Choose language",
+  "continueLabel": "Continue",
+  "cancelLabel": "Cancel",
+  "saveLabel": "Save",
+  "retryLabel": "Retry",
+  "loadingLabel": "Loading",
+  "errorLabel": "Something went wrong",
+  "english": "English",
+  "amharic": "Amharic",
+  "afaanOromo": "Afaan Oromo",
+  "tigrinya": "Tigrinya",
+  "somali": "Somali",
+  "afar": "Afar",
+  "confirmMobileNumber": "Confirm your mobile number",
+  "joinAsDriver": "Join Ethio Bus as a driver",
+  "welcomeBackDriver": "Welcome back, driver",
+  "email": "Email",
+  "phoneNumber": "Phone number",
+  "phoneNumberHint": "+251912345678 or 0912345678",
+  "password": "Password",
+  "passwordMinLength": "Use at least 8 characters.",
+  "smsCodeSentTo": "Enter the SMS code sent to {phone}.",
+  "smsVerificationCode": "SMS verification code",
+  "resendCode": "Resend code",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
+}

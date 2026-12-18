@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -28,9 +30,24 @@ class EthioBusAdminApp extends StatefulWidget {
 }
 
 class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    _loadLocale();
     if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
       _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
         if (state.event != AuthChangeEvent.signedOut) return;
@@ -45,6 +62,39 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
     navigatorKey: adminNavigatorKey,
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        child ?? const SizedBox.shrink(),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: SafeArea(
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'Choose language',
+                icon: const Icon(Icons.translate),
+                onSelected: _setLocale,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
+                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
+                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
     home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
       Supabase.instance.client.auth.currentSession == null ? const AdminLogin() : const AdminGate(),
   );
@@ -65,6 +115,35 @@ class AdminApi {
   Future<void> markNotificationRead(String id) async { await auth(); await dio.patch('/notifications/$id/read'); }
   Future<void> registerDevice(String token) async { await auth(); await dio.post('/notifications/devices', data: {'token': token, 'platform': 'android', 'device_label': 'Ethio Bus admin'}); }
   Future<void> unregisterDevice(String token) async { await auth(); await dio.delete('/notifications/devices', queryParameters: {'token': token}); }
+
+  Future<List<dynamic>> callCenterRequests({String? status}) async {
+    await auth();
+    final r = await dio.get('/call-center/requests', queryParameters: {if (status != null) 'status': status});
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<void> updateCallCenterRequest(String id, String status, {String? note}) async {
+    await auth();
+    await dio.patch('/call-center/requests/$id', data: {'status': status, 'staff_note': note});
+  }
+  Future<Map<String, dynamic>> assistedBookingSeats(String requestId) async {
+    await auth();
+    final r = await dio.get('/call-center/requests/$requestId/seats');
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<Map<String, dynamic>> createAssistedBooking(String requestId, String seatId) async {
+    await auth();
+    final key = 'callcenter-$requestId-$seatId';
+    final r = await dio.post(
+      '/call-center/requests/$requestId/book',
+      data: {'seat_id': seatId},
+      options: Options(headers: {'Idempotency-Key': key}),
+    );
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<void> grantCallCenterAccess(String userId) async {
+    await auth();
+    await dio.post('/call-center/staff', data: {'user_id': userId});
+  }
 
   Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
@@ -229,8 +308,8 @@ class _AdminHomeState extends State<AdminHome> {
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers')]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Call center')]),
   );
 }
 
@@ -845,3 +924,170 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
   );
 }
 
+
+class CallCenterQueuePage extends StatefulWidget {
+  const CallCenterQueuePage({super.key, required this.api});
+  final AdminApi api;
+  @override State<CallCenterQueuePage> createState() => _CallCenterQueuePageState();
+}
+
+class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
+  late Future<List<dynamic>> future = widget.api.callCenterRequests();
+  bool enabling = false;
+
+  Future<void> refresh() async {
+    final next = widget.api.callCenterRequests();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> enableMyAccess() async {
+    setState(() => enabling = true);
+    try {
+      final profile = await widget.api.profile();
+      final userId = (profile['user_id'] ?? profile['id'])?.toString();
+      if (userId == null || userId.isEmpty) throw Exception('Could not identify the signed-in admin account.');
+      await widget.api.grantCallCenterAccess(userId);
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not enable access: $e')));
+    } finally {
+      if (mounted) setState(() => enabling = false);
+    }
+  }
+
+  Future<void> bookSeatForPassenger(String requestId) async {
+    try {
+      final availability = await widget.api.assistedBookingSeats(requestId);
+      final seats = List<Map<String, dynamic>>.from(
+        (availability['items'] as List<dynamic>).map((e) => Map<String, dynamic>.from(e)),
+      ).where((seat) => seat['available'] == true).toList();
+      if (seats.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No seats are currently available for this trip.')),
+        );
+        return;
+      }
+      String? selectedSeat = availability['retry_selected_seat_id']?.toString() ?? seats.first['id']?.toString();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: const Text('Choose a seat'),
+            content: DropdownButtonFormField<String>(
+              value: selectedSeat,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Available seat'),
+              items: seats.map((seat) => DropdownMenuItem<String>(
+                value: seat['id'].toString(),
+                child: Text('${seat['seat_code']}${seat['retry_selected'] == true ? ' (retry existing booking)' : ''}'),
+              )).toList(),
+              onChanged: (value) => setDialogState(() => selectedSeat = value),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: selectedSeat == null ? null : () => Navigator.pop(dialogContext, true),
+                child: const Text('Create booking hold'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true || selectedSeat == null) return;
+      final result = await widget.api.createAssistedBooking(requestId, selectedSeat!);
+      final booking = Map<String, dynamic>.from(result['booking'] as Map);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking hold created: ${booking['id']} — payment is still required.')),
+      );
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create assisted booking: $e')),
+      );
+    }
+  }
+
+  Future<void> updateRequest(String id, String status) async {
+    try {
+      await widget.api.updateCallCenterRequest(id, status);
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update request: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Call-center requests'),
+      actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))],
+    ),
+    body: FutureBuilder<List<dynamic>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) {
+          final message = snapshot.error.toString();
+          final denied = message.contains('403') || message.toLowerCase().contains('permission');
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.support_agent, size: 48),
+              Text(denied ? 'Call-center staff access is required.' : 'Could not load call-center queue: $message', textAlign: TextAlign.center),
+              if (denied) const SizedBox(height: 12),
+              if (denied) FilledButton(
+                onPressed: enabling ? null : enableMyAccess,
+                child: Text(enabling ? 'Enabling…' : 'Enable my access'),
+              ),
+            ]),
+          ));
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) return const Center(child: Text('No assistance requests in the queue.'));
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: ListView.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = Map<String, dynamic>.from(items[index]);
+              final status = item['status'].toString();
+              final id = item['id'].toString();
+              final actions = status == 'requested'
+                  ? const ['assigned', 'cancelled']
+                  : status == 'assigned'
+                      ? const ['in_progress', 'cancelled']
+                      : status == 'in_progress'
+                          ? const ['completed', 'cancelled']
+                          : const <String>[];
+              final canBook = item['trip_id'] != null && (status == 'assigned' || status == 'in_progress' || status == 'booking_in_progress');
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.support_agent)),
+                  title: Text(item['passenger_name']?.toString() ?? 'Passenger'),
+                  subtitle: Text('${item['request_note']}\\nPhone: ${item['phone_e164'] ?? 'Not provided'}\\nStatus: $status${item['booking_id'] == null ? '' : '\\nBooking: ${item['booking_id']}'}'),
+                  isThreeLine: true,
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Manage request',
+                    onSelected: (next) {
+                      if (next == 'book') {
+                        bookSeatForPassenger(id);
+                      } else {
+                        updateRequest(id, next);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (canBook) const PopupMenuItem(value: 'book', child: Text('Choose seat and book')),
+                      ...actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ),
+  );
+}

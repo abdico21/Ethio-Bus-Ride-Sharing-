@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/l10n/app_localizations.dart';
 import '../lib/main.dart';
 
 void main() {
@@ -12,7 +13,13 @@ void main() {
 
   testWidgets('renders operator sign-in and registration entry point',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: OperatorSignIn()));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const OperatorSignIn(),
+    ));
+    await tester.pumpAndSettle();
 
     expect(find.text('Operator sign in'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));

@@ -6,6 +6,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -101,6 +103,22 @@ class ApiClient {
     await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
   }
 
+  Future<Map<String, dynamic>> createCallCenterRequest(String note, bool consent, {String? tripId, bool bookingConsent = false}) async {
+    await authorize();
+    final r = await dio.post('/call-center/requests', data: {
+      'request_note': note,
+      'consent_to_staff_contact': consent,
+      'consent_to_assisted_booking': bookingConsent,
+      if (tripId != null) 'trip_id': tripId,
+    });
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<List<dynamic>> myCallCenterRequests() async {
+    await authorize();
+    final r = await dio.get('/call-center/requests/mine');
+    return List<dynamic>.from(r.data['items']);
+  }
+
   Future<List<dynamic>> myIncidents() async {
     await authorize();
     final response = await dio.get('/incidents/mine');
@@ -110,6 +128,7 @@ class ApiClient {
 }
 
 final GlobalKey<NavigatorState> passengerNavigatorKey = GlobalKey<NavigatorState>();
+Future<void> Function(String)? passengerLocaleSetter;
 
 class PassengerApp extends StatefulWidget {
   const PassengerApp({super.key});
@@ -117,9 +136,25 @@ class PassengerApp extends StatefulWidget {
 }
 
 class _PassengerAppState extends State<PassengerApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    passengerLocaleSetter = _setLocale;
+    _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final navigator = passengerNavigatorKey.currentState;
       if (navigator == null) return;
@@ -139,6 +174,10 @@ class _PassengerAppState extends State<PassengerApp> {
     navigatorKey: passengerNavigatorKey,
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => child ?? const SizedBox.shrink(),
     home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
   );
 }
@@ -155,19 +194,19 @@ class _AuthPageState extends State<AuthPage> {
   }
   Future<void> submit() async {
     final phoneValue = normalizedPhone;
-    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = 'Enter a valid number, e.g. +251912345678.'); return; }
-    if (!usePhone && (email.text.trim().isEmpty || !email.text.contains('@'))) { setState(() => error = 'Enter a valid email address.'); return; }
-    if (password.text.length < 8) { setState(() => error = 'Password must be at least 8 characters.'); return; }
+    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = AppLocalizations.of(context)!.invalidPhoneNumber); return; }
+    if (!usePhone && (email.text.trim().isEmpty || !email.text.contains('@'))) { setState(() => error = AppLocalizations.of(context)!.invalidEmailAddress); return; }
+    if (password.text.length < 8) { setState(() => error = AppLocalizations.of(context)!.passwordTooShort); return; }
     setState(() { busy = true; error = null; info = null; });
     try {
       if (createAccount) {
         if (usePhone) {
           final result = await Supabase.instance.client.auth.signUp(phone: phoneValue, password: password.text);
-          if (result.session == null) { setState(() { awaitingOtp = true; info = 'SMS verification code sent to $phoneValue.'; }); }
-          else { setState(() => info = 'Passenger account created.'); }
+          if (result.session == null) { setState(() { awaitingOtp = true; info = AppLocalizations.of(context)!.smsCodeSentTo(phoneValue); }); }
+          else { setState(() => info = AppLocalizations.of(context)!.passengerAccountCreated); }
         } else {
           final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: passengerAuthRedirectUrl);
-          if (result.session == null) setState(() => info = 'Account created. Check your email to confirm it, then sign in.');
+          if (result.session == null) setState(() => info = AppLocalizations.of(context)!.checkEmailConfirm);
         }
       } else if (usePhone) {
         await Supabase.instance.client.auth.signInWithPassword(phone: phoneValue, password: password.text);
@@ -178,44 +217,44 @@ class _AuthPageState extends State<AuthPage> {
     finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> verifyOtp() async {
-    if (otp.text.trim().length < 4) { setState(() => error = 'Enter the SMS verification code.'); return; }
+    if (otp.text.trim().length < 4) { setState(() => error = AppLocalizations.of(context)!.enterSmsCode); return; }
     setState(() { busy = true; error = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
-      if (mounted) setState(() { awaitingOtp = false; info = 'Phone verified. Your passenger account is ready.'; });
+      if (mounted) setState(() { awaitingOtp = false; info = AppLocalizations.of(context)!.phoneVerified; });
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> resendOtp() async {
     setState(() { busy = true; error = null; });
-    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = 'A new SMS code was sent.'); }
+    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = AppLocalizations.of(context)!.newSmsCodeSent); }
     catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); otp.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text('Ethio Bus', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
-    const Text('Your journey starts here', textAlign: TextAlign.center), const SizedBox(height: 24),
+    const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
+    Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 24),
     if (!awaitingOtp) ...[
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
-        ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
+        ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+        ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
       ]),
       const SizedBox(height: 14),
-      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
-      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address', border: OutlineInputBorder())),
+      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.phoneNumber, hintText: AppLocalizations.of(context)!.phoneHint, border: OutlineInputBorder()))
+      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.emailAddress, border: OutlineInputBorder())),
       const SizedBox(height: 12),
-      TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: 'Password', helperText: createAccount ? 'Use at least 8 characters.' : null, border: const OutlineInputBorder())),
+      TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.password, helperText: createAccount ? AppLocalizations.of(context)!.passwordMinLength : null, border: const OutlineInputBorder())),
     ] else ...[
-      Text('Enter the SMS code sent to $normalizedPhone.'),
-      TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-      TextButton(onPressed: busy ? null : resendOtp, child: const Text('Resend code')),
+      Text('${AppLocalizations.of(context)!.smsCodeSentTo(normalizedPhone)}'),
+      TextField(controller: otp, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: OutlineInputBorder())),
+      TextButton(onPressed: busy ? null : resendOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
     ],
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: brandGreen))),
     const SizedBox(height: 18),
-    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? 'Please wait…' : awaitingOtp ? 'Verify phone' : createAccount ? 'Create passenger account' : 'Sign in')),
-    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? 'Already have an account? Sign in' : 'New passenger? Create an account')),
+    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : awaitingOtp ? AppLocalizations.of(context)!.verifyPhone : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
+    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
 
@@ -235,10 +274,39 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api)];
-    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
+    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [
+      IconButton(
+        tooltip: AppLocalizations.of(context)!.settings,
+        icon: const Icon(Icons.settings_outlined),
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(AppLocalizations.of(context)!.languageSettings),
+            content: DropdownButtonFormField<String>(
+              value: Localizations.localeOf(context).languageCode,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.chooseLanguage),
+              items: const [
+                DropdownMenuItem(value: 'en', child: Text('English')),
+                DropdownMenuItem(value: 'am', child: Text('አማርኛ')),
+                DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                DropdownMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                DropdownMenuItem(value: 'so', child: Text('Soomaali')),
+                DropdownMenuItem(value: 'aa', child: Text('Qafar af')),
+              ],
+              onChanged: (code) {
+                if (code != null) passengerLocaleSetter?.call(code);
+                Navigator.of(dialogContext).pop();
+              },
+            ),
+            actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(AppLocalizations.of(context)!.cancelLabel))],
+          ),
+        ),
+      ),
+      IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
+    ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts')]),
+      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance)] ),
     );
   }
 }
@@ -250,18 +318,18 @@ class _TripsPageState extends State<TripsPage> {
   void search() => setState(() => tripFuture = widget.api.trips(origin: originId, destination: destinationId));
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: FutureBuilder<List<dynamic>>(future: cityFuture, builder: (context, snapshot) {
-      if (snapshot.hasError) return Text('Could not load cities: ${snapshot.error}');
+      if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadCities}: ${snapshot.error}');
       if (!snapshot.hasData) return const LinearProgressIndicator();
       final cities = snapshot.data!.map((e) => Map<String, dynamic>.from(e)).toList();
-      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: const InputDecoration(labelText: 'From', border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text('Any origin')), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: const InputDecoration(labelText: 'To', border: OutlineInputBorder()), items: [const DropdownMenuItem(value: null, child: Text('Any destination')), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: const Text('Search buses')))]);
+      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.fromLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyOrigin)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.toLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyDestination)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: Text(AppLocalizations.of(context)!.searchBuses)))]);
     })),
-    Expanded(child: tripFuture == null ? const Center(child: Text('Choose your route and search for available buses.')) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
+    Expanded(child: tripFuture == null ? Center(child: Text(AppLocalizations.of(context)!.chooseRoutePrompt)) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not search trips: ${snapshot.error}'));
-      final trips = snapshot.data ?? []; if (trips.isEmpty) return const Center(child: Text('No upcoming trips found for this route.'));
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotSearchTrips}: ${snapshot.error}'));
+      final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
       return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
         final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} seats'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), const Text('per seat', style: TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
+        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} seats'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
       }));
     }))
   ]);
@@ -270,12 +338,12 @@ class _TripsPageState extends State<TripsPage> {
 class SeatSelectionPage extends StatefulWidget { const SeatSelectionPage({super.key, required this.api, required this.trip}); final ApiClient api; final Map<String, dynamic> trip; @override State<SeatSelectionPage> createState() => _SeatSelectionPageState(); }
 class _SeatSelectionPageState extends State<SeatSelectionPage> {
   late Future<Map<String, dynamic>> future = widget.api.seats(widget.trip['id']); String? selected; String? bookingKey; bool busy = false; String? message;
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Choose a seat')), body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.chooseSeat)), body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-    if (snapshot.hasError) return Center(child: Text('Could not load seats: ${snapshot.error}'));
+    if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadSeats}: ${snapshot.error}'));
     final seats = (snapshot.data!['items'] as List).map((e) => Map<String, dynamic>.from(e)).toList(); final trip = Map<String, dynamic>.from(snapshot.data!['trip']);
     return Column(children: [Padding(padding: const EdgeInsets.all(16), child: Text('${widget.trip['origin_city']} → ${widget.trip['destination_city']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(trip['departure_at']).toLocal())}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
-      const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Legend(color: brandGreen, text: 'Available'), SizedBox(width: 16), Legend(color: Colors.grey, text: 'Reserved'), SizedBox(width: 16), Legend(color: Colors.orange, text: 'Selected')]),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [Legend(color: brandGreen, text: AppLocalizations.of(context)!.available), const SizedBox(width: 16), Legend(color: Colors.grey, text: AppLocalizations.of(context)!.reserved), const SizedBox(width: 16), Legend(color: Colors.orange, text: AppLocalizations.of(context)!.selected)]),
       Expanded(child: GridView.builder(padding: const EdgeInsets.all(20), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.2), itemCount: seats.length, itemBuilder: (context, i) {
         final seat = seats[i]; final id = seat['id'] as String; final available = seat['available'] == true; final isSelected = selected == id;
         return InkWell(onTap: available ? () => setState(() { selected = isSelected ? null : id; bookingKey = isSelected ? null : (bookingKey ?? const Uuid().v4()); message = null; }) : null, child: Container(decoration: BoxDecoration(color: !available ? Colors.grey.shade300 : isSelected ? Colors.orange : Colors.green.shade50, border: Border.all(color: isSelected ? Colors.orange : brandGreen), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(seat['seat_code'].toString(), style: TextStyle(fontWeight: FontWeight.bold, color: !available ? Colors.grey.shade700 : brandGreen)))));
@@ -286,8 +354,8 @@ class _SeatSelectionPageState extends State<SeatSelectionPage> {
         try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); if (!mounted) return; setState(() => message = 'Seat reserved. Booking ${result['id']} is ${result['status']}. This is a temporary 10-minute hold; payment is not yet enabled, so no travel ticket has been issued.'); }
         catch (e) { if (mounted) setState(() => message = 'Could not reserve this seat: $e'); }
         finally { if (mounted) setState(() { busy = false; if (message != null && message!.startsWith('Seat reserved.')) { selected = null; bookingKey = null; } future = widget.api.seats(widget.trip['id']); }); }
-      }, child: Text(busy ? 'Reserving…' : 'Reserve selected seat')))),
-      const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('Seat availability can change before reservation. A successful reservation is a temporary hold, not a paid ticket.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
+      }, child: Text(busy ? AppLocalizations.of(context)!.reserving : AppLocalizations.of(context)!.reserveSelectedSeat)))),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text(AppLocalizations.of(context)!.seatAvailabilityNotice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
     ]);
   }));
 }
@@ -312,19 +380,19 @@ class _BookingsPageState extends State<BookingsPage> {
   Future<void> cancel(Map<String, dynamic> booking) async {
     final id = booking['id'].toString();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Cancel seat hold?'),
-      content: const Text('This releases your pending seat reservation. Confirmed or paid bookings cannot be cancelled here.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep booking')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel hold'))],
+      title: Text(AppLocalizations.of(context)!.cancelSeatHoldTitle),
+      content: Text(AppLocalizations.of(context)!.cancelSeatHoldMessage),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.keepBooking)), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.cancelHold))],
     ));
     if (confirmed != true || !mounted) return;
     setState(() => cancelling.add(id));
     try {
       await widget.api.cancelBooking(id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Seat hold cancelled.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.seatHoldCancelled)));
       setState(() => future = widget.api.bookings());
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not cancel booking: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotCancelBooking}: $e')));
     } finally { if (mounted) setState(() => cancelling.remove(id)); }
   }
 
@@ -332,24 +400,24 @@ class _BookingsPageState extends State<BookingsPage> {
     final id = booking['id'].toString();
     final reasonController = TextEditingController();
     final reason = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Request booking cancellation'),
+      title: Text(AppLocalizations.of(context)!.requestBookingCancellation),
       content: TextField(
         controller: reasonController,
         minLines: 2,
         maxLines: 4,
         maxLength: 1000,
-        decoration: const InputDecoration(
-          labelText: 'Reason for cancellation',
-          hintText: 'Explain why you need to cancel this paid booking',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.cancellationReason,
+          hintText: AppLocalizations.of(context)!.cancellationReasonHint,
+          border: const OutlineInputBorder(),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep booking')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.keepBooking)),
         FilledButton(onPressed: () {
           final value = reasonController.text.trim();
           if (value.length >= 3) Navigator.pop(context, value);
-        }, child: const Text('Submit request')),
+        }, child: Text(AppLocalizations.of(context)!.submitRequest)),
       ],
     ));
     reasonController.dispose();
@@ -358,10 +426,10 @@ class _BookingsPageState extends State<BookingsPage> {
     try {
       await widget.api.requestBookingCancellation(id, reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cancellation request submitted. Refund is not automatic and awaits administrator review.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.cancellationRequestSubmitted)));
       setState(() => future = widget.api.bookings());
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit cancellation request: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.cancellationRequestError}: $e')));
     } finally {
       if (mounted) setState(() => requestingCancellation.remove(id));
     }
@@ -371,26 +439,26 @@ class _BookingsPageState extends State<BookingsPage> {
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load bookings: ${snapshot.error}'), const SizedBox(height: 12), OutlinedButton(onPressed: () => setState(() => future = widget.api.bookings()), child: const Text('Try again'))])));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.couldNotLoadBookings}: ${snapshot.error}'), const SizedBox(height: 12), OutlinedButton(onPressed: () => setState(() => future = widget.api.bookings()), child: Text(AppLocalizations.of(context)!.tryAgain))])));
       final items = snapshot.data ?? [];
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [
         FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodSnapshot) {
-          if (methodSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.lock_outline, color: Colors.orange), title: Text('Payment methods unavailable'), subtitle: Text('Refresh to check setup status.')));
+          if (methodSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(AppLocalizations.of(context)!.paymentMethodsUnavailable), subtitle: Text(AppLocalizations.of(context)!.refreshToCheckSetup)));
           if (!methodSnapshot.hasData) return const LinearProgressIndicator();
           final data = methodSnapshot.data!;
           final methods = (data['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
           return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.account_balance_wallet_outlined, color: brandGreen), SizedBox(width: 8), Text('Payment options', style: TextStyle(fontWeight: FontWeight.bold))]),
+            Row(children: [const Icon(Icons.account_balance_wallet_outlined, color: brandGreen), const SizedBox(width: 8), Text(AppLocalizations.of(context)!.paymentOptions, style: const TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
-            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? 'Setup required'), trailing: Chip(label: Text(method['enabled'] == true ? 'Available' : 'Disabled')))),
-            const Text('No payment can be started from this screen. Never transfer money to an account supplied in chat or outside the official app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ...methods.map((method) => ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline, color: Colors.orange), title: Text(method['name']?.toString() ?? method['code'].toString()), subtitle: Text(method['note']?.toString() ?? AppLocalizations.of(context)!.setupRequired), trailing: Chip(label: Text(method['enabled'] == true ? AppLocalizations.of(context)!.available : AppLocalizations.of(context)!.disabled)))),
+            Text(AppLocalizations.of(context)!.paymentSafetyNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
           ])));
         }),
         FutureBuilder<List<dynamic>>(future: providersFuture, builder: (context, providerSnapshot) {
-          if (providerSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Payment availability could not be checked'), subtitle: Text('Refresh this page before attempting payment.')));
+          if (providerSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.info_outline), title: Text(AppLocalizations.of(context)!.paymentAvailabilityError), subtitle: Text(AppLocalizations.of(context)!.refreshBeforePayment)));
           if (!providerSnapshot.hasData) return const LinearProgressIndicator();
           final names = providerSnapshot.data!;
-          return Card(child: ListTile(leading: Icon(names.isEmpty ? Icons.lock_outline : Icons.payment, color: names.isEmpty ? Colors.orange : brandGreen), title: Text(names.isEmpty ? 'Online payments are not enabled yet' : 'Payment methods available'), subtitle: Text(names.isEmpty ? 'No payment provider is configured by the platform yet. Do not send money outside the app.' : names.join(' • '))));
+          return Card(child: ListTile(leading: Icon(names.isEmpty ? Icons.lock_outline : Icons.payment, color: names.isEmpty ? Colors.orange : brandGreen), title: Text(names.isEmpty ? AppLocalizations.of(context)!.onlinePaymentsDisabled : AppLocalizations.of(context)!.paymentMethodsAvailable), subtitle: Text(names.isEmpty ? AppLocalizations.of(context)!.noPaymentProvider : names.join(' • '))));
         }),
         FutureBuilder<Map<String, dynamic>>(future: walletFuture, builder: (context, walletSnapshot) {
           if (walletSnapshot.hasError) return const SizedBox.shrink();
@@ -399,56 +467,58 @@ class _BookingsPageState extends State<BookingsPage> {
           final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
           return Card(child: ListTile(
             leading: const Icon(Icons.account_balance_wallet_outlined, color: brandGreen),
-            title: const Text('Wallet'),
-            subtitle: Text('${wallet['currency']} $balance available'),
+            title: Text(AppLocalizations.of(context)!.wallet),
+            subtitle: Text('${wallet['currency']} $balance ${AppLocalizations.of(context)!.availableBalance}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WalletPage(api: widget.api))),
           ));
         }),
         FutureBuilder<List<dynamic>>(future: remindersFuture, builder: (context, reminderSnapshot) {
-          if (reminderSnapshot.hasError) return const Card(child: ListTile(leading: Icon(Icons.notifications_none), title: Text('Trip reminders unavailable'), subtitle: Text('Reminder schedule will appear after the latest database migration is applied.')));
+          if (reminderSnapshot.hasError) return Card(child: ListTile(leading: const Icon(Icons.notifications_none), title: Text(AppLocalizations.of(context)!.tripRemindersUnavailable), subtitle: Text(AppLocalizations.of(context)!.reminderMigrationNotice)));
           if (!reminderSnapshot.hasData || reminderSnapshot.data!.isEmpty) return const SizedBox.shrink();
           final reminders = reminderSnapshot.data!;
           return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.notifications_active_outlined, color: brandGreen), SizedBox(width: 8), Text('Scheduled trip reminders', style: TextStyle(fontWeight: FontWeight.bold))]),
+            Row(children: [const Icon(Icons.notifications_active_outlined, color: brandGreen), const SizedBox(width: 8), Text(AppLocalizations.of(context)!.scheduledTripReminders, style: const TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
-            ...reminders.map((raw) { final r = Map<String,dynamic>.from(raw); final sent = r['sent_at'] != null; final kind = r['reminder_kind'] == '24_hours' ? '24-hour reminder' : '2-hour reminder'; final when = DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(r['scheduled_for']).toLocal()); return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(sent ? Icons.check_circle_outline : Icons.schedule, color: sent ? brandGreen : Colors.orange), title: Text(kind), subtitle: Text('${r['origin_city'] ?? 'Origin'} → ${r['destination_city'] ?? 'Destination'}\n$when'), trailing: Text(sent ? 'Sent' : 'Scheduled', style: const TextStyle(fontSize: 11))); }),
+            ...reminders.map((raw) { final r = Map<String,dynamic>.from(raw); final sent = r['sent_at'] != null; final kind = r['reminder_kind'] == '24_hours' ? AppLocalizations.of(context)!.reminder24Hours : AppLocalizations.of(context)!.reminder2Hours; final when = DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(r['scheduled_for']).toLocal()); return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(sent ? Icons.check_circle_outline : Icons.schedule, color: sent ? brandGreen : Colors.orange), title: Text(kind), subtitle: Text('${r['origin_city'] ?? AppLocalizations.of(context)!.origin} → ${r['destination_city'] ?? AppLocalizations.of(context)!.destination}\n$when'), trailing: Text(sent ? AppLocalizations.of(context)!.sent : AppLocalizations.of(context)!.scheduled, style: const TextStyle(fontSize: 11))); }),
           ])));
         }),
-        if (items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Your bookings will appear here.'))),
+        if (items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text(AppLocalizations.of(context)!.noBookingsYet))),
         ...items.map((e) {
           final b = Map<String, dynamic>.from(e);
           final expired = b['hold_expired'] == true;
           final pending = b['status'] == 'pending' && !expired;
+          final rawStatus = b['status']?.toString() ?? '';
+          final statusLabel = rawStatus == 'pending' ? AppLocalizations.of(context)!.bookingPending : rawStatus == 'confirmed' ? AppLocalizations.of(context)!.bookingConfirmed : (rawStatus == 'cancelled' || rawStatus == 'canceled') ? AppLocalizations.of(context)!.bookingCancelled : rawStatus == 'refunded' ? AppLocalizations.of(context)!.bookingRefunded : rawStatus;
           final amount = ((b['amount_minor'] as num) / 100).toStringAsFixed(2);
-          final departure = b['departure_at'] == null ? 'Departure unavailable' : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
+          final departure = b['departure_at'] == null ? AppLocalizations.of(context)!.departureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('Seat ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? 'expired' : b['status'].toString()))]),
+            Row(children: [const Icon(Icons.event_seat, color: brandGreen), const SizedBox(width: 8), Expanded(child: Text('${AppLocalizations.of(context)!.seatLabel} ${b['seat_code'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(expired ? AppLocalizations.of(context)!.expired : statusLabel))]),
             Text(departure), Text('${b['currency']} $amount'),
-            Text('Booking ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            Text('${AppLocalizations.of(context)!.bookingLabel} ${b['id']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (b['status'] == 'refunded')
-              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+              Text(AppLocalizations.of(context)!.refundRecorded, style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
             if (b['cancellation_refund_amount_minor'] != null)
-              Text('Refund amount: ${b['currency']} ${b['cancellation_refund_amount_minor']} minor units'),
+              Text('${AppLocalizations.of(context)!.refundAmount}: ${b['currency']} ${b['cancellation_refund_amount_minor']} minor units'),
             if (b['cancellation_refund_reference'] != null)
-              Text('Refund reference: ${b['cancellation_refund_reference']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: const Text('Report incident')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Message driver')), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Track bus'))]),
+              Text('${AppLocalizations.of(context)!.refundReference}: ${b['cancellation_refund_reference']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            if (b['status'] == 'confirmed') Wrap(alignment: WrapAlignment.end, children: [TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: b['trip_id'].toString()))), icon: const Icon(Icons.sos_outlined), label: Text(AppLocalizations.of(context)!.reportIncident)), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingChatPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.chat_bubble_outline), label: Text(AppLocalizations.of(context)!.messageDriver)), TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PassengerTrackingPage(api: widget.api, bookingId: b['id'].toString()))), icon: const Icon(Icons.map_outlined), label: Text(AppLocalizations.of(context)!.trackBus))]),
             if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == 'requested' || b['cancellation_request_status'] == 'approved'))
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(
-                b['cancellation_request_status'] == 'requested' ? 'Cancellation request submitted • awaiting review' : 'Cancellation approved • refund processing pending',
+                b['cancellation_request_status'] == 'requested' ? AppLocalizations.of(context)!.cancellationAwaitingReview : AppLocalizations.of(context)!.cancellationApprovedPendingRefund,
                 style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
               )),
             if (b['status'] == 'confirmed' && b['cancellation_request_status'] == 'completed')
-              const Text('Refund recorded', style: TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
+              Text(AppLocalizations.of(context)!.refundRecorded, style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w600)),
             if (b['status'] == 'confirmed' && (b['cancellation_request_status'] == null || b['cancellation_request_status'] == 'rejected'))
               Align(alignment: Alignment.centerRight, child: TextButton.icon(
                 onPressed: requestingCancellation.contains(b['id'].toString()) ? null : () => requestCancellation(b),
                 icon: requestingCancellation.contains(b['id'].toString())
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.assignment_return_outlined),
-                label: Text(b['cancellation_request_status'] == 'rejected' ? 'Request again' : 'Request cancellation / refund'),
+                label: Text(b['cancellation_request_status'] == 'rejected' ? AppLocalizations.of(context)!.requestAgain : AppLocalizations.of(context)!.requestCancellationRefund),
               )),
-            if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: const Text('Cancel seat hold'))),
+            if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
               final available = methods.any((method) => method['code'] == 'bank_transfer' && method['enabled'] == true);
@@ -460,10 +530,10 @@ class _BookingsPageState extends State<BookingsPage> {
                   if (mounted) refresh();
                 },
                 icon: const Icon(Icons.account_balance),
-                label: const Text('Submit bank transfer'),
+                label: Text(AppLocalizations.of(context)!.submitBankTransfer),
               ));
             }),
-            if (expired) const Text('This temporary hold has expired. Select an available seat again to reserve it.', style: TextStyle(color: Colors.orange, fontSize: 12)),
+            if (expired) Text(AppLocalizations.of(context)!.expiredHoldNotice, style: const TextStyle(color: Colors.orange, fontSize: 12)),
           ])));
         }),
       ]));
@@ -497,7 +567,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   Future<void> submit() async {
     if (reference.text.trim().length < 6 || senderName.text.trim().length < 2 ||
         !RegExp(r'^[0-9]{4}$').hasMatch(last4.text.trim())) {
-      setState(() => error = 'Enter a valid transfer reference, sender name, and last four account digits.');
+      setState(() => error = AppLocalizations.of(context)!.validTransferDetails);
       return;
     }
     final bookingId = widget.booking['id'].toString();
@@ -522,8 +592,8 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         submissionId = result['id']?.toString();
         operatorId = result['operator_id']?.toString();
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Transfer submitted. Attach a payment receipt if available; the operator must still verify the bank statement.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context)!.transferSubmittedNotice),
       ));
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -543,12 +613,12 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (file == null || !mounted) return;
       final ext = file.name.split('.').last.toLowerCase();
       if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
-        setState(() => error = 'Choose a JPG, PNG, or WebP image.');
+        setState(() => error = AppLocalizations.of(context)!.chooseImageFormat);
         return;
       }
       setState(() { selectedProof = file; error = null; pendingObjectPath = null; objectUploaded = false; });
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not select image: $e');
+      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.couldNotSelectImage}: $e');
     }
   }
 
@@ -565,7 +635,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       final objectPath = pendingObjectPath ?? '$userId/$operator/${widget.booking['id']}/${const Uuid().v4()}.$ext';
       pendingObjectPath = objectPath;
       final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) throw Exception('Image must be 5 MB or smaller.');
+      if (bytes.length > 5 * 1024 * 1024) throw Exception(AppLocalizations.of(context)!.imageSizeLimit);
       if (!objectUploaded) {
         await Supabase.instance.client.storage.from('bank-transfer-proofs').uploadBinary(
           objectPath,
@@ -577,9 +647,9 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       await widget.api.attachBankTransferProof(submission, objectPath);
       if (!mounted) return;
       setState(() => proofAttached = true);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Private payment proof uploaded successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
     } catch (e) {
-      if (mounted) setState(() => error = 'Proof upload failed: $e');
+      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.proofUploadFailed}: $e');
     } finally {
       if (mounted) setState(() => proofBusy = false);
     }
@@ -589,54 +659,54 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
     final amount = ((widget.booking['amount_minor'] as num) / 100).toStringAsFixed(2);
     final submitted = submissionId != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Bank transfer')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.bankTransfer)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Official receiving account', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(AppLocalizations.of(context)!.officialReceivingAccount, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text('Bank: ${widget.instructions['bank_name'] ?? 'Not configured'}'),
-          Text('Account name: ${widget.instructions['account_name'] ?? 'Not configured'}'),
-          SelectableText('Account number: ${widget.instructions['account_number'] ?? 'Not configured'}'),
-          Text('Amount: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${AppLocalizations.of(context)!.bankLabel}: ${widget.instructions['bank_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          Text('${AppLocalizations.of(context)!.accountNameLabel}: ${widget.instructions['account_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          SelectableText('${AppLocalizations.of(context)!.accountNumberLabel}: ${widget.instructions['account_number'] ?? AppLocalizations.of(context)!.notConfigured}'),
+          Text('${AppLocalizations.of(context)!.amountLabel}: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
         ]))),
         const SizedBox(height: 10),
-        const Text('Transfer only to the official account shown above. The operator will compare your reference and details with the bank statement. Do not submit until the transfer is complete.'),
+        Text(AppLocalizations.of(context)!.bankTransferInstructions),
         if (!submitted) ...[
           const SizedBox(height: 16),
-          TextField(controller: reference, maxLength: 100, decoration: const InputDecoration(labelText: 'Bank transaction reference', border: OutlineInputBorder())),
+          TextField(controller: reference, maxLength: 100, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: senderName, maxLength: 120, decoration: const InputDecoration(labelText: 'Name on sending account', border: OutlineInputBorder())),
+          TextField(controller: senderName, maxLength: 120, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits of sending account', border: OutlineInputBorder())),
-          FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? 'Submitting…' : 'Submit transfer details')),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, border: const OutlineInputBorder())),
+          FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? AppLocalizations.of(context)!.submitting : AppLocalizations.of(context)!.submitTransferDetails)),
         ] else ...[
           const SizedBox(height: 16),
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.check_circle_outline, color: brandGreen),
-            title: Text('Transfer submitted for review'),
-            subtitle: Text('Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.'),
+            title: Text(AppLocalizations.of(context)!.transferSubmittedForReview),
+            subtitle: Text(AppLocalizations.of(context)!.bookingStillPending),
           ),
           if (proofAttached)
-            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.verified, color: brandGreen), title: Text('Private proof image attached'))
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
           else ...[
             OutlinedButton.icon(
               onPressed: proofBusy ? null : chooseProof,
               icon: const Icon(Icons.image_outlined),
-              label: Text(selectedProof == null ? 'Choose payment receipt image' : 'Change selected image'),
+              label: Text(selectedProof == null ? AppLocalizations.of(context)!.choosePaymentReceipt : AppLocalizations.of(context)!.changeSelectedImage),
             ),
-            if (selectedProof != null) Text('Selected: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
+            if (selectedProof != null) Text('${AppLocalizations.of(context)!.selectedFile}: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
             FilledButton.icon(
               onPressed: proofBusy || selectedProof == null ? null : uploadProof,
               icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-              label: Text(proofBusy ? 'Uploading privately…' : 'Upload proof image'),
+              label: Text(proofBusy ? AppLocalizations.of(context)!.uploadingPrivately : AppLocalizations.of(context)!.uploadProofImage),
             ),
           ],
-          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.done)),
         ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 10),
-        const Text('Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(AppLocalizations.of(context)!.receiptEvidenceNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]),
     );
   }
@@ -644,9 +714,9 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
 
 class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
 class _TicketsPageState extends State<TicketsPage> { late Future<List<dynamic>> future = widget.api.tickets(); @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
-  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('Could not load tickets: ${snapshot.error}'));
-  final items = snapshot.data ?? []; if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No tickets yet. Tickets appear here only after a booking is successfully paid and confirmed.')));
-  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('Ethio Bus • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else const Text('This ticket has been revoked.', style: TextStyle(color: Colors.red)), Text('Seat ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('Departure: ${t['departure_at'] ?? '—'}'), const Text('Keep this QR private and show it to the driver at boarding.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))]))); }).toList()));
+  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
+  final items = snapshot.data ?? []; if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
+  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)), Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('${AppLocalizations.of(context)!.departureLabel}: ${t['departure_at'] ?? '—'}'), Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))]))); }).toList()));
 }); }
 
 
@@ -656,10 +726,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-    if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load alerts: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+    if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.alertsLoadError}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.retry))]));
     final items = snapshot.data ?? [];
-    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('Your trip and booking alerts will appear here.'))]));
-    return RefreshIndicator(onRefresh: refresh, child: ListView(children: items.map((raw) { final n = Map<String, dynamic>.from(raw); final read = n['read_at'] != null; return Card(child: ListTile(leading: Icon(read ? Icons.notifications_none : Icons.notifications_active, color: read ? Colors.grey : brandGreen), title: Text(n['title'] ?? 'Notification', style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold)), subtitle: Text('${n['body'] ?? ''}\n${n['created_at'] ?? ''}'), isThreeLine: true, onTap: read ? null : () async { try { await widget.api.markNotificationRead(n['id'].toString()); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update alert: $e'))); } })); }).toList()));
+    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: [const SizedBox(height: 180), Center(child: Text(AppLocalizations.of(context)!.alertsEmpty))]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(children: items.map((raw) { final n = Map<String, dynamic>.from(raw); final read = n['read_at'] != null; return Card(child: ListTile(leading: Icon(read ? Icons.notifications_none : Icons.notifications_active, color: read ? Colors.grey : brandGreen), title: Text(n['title'] ?? AppLocalizations.of(context)!.notification, style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold)), subtitle: Text('${n['body'] ?? ''}\n${n['created_at'] ?? ''}'), isThreeLine: true, onTap: read ? null : () async { try { await widget.api.markNotificationRead(n['id'].toString()); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.alertUpdateError}: $e'))); } })); }).toList()));
   });
 }
 
@@ -682,10 +752,10 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
   @override void dispose() { timer?.cancel(); super.dispose(); }
   Future<void> refresh() async { final next = widget.api.tracking(widget.bookingId); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live bus tracking'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveBusTracking), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Tracking is unavailable: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.trackingUnavailable}: ${snapshot.error}')));
       final data = snapshot.data!;
       final lat = (data['latitude'] as num?)?.toDouble();
       final lon = (data['longitude'] as num?)?.toDouble();
@@ -695,7 +765,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('${data['origin_city']} → ${data['destination_city']}', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [Chip(label: Text('Trip: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? 'Waiting for driver GPS' : fresh ? 'Location live' : 'Location is stale'))]),
+        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
           options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
@@ -706,11 +776,11 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
           ],
         ))),
         const SizedBox(height: 12),
-        if (!hasPoint) const Text('The driver has not shared a GPS position yet. Keep this page open or refresh later.'),
-        if (hasPoint) Text('Last GPS update: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
-        Text('Trip status: ${data['trip_status']}'),
-        if (data['arrival_estimate_at'] != null) Text('Scheduled arrival estimate: ${data['arrival_estimate_at']}'),
-        const Text('Map position updates approximately every 20 seconds while this screen is open. Arrival time is the scheduled estimate, not a traffic prediction.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        if (!hasPoint) Text(AppLocalizations.of(context)!.driverGpsMissing),
+        if (hasPoint) Text('${AppLocalizations.of(context)!.lastGpsUpdate}: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
+        Text('${AppLocalizations.of(context)!.tripStatus}: ${data['trip_status']}'),
+        if (data['arrival_estimate_at'] != null) Text('${AppLocalizations.of(context)!.scheduledArrivalEstimate}: ${data['arrival_estimate_at']}'),
+        Text(AppLocalizations.of(context)!.trackingRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]);
     }),
   );
@@ -733,46 +803,46 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     if (!attachLocation) return null;
     setState(() => locating = true);
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('Location services are turned off. You can submit without GPS.');
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception(AppLocalizations.of(context)!.locationServicesOff);
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('Location permission was not granted. You can submit without GPS.');
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
       return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
     } finally { if (mounted) setState(() => locating = false); }
   }
   Future<void> submit() async {
-    if (description.text.trim().length < 5) { setState(() => error = 'Describe the issue in at least 5 characters.'); return; }
+    if (description.text.trim().length < 5) { setState(() => error = AppLocalizations.of(context)!.describeIncidentMin); return; }
     setState(() { sending = true; error = null; });
     try {
       Position? position;
       try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
       await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident report submitted to the safety team.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Report a safety incident'), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: const Text('My reports'))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.reportSafetyIncident), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: Text(AppLocalizations.of(context)!.myReports))]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Trip: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      Text('${AppLocalizations.of(context)!.trip}: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Incident type', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'medical',child:Text('Medical emergency')),DropdownMenuItem(value:'accident',child:Text('Accident')),DropdownMenuItem(value:'safety',child:Text('Safety concern')),DropdownMenuItem(value:'vehicle_breakdown',child:Text('Vehicle breakdown')),DropdownMenuItem(value:'road_hazard',child:Text('Road hazard')),DropdownMenuItem(value:'other',child:Text('Other'))],
+      DropdownButtonFormField<String>(value: category, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.incidentType, border: const OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'medical',child:Text(AppLocalizations.of(context)!.medicalEmergency)),DropdownMenuItem(value:'accident',child:Text(AppLocalizations.of(context)!.accident)),DropdownMenuItem(value:'safety',child:Text(AppLocalizations.of(context)!.safetyConcern)),DropdownMenuItem(value:'vehicle_breakdown',child:Text(AppLocalizations.of(context)!.vehicleBreakdown)),DropdownMenuItem(value:'road_hazard',child:Text(AppLocalizations.of(context)!.roadHazard)),DropdownMenuItem(value:'other',child:Text(AppLocalizations.of(context)!.other))],
         onChanged: (v) => setState(() => category = v ?? category)),
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: severity, decoration: const InputDecoration(labelText: 'Severity', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'critical',child:Text('Critical'))],
+      DropdownButtonFormField<String>(value: severity, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.severity, border: const OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'low',child:Text(AppLocalizations.of(context)!.low)),DropdownMenuItem(value:'medium',child:Text(AppLocalizations.of(context)!.medium)),DropdownMenuItem(value:'high',child:Text(AppLocalizations.of(context)!.high)),DropdownMenuItem(value:'critical',child:Text(AppLocalizations.of(context)!.critical))],
         onChanged: (v) => setState(() => severity = v ?? severity)),
       const SizedBox(height: 8),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: const Text('Attach current GPS location'), subtitle: Text(locating ? 'Getting location…' : 'Optional; only attached to this incident report')),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: Text(AppLocalizations.of(context)!.attachGpsLocation), subtitle: Text(locating ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.optionalLocation)),
       const SizedBox(height: 8),
-      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Describe the incident and where it occurred.', border: OutlineInputBorder())),
+      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.whatHappened, hintText: AppLocalizations.of(context)!.incidentDescriptionHint, border: const OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? 'Submitting…' : 'Submit incident report')),
+      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.submittingIncident : AppLocalizations.of(context)!.submitIncident)),
       const SizedBox(height: 10),
-      const Text('If anyone is in immediate danger, contact local emergency services directly. This app report is not an emergency dispatch service.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      Text(AppLocalizations.of(context)!.emergencyWarning, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
     ]),
   );
 }
@@ -786,16 +856,16 @@ class MyIncidentsPage extends StatefulWidget {
 class _MyIncidentsPageState extends State<MyIncidentsPage> {
   late Future<List<dynamic>> future = widget.api.myIncidents();
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My incident reports'), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.myIncidentReports), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadIncidentReports}: ${snapshot.error}'));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('You have not submitted any incident reports.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.myReportsEmpty));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
-          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\nStatus: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\n${AppLocalizations.of(context)!.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
       });
     }),
   );
@@ -831,18 +901,18 @@ class _BookingChatPageState extends State<BookingChatPage> {
       composer.clear();
       if (mounted) setState(() => future = widget.api.messages(widget.bookingId));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Message not sent: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.messageNotSent}: $e')));
     } finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Message driver')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.messageDriver)),
     body: Column(children: [
-      const MaterialBanner(content: Text('Use this chat for trip coordination. Do not share passwords, payment codes or sensitive personal information.'), actions: [SizedBox.shrink()]),
+      MaterialBanner(content: Text(AppLocalizations.of(context)!.chatSafetyNotice), actions: const [SizedBox.shrink()]),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Chat unavailable: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.chatUnavailable}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.tryAgain))]));
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No messages yet. Send a message to the assigned driver.'));
+        if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noChatMessages));
         return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
           final m = Map<String, dynamic>.from(raw); final mine = m['sender_user_id'] == currentUserId;
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
@@ -852,7 +922,7 @@ class _BookingChatPageState extends State<BookingChatPage> {
           ));
         }).toList()));
       })),
-      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
+      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: AppLocalizations.of(context)!.writeTripMessage, border: const OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
     ]),
   );
 }
@@ -877,24 +947,24 @@ class _WalletPageState extends State<WalletPage> {
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Wallet unavailable: ${snapshot.error}'),
+        Text('${AppLocalizations.of(context)!.walletUnavailable}: ${snapshot.error}'),
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: refresh, child: const Text('Try again')),
+        OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.tryAgain)),
       ])));
       final wallet = snapshot.data!;
       final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
       final entries = List<dynamic>.from(wallet['entries'] ?? const []);
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Available wallet balance'),
+          Text(AppLocalizations.of(context)!.availableWalletBalance),
           const SizedBox(height: 8),
           Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
           const SizedBox(height: 8),
-          Text(wallet['notice']?.toString() ?? 'Wallet funding and withdrawals are not enabled.'),
+          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletFundingDisabled),
         ]))),
         const SizedBox(height: 16),
-        Text('Wallet history', style: Theme.of(context).textTheme.titleLarge),
-        if (entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No wallet transactions yet.'))),
+        Text(AppLocalizations.of(context)!.walletHistory, style: Theme.of(context).textTheme.titleLarge),
+        if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
         ...entries.map((raw) {
           final entry = Map<String, dynamic>.from(raw as Map);
           final amount = ((entry['amount_minor'] as num) / 100).toStringAsFixed(2);
@@ -907,9 +977,153 @@ class _WalletPageState extends State<WalletPage> {
           ));
         }),
         const SizedBox(height: 12),
-        const Text('Adding money, withdrawals, and wallet payments are disabled until verified payment and payout services are configured.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(AppLocalizations.of(context)!.walletServicesDisabled, style: const TextStyle(fontSize: 12, color: Colors.black54)),
       ]));
     },
   );
 }
 
+
+class CallCenterAssistancePage extends StatefulWidget {
+  const CallCenterAssistancePage({super.key, required this.api});
+  final ApiClient api;
+  @override State<CallCenterAssistancePage> createState() => _CallCenterAssistancePageState();
+}
+
+class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
+  final noteController = TextEditingController();
+  bool consent = false;
+  bool bookingConsent = false;
+  String? selectedTripId;
+  late Future<List<dynamic>> tripOptions = widget.api.trips();
+  late Future<List<dynamic>> requests = widget.api.myCallCenterRequests();
+  bool submitting = false;
+
+  @override
+  void dispose() {
+    noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final next = widget.api.myCallCenterRequests();
+    setState(() => requests = next);
+    await next;
+  }
+
+  Future<void> submit() async {
+    if (noteController.text.trim().length < 3 || !consent || (selectedTripId != null && !bookingConsent) || submitting) return;
+    setState(() => submitting = true);
+    try {
+      await widget.api.createCallCenterRequest(noteController.text.trim(), consent, tripId: selectedTripId, bookingConsent: bookingConsent);
+      noteController.clear();
+      if (mounted) {
+        setState(() { consent = false; bookingConsent = false; selectedTripId = null; requests = widget.api.myCallCenterRequests(); });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.assistanceRequestSubmitted)),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotSubmitRequest}: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text(AppLocalizations.of(context)!.callCenterTitle, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Text(AppLocalizations.of(context)!.callCenterIntro),
+      const SizedBox(height: 12),
+      FutureBuilder<List<dynamic>>(
+        future: tripOptions,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.upcomingTripsLoadError}: ${snapshot.error}');
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final trips = snapshot.data!;
+          return DropdownButtonFormField<String?>(
+            value: selectedTripId,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.optionalTrip,
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.generalBookingHelp)),
+              ...trips.map((raw) {
+                final trip = Map<String, dynamic>.from(raw);
+                final departure = trip['departure_at']?.toString() ?? '';
+                return DropdownMenuItem<String?>(
+                  value: trip['id'].toString(),
+                  child: Text('${trip['origin_city']} → ${trip['destination_city']} • $departure', overflow: TextOverflow.ellipsis),
+                );
+              }),
+            ],
+            onChanged: (value) => setState(() => selectedTripId = value),
+          );
+        },
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: noteController,
+        onChanged: (_) => setState(() {}),
+        minLines: 3,
+        maxLines: 5,
+        maxLength: 1000,
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.howCanWeHelp,
+          hintText: AppLocalizations.of(context)!.callCenterNoteHint,
+          border: OutlineInputBorder(),
+        ),
+      ),
+      if (selectedTripId != null)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: bookingConsent,
+          onChanged: (value) => setState(() => bookingConsent = value ?? false),
+          title: Text(AppLocalizations.of(context)!.assistedBookingConsent),
+          controlAffinity: ListTileControlAffinity.leading,
+        ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: consent,
+        onChanged: (value) => setState(() => consent = value ?? false),
+        title: Text(AppLocalizations.of(context)!.staffContactConsent),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      FilledButton.icon(
+        onPressed: submitting || !consent || (selectedTripId != null && !bookingConsent) || noteController.text.trim().length < 3 ? null : submit,
+        icon: submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
+        label: Text(AppLocalizations.of(context)!.requestAssistance),
+      ),
+      const Divider(height: 32),
+      Row(children: [
+        Expanded(child: Text(AppLocalizations.of(context)!.myRequests, style: Theme.of(context).textTheme.titleMedium)),
+        IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
+      ]),
+      FutureBuilder<List<dynamic>>(
+        future: requests,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadRequests}: ${snapshot.error}');
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) return Text(AppLocalizations.of(context)!.noAssistanceRequests);
+          return Column(children: items.map((raw) {
+            final item = Map<String, dynamic>.from(raw);
+            return Card(child: ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: Text('${AppLocalizations.of(context)!.callCenterRequest} ${item['id'].toString().substring(0, 8)}'),
+              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${item['status']}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
+              isThreeLine: true,
+            ));
+          }).toList());
+        },
+      ),
+    ],
+  );
+}

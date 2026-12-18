@@ -1,0 +1,18 @@
+{
+  "@@locale": "am",
+  "appTitle": "ኢትዮ ባስ የጋራ ጉዞ",
+  "language": "ቋንቋ",
+  "chooseLanguage": "ቋንቋ ይምረጡ",
+  "continueLabel": "ቀጥል",
+  "cancelLabel": "ሰርዝ",
+  "saveLabel": "አስቀምጥ",
+  "retryLabel": "እንደገና ሞክር",
+  "loadingLabel": "በመጫን ላይ",
+  "errorLabel": "ስህተት ተፈጥሯል",
+  "english": "እንግሊዝኛ",
+  "amharic": "አማርኛ",
+  "afaanOromo": "አፋን ኦሮሞ",
+  "tigrinya": "ትግርኛ",
+  "somali": "ሶማሊ",
+  "afar": "አፋር"
+}

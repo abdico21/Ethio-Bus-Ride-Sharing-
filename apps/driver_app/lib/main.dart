@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -158,9 +160,24 @@ class DriverApp extends StatefulWidget {
 }
 
 class _DriverAppState extends State<DriverApp> {
+  Locale? _locale;
+  Future<void> _loadLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final code = preferences.getString('app_locale');
+    if (!mounted) return;
+    if (code != null && const ['en', 'am', 'om', 'ti', 'so', 'aa'].contains(code)) {
+      setState(() => _locale = Locale(code));
+    }
+  }
+  Future<void> _setLocale(String code) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('app_locale', code);
+    if (mounted) setState(() => _locale = Locale(code));
+  }
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final navigator = driverNavigatorKey.currentState;
       if (navigator == null) return;
@@ -180,6 +197,39 @@ class _DriverAppState extends State<DriverApp> {
     navigatorKey: driverNavigatorKey,
     title: 'Ethio Bus Driver',
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: _locale,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        child ?? const SizedBox.shrink(),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: SafeArea(
+            child: Material(
+              elevation: 4,
+              color: Theme.of(context).colorScheme.surface,
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'Choose language',
+                icon: const Icon(Icons.translate),
+                onSelected: _setLocale,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
+                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
+                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
     home: Supabase.instance.client.auth.currentSession == null ? const SignInPage() : const DriverHomePage(),
   );
 }
@@ -326,39 +376,39 @@ class _SignInPageState extends State<SignInPage> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.directions_bus_filled, size: 56, color: Color(0xff0F6F3A)),
                 const SizedBox(height: 12),
-                Text(awaitingPhoneOtp ? 'Confirm your mobile number' : createAccount ? 'Join Ethio Bus as a driver' : 'Welcome back, driver',
+                Text(awaitingPhoneOtp ? AppLocalizations.of(context)!.confirmMobileNumber : createAccount ? AppLocalizations.of(context)!.joinAsDriver : AppLocalizations.of(context)!.welcomeBackDriver,
                     style: Theme.of(context).textTheme.titleLarge),
                 if (!awaitingPhoneOtp) ...[
                   const SizedBox(height: 20),
                   Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('Email'), selected: !usePhone,
+                    ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone,
                       onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
-                    ChoiceChip(label: const Text('Phone number'), selected: usePhone,
+                    ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone,
                       onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
                   ]),
                   const SizedBox(height: 16),
                   if (usePhone)
                     TextField(controller: phone, keyboardType: TextInputType.phone,
                       autofillHints: const [AutofillHints.telephoneNumber],
-                      decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
+                      decoration: InputDecoration(labelText: AppLocalizations.of(context)!.phoneNumber, hintText: AppLocalizations.of(context)!.phoneNumberHint, border: const OutlineInputBorder()))
                   else
                     TextField(controller: email, keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+                      decoration: InputDecoration(labelText: AppLocalizations.of(context)!.email, border: const OutlineInputBorder())),
                   const SizedBox(height: 12),
                   TextField(controller: password, obscureText: true,
                     autofillHints: [createAccount ? AutofillHints.newPassword : AutofillHints.password],
-                    decoration: InputDecoration(labelText: 'Password',
-                      helperText: createAccount ? 'Use at least 8 characters.' : null,
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.password,
+                      helperText: createAccount ? AppLocalizations.of(context)!.passwordMinLength : null,
                       border: const OutlineInputBorder())),
                 ] else ...[
                   const SizedBox(height: 12),
-                  Text('Enter the SMS code sent to $normalizedPhone.'),
+                  Text(AppLocalizations.of(context)!.smsCodeSentTo(normalizedPhone)),
                   const SizedBox(height: 12),
                   TextField(controller: otp, keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
-                    decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-                  TextButton(onPressed: busy ? null : resendPhoneOtp, child: const Text('Resend code')),
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: const OutlineInputBorder())),
+                  TextButton(onPressed: busy ? null : resendPhoneOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
                 ],
                 if (error != null) Padding(
                   padding: const EdgeInsets.only(top: 12),
