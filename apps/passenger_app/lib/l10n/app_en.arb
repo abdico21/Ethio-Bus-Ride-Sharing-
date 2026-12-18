@@ -94,5 +94,12 @@
   "changeSelectedImage": "Change selected image",
   "uploadingPrivately": "Uploading privately…",
   "uploadProofImage": "Upload proof image",
-  "done": "Done"
+  "done": "Done",
+  "couldNotLoadTickets": "Could not load tickets",
+  "noTicketsYet": "No tickets yet. Tickets appear here only after a booking is successfully paid and confirmed.",
+  "ticketRevoked": "This ticket has been revoked.",
+  "ticketCodeLabel": "Ethio Bus ticket",
+  "seatLabel": "Seat",
+  "departureLabel": "Departure",
+  "keepQrPrivate": "Keep this QR private and show it to the driver at boarding."
 }
