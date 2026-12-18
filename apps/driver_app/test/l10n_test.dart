@@ -18,6 +18,17 @@ void main() {
       final localization = await AppLocalizations.delegate.load(Locale(code));
       expect(localization.appTitle, isNotEmpty);
       expect(localization.chooseLanguage, isNotEmpty);
+      expect(localization.confirmMobileNumber, isNotEmpty);
+      expect(localization.joinAsDriver, isNotEmpty);
+      expect(localization.welcomeBackDriver, isNotEmpty);
+      expect(localization.email, isNotEmpty);
+      expect(localization.phoneNumber, isNotEmpty);
+      expect(localization.phoneNumberHint, isNotEmpty);
+      expect(localization.password, isNotEmpty);
+      expect(localization.passwordMinLength, isNotEmpty);
+      expect(localization.smsCodeSentTo('+251911111111'), contains('+251911111111'));
+      expect(localization.smsVerificationCode, isNotEmpty);
+      expect(localization.resendCode, isNotEmpty);
     }
   });
 }
