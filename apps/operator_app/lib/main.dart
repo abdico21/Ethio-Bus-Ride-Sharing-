@@ -617,8 +617,8 @@ class _OperatorHomeState extends State<OperatorHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Operator workspace'),
-          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+          title: Text(AppLocalizations.of(context)!.operatorWorkspace),
+          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(tooltip: 'Bank transfer review', icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
             IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
@@ -649,9 +649,9 @@ class _OperatorHomeState extends State<OperatorHome> {
             return RefreshIndicator(
               onRefresh: () async => refresh(),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-                Text('Fleet overview', style: Theme.of(context).textTheme.headlineSmall),
+                Text(AppLocalizations.of(context)!.fleetOverview, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 4),
-                const Text('Monitor your organizations, vehicles and scheduled services.'),
+                Text(AppLocalizations.of(context)!.fleetOverviewDescription),
                 const SizedBox(height: 16),
                 Row(children: [
                   Expanded(child: _MetricCard(label: 'Organizations', value: '${operators.length}', icon: Icons.business_outlined)),
@@ -699,7 +699,7 @@ class _OperatorAppNotificationsPageState extends State<OperatorAppNotificationsP
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
             title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
-            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: const Text('Mark read')) : const Icon(Icons.check, size: 18),
+            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markRead)) : const Icon(Icons.check, size: 18),
           );
         },
       ));
