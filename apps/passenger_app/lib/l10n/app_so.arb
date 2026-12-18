@@ -79,5 +79,20 @@
   "couldNotLoadRequests": "Codsiyada lama soo rari karin",
   "noAssistanceRequests": "Weli ma aadan gudbin codsi caawimaad.",
   "assistanceRequestSubmitted": "Codsigaaga caawimaadda waa la diray.",
-  "couldNotSubmitRequest": "Codsiga lama gudbin karin"
+  "couldNotSubmitRequest": "Codsiga lama gudbin karin",
+  "bankTransfer": "Wareejinta bangiga",
+  "officialReceivingAccount": "Akoonka rasmiga ah ee lacagta lagu shubayo",
+  "bankTransferInstructions": "Lacagta ku dir oo keliya akoonka rasmiga ah ee kor ku qoran. Hawlwadeenku wuxuu tixraacaaga la barbar dhigi doonaa bayaanka bangiga. Ha gudbin ilaa wareejintu dhammaato.",
+  "bankTransactionReference": "Tixraaca macaamilka bangiga",
+  "sendingAccountName": "Magaca ku qoran akoonka diraya",
+  "sendingAccountLastFour": "Afarta lambar ee ugu dambeeya akoonka diraya",
+  "submitting": "Waa la gudbinayaa…",
+  "submitTransferDetails": "Gudbi faahfaahinta wareejinta",
+  "transferSubmittedForReview": "Wareejinta waxaa loo gudbiyey hubin",
+  "privateProofAttached": "Caddeynta lacag-bixinta gaarka ah waa lagu lifaaqay",
+  "choosePaymentReceipt": "Dooro sawirka rasiidka lacag-bixinta",
+  "changeSelectedImage": "Beddel sawirka la doortay",
+  "uploadingPrivately": "Si gaar ah ayaa loo gelinayaa…",
+  "uploadProofImage": "Soo geli sawirka caddeynta",
+  "done": "Dhammaad"
 }
