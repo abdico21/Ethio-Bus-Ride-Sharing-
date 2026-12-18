@@ -28,6 +28,12 @@ void main() {
       expect(l10n.available, isNotEmpty);
       expect(l10n.reserved, isNotEmpty);
       expect(l10n.selected, isNotEmpty);
+      expect(l10n.callCenterTitle, isNotEmpty);
+      expect(l10n.callCenterIntro, isNotEmpty);
+      expect(l10n.assistedBookingConsent, isNotEmpty);
+      expect(l10n.staffContactConsent, isNotEmpty);
+      expect(l10n.requestAssistance, isNotEmpty);
+      expect(l10n.noAssistanceRequests, isNotEmpty);
       expect(l10n.smsCodeSentTo('+251911111111'), contains('+251911111111'));
       observed.add(l10n.journeyStartsHere);
     }
