@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "Seat availability can change before reservation. A successful reservation is a temporary hold, not a paid ticket.",
   "available": "Available",
   "reserved": "Reserved",
-  "selected": "Selected"
+  "selected": "Selected",
+  "callCenterTitle": "Call-center booking assistance",
+  "callCenterIntro": "Choose a trip if you want staff to help reserve a seat. An assistance request does not reserve a seat or make a payment.",
+  "optionalTrip": "Trip (optional)",
+  "generalBookingHelp": "General booking help",
+  "howCanWeHelp": "How can we help?",
+  "callCenterNoteHint": "Tell us your route or booking question.",
+  "assistedBookingConsent": "I authorize call-center staff to create one temporary seat reservation for me on this selected trip. I understand payment is still required.",
+  "staffContactConsent": "I consent to an authorized call-center staff member contacting me about this request.",
+  "requestAssistance": "Request assistance",
+  "myRequests": "My requests",
+  "upcomingTripsLoadError": "Upcoming trips could not be loaded",
+  "couldNotLoadRequests": "Could not load requests",
+  "noAssistanceRequests": "You have not submitted an assistance request.",
+  "assistanceRequestSubmitted": "Your assistance request was submitted.",
+  "couldNotSubmitRequest": "Could not submit request"
 }
