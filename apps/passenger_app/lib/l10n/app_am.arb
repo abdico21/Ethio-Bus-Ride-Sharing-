@@ -64,5 +64,20 @@
   "seatAvailabilityNotice": "ከማስያዝ በፊት የመቀመጫ መኖር ሊለወጥ ይችላል። የተሳካ ማስያዣ ጊዜያዊ ይዞታ ነው፤ የተከፈለ ትኬት አይደለም።",
   "available": "ይገኛል",
   "reserved": "ተይዟል",
-  "selected": "ተመርጧል"
+  "selected": "ተመርጧል",
+  "callCenterTitle": "የጥሪ ማዕከል የቦታ ማስያዣ እርዳታ",
+  "callCenterIntro": "ሰራተኞች መቀመጫ እንዲያስይዙልዎ ከፈለጉ ጉዞ ይምረጡ። የእርዳታ ጥያቄ መቀመጫ አያስይዝም ወይም ክፍያ አያደርግም።",
+  "optionalTrip": "ጉዞ (አማራጭ)",
+  "generalBookingHelp": "አጠቃላይ የማስያዣ እርዳታ",
+  "howCanWeHelp": "እንዴት ልንረዳዎ?",
+  "callCenterNoteHint": "መንገድዎን ወይም የማስያዣ ጥያቄዎን ይግለጹ።",
+  "assistedBookingConsent": "የጥሪ ማዕከል ሰራተኞች በዚህ ጉዞ ላይ አንድ ጊዜያዊ መቀመጫ እንዲይዙልኝ እፈቅዳለሁ። ክፍያ አሁንም እንደሚያስፈልግ ተረድቻለሁ።",
+  "staffContactConsent": "ስለዚህ ጥያቄ ፈቃድ ያለው የጥሪ ማዕከል ሰራተኛ እንዲያነጋግረኝ እስማማለሁ።",
+  "requestAssistance": "እርዳታ ጠይቅ",
+  "myRequests": "የእኔ ጥያቄዎች",
+  "upcomingTripsLoadError": "ቀጣይ ጉዞዎችን መጫን አልተቻለም",
+  "couldNotLoadRequests": "ጥያቄዎችን መጫን አልተቻለም",
+  "noAssistanceRequests": "እስካሁን የእርዳታ ጥያቄ አላቀረቡም።",
+  "assistanceRequestSubmitted": "የእርዳታ ጥያቄዎ ተልኳል።",
+  "couldNotSubmitRequest": "ጥያቄውን ማቅረብ አልተቻለም"
 }
