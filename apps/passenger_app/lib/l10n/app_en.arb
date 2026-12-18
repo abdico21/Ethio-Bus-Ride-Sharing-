@@ -51,5 +51,10 @@
   "searchBuses": "Search buses",
   "chooseRoutePrompt": "Choose your route and search for available buses.",
   "noUpcomingTrips": "No upcoming trips found for this route.",
-  "perSeat": "per seat"
+  "perSeat": "per seat",
+  "invalidPhoneNumber": "Enter a valid phone number, e.g. +251912345678.",
+  "invalidEmailAddress": "Enter a valid email address.",
+  "passwordTooShort": "Password must be at least 8 characters.",
+  "couldNotLoadCities": "Could not load cities",
+  "couldNotSearchTrips": "Could not search trips"
 }
