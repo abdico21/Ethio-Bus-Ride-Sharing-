@@ -56,5 +56,10 @@
   "invalidEmailAddress": "Geli cinwaan iimayl oo sax ah.",
   "passwordTooShort": "Furaha sirta ahi waa inuu ugu yaraan 8 xaraf ahaadaa.",
   "couldNotLoadCities": "Magaalooyinka lama soo rari karin",
-  "couldNotSearchTrips": "Safarrada lama raadin karin"
+  "couldNotSearchTrips": "Safarrada lama raadin karin",
+  "chooseSeat": "Dooro kursi",
+  "couldNotLoadSeats": "Kuraasta lama soo rari karin",
+  "reserving": "Waa la qabsanayaa…",
+  "reserveSelectedSeat": "Qabso kursiga la doortay",
+  "seatAvailabilityNotice": "Helitaanka kursigu wuu is beddeli karaa ka hor qabashada. Qabasho guulaysata waa hayn ku meel gaar ah, ma aha tigidh la bixiyey."
 }
