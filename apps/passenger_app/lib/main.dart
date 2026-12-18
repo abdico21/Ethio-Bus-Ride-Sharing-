@@ -128,6 +128,7 @@ class ApiClient {
 }
 
 final GlobalKey<NavigatorState> passengerNavigatorKey = GlobalKey<NavigatorState>();
+Future<void> Function(String)? passengerLocaleSetter;
 
 class PassengerApp extends StatefulWidget {
   const PassengerApp({super.key});
@@ -152,6 +153,7 @@ class _PassengerAppState extends State<PassengerApp> {
   StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
+    passengerLocaleSetter = _setLocale;
     _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final navigator = passengerNavigatorKey.currentState;
@@ -175,36 +177,7 @@ class _PassengerAppState extends State<PassengerApp> {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: _locale,
-    builder: (context, child) => Stack(
-      fit: StackFit.expand,
-      children: [
-        child ?? const SizedBox.shrink(),
-        Positioned(
-          right: 12,
-          bottom: 16,
-          child: SafeArea(
-            child: Material(
-              elevation: 4,
-              color: Theme.of(context).colorScheme.surface,
-              shape: const CircleBorder(),
-              child: PopupMenuButton<String>(
-                tooltip: 'Choose language',
-                icon: const Icon(Icons.translate),
-                onSelected: _setLocale,
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'en', child: Text('English')),
-                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
-                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
-                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
-                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
-                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
+    builder: (context, child) => child ?? const SizedBox.shrink(),
     home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
   );
 }
@@ -302,7 +275,36 @@ class _PassengerHomeState extends State<PassengerHome> {
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
-    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
+    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [
+      IconButton(
+        tooltip: AppLocalizations.of(context)!.settings,
+        icon: const Icon(Icons.settings_outlined),
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(AppLocalizations.of(context)!.languageSettings),
+            content: DropdownButtonFormField<String>(
+              value: Localizations.localeOf(context).languageCode,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.chooseLanguage),
+              items: const [
+                DropdownMenuItem(value: 'en', child: Text('English')),
+                DropdownMenuItem(value: 'am', child: Text('አማርኛ')),
+                DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+                DropdownMenuItem(value: 'ti', child: Text('ትግርኛ')),
+                DropdownMenuItem(value: 'so', child: Text('Soomaali')),
+                DropdownMenuItem(value: 'aa', child: Text('Qafar af')),
+              ],
+              onChanged: (code) {
+                if (code != null) passengerLocaleSetter?.call(code);
+                Navigator.of(dialogContext).pop();
+              },
+            ),
+            actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(AppLocalizations.of(context)!.cancelLabel))],
+          ),
+        ),
+      ),
+      IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
+    ]),
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Find trips'), NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.confirmation_number), label: 'Tickets'), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Alerts'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Assistance')]),
     );
