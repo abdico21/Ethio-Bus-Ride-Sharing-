@@ -61,5 +61,8 @@
   "couldNotLoadSeats": "Kuraasta lama soo rari karin",
   "reserving": "Waa la qabsanayaa…",
   "reserveSelectedSeat": "Qabso kursiga la doortay",
-  "seatAvailabilityNotice": "Helitaanka kursigu wuu is beddeli karaa ka hor qabashada. Qabasho guulaysata waa hayn ku meel gaar ah, ma aha tigidh la bixiyey."
+  "seatAvailabilityNotice": "Helitaanka kursigu wuu is beddeli karaa ka hor qabashada. Qabasho guulaysata waa hayn ku meel gaar ah, ma aha tigidh la bixiyey.",
+  "available": "La heli karo",
+  "reserved": "La qabsaday",
+  "selected": "La doortay"
 }
