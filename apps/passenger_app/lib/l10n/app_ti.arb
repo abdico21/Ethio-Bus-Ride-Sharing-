@@ -56,5 +56,10 @@
   "invalidEmailAddress": "ቅኑዕ ኣድራሻ ኢመይል ኣእቱ።",
   "passwordTooShort": "መሕለፊ ቃል እንተወሓደ 8 ፊደላት ክህልዎ ኣለዎ።",
   "couldNotLoadCities": "ከተማታት ምጽዓን ኣይተኻእለን",
-  "couldNotSearchTrips": "ጉዕዞታት ምድላይ ኣይተኻእለን"
+  "couldNotSearchTrips": "ጉዕዞታት ምድላይ ኣይተኻእለን",
+  "chooseSeat": "መቐመጢ ምረጽ",
+  "couldNotLoadSeats": "መቐመጥቲ ምጽዓን ኣይተኻእለን",
+  "reserving": "ይምዝገብ ኣሎ…",
+  "reserveSelectedSeat": "ዝተመርጸ መቐመጢ ምዝገብ",
+  "seatAvailabilityNotice": "ቅድሚ ምምዝጋብ ምህላው መቐመጢ ክቕየር ይኽእል። ዝተዓወተ ምምዝጋብ ግዝያዊ ምሓዝ እዩ፣ ዝተኸፍለ ቲኬት ኣይኮነን።"
 }
