@@ -8,14 +8,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_active_user, require_roles, require_user
+from app.core.auth import require_accessible_user, require_roles, require_user
 from app.core.db import get_session
 
 router = APIRouter()
 
 
 async def require_verified_driver_applicant(
-    user: dict = Depends(require_active_user),
+    user: dict = Depends(require_accessible_user),
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
