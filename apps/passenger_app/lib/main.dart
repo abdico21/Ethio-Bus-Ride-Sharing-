@@ -194,9 +194,9 @@ class _AuthPageState extends State<AuthPage> {
   }
   Future<void> submit() async {
     final phoneValue = normalizedPhone;
-    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = 'Enter a valid number, e.g. +251912345678.'); return; }
-    if (!usePhone && (email.text.trim().isEmpty || !email.text.contains('@'))) { setState(() => error = 'Enter a valid email address.'); return; }
-    if (password.text.length < 8) { setState(() => error = 'Password must be at least 8 characters.'); return; }
+    if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = AppLocalizations.of(context)!.invalidPhoneNumber); return; }
+    if (!usePhone && (email.text.trim().isEmpty || !email.text.contains('@'))) { setState(() => error = AppLocalizations.of(context)!.invalidEmailAddress); return; }
+    if (password.text.length < 8) { setState(() => error = AppLocalizations.of(context)!.passwordTooShort); return; }
     setState(() { busy = true; error = null; info = null; });
     try {
       if (createAccount) {
@@ -318,14 +318,14 @@ class _TripsPageState extends State<TripsPage> {
   void search() => setState(() => tripFuture = widget.api.trips(origin: originId, destination: destinationId));
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: FutureBuilder<List<dynamic>>(future: cityFuture, builder: (context, snapshot) {
-      if (snapshot.hasError) return Text('Could not load cities: ${snapshot.error}');
+      if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadCities}: ${snapshot.error}');
       if (!snapshot.hasData) return const LinearProgressIndicator();
       final cities = snapshot.data!.map((e) => Map<String, dynamic>.from(e)).toList();
       return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.fromLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyOrigin)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.toLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyDestination)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: Text(AppLocalizations.of(context)!.searchBuses)))]);
     })),
     Expanded(child: tripFuture == null ? Center(child: Text(AppLocalizations.of(context)!.chooseRoutePrompt)) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not search trips: ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotSearchTrips}: ${snapshot.error}'));
       final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
       return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
         final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
