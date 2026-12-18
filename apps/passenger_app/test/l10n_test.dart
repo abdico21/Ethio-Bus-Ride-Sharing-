@@ -59,6 +59,10 @@ void main() {
       expect(l10n.submitRequest, isNotEmpty);
       expect(l10n.cancellationRequestSubmitted, isNotEmpty);
       expect(l10n.cancellationRequestError, isNotEmpty);
+      expect(l10n.bookingPending, isNotEmpty);
+      expect(l10n.bookingConfirmed, isNotEmpty);
+      expect(l10n.bookingCancelled, isNotEmpty);
+      expect(l10n.bookingRefunded, isNotEmpty);
       expect(l10n.invalidPhoneNumber, isNotEmpty);
       expect(l10n.invalidEmailAddress, isNotEmpty);
       expect(l10n.passwordTooShort, isNotEmpty);
