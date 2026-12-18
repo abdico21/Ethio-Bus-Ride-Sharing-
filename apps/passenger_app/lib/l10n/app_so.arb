@@ -236,5 +236,6 @@
   "notConfigured": "Lama dejin",
   "bookingStillPending": "Ballantaadu weli way sugaysaa. Tigidh QR ah waxaa la bixiyaa kaliya marka hawlwadeenku xaqiijiyo lacagta.",
   "selectedFile": "La doortay",
-  "receiptEvidenceNotice": "Sawirrada rasiidku waa caddeyn taageero oo keliya. Hawlwadeenadu waa inay xaqiijiyaan wareejinta bangiga dhabta ah. Ha dirin furaha sirta, PIN ama koodh hal-mar ah."
+  "receiptEvidenceNotice": "Sawirrada rasiidku waa caddeyn taageero oo keliya. Hawlwadeenadu waa inay xaqiijiyaan wareejinta bangiga dhabta ah. Ha dirin furaha sirta, PIN ama koodh hal-mar ah.",
+  "myReports": "Warbixinnadayda"
 }
