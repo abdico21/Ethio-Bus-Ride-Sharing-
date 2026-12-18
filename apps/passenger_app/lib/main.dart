@@ -726,10 +726,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-    if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load alerts: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+    if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.alertsLoadError}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.retry))]));
     final items = snapshot.data ?? [];
-    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('Your trip and booking alerts will appear here.'))]));
-    return RefreshIndicator(onRefresh: refresh, child: ListView(children: items.map((raw) { final n = Map<String, dynamic>.from(raw); final read = n['read_at'] != null; return Card(child: ListTile(leading: Icon(read ? Icons.notifications_none : Icons.notifications_active, color: read ? Colors.grey : brandGreen), title: Text(n['title'] ?? 'Notification', style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold)), subtitle: Text('${n['body'] ?? ''}\n${n['created_at'] ?? ''}'), isThreeLine: true, onTap: read ? null : () async { try { await widget.api.markNotificationRead(n['id'].toString()); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update alert: $e'))); } })); }).toList()));
+    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text(AppLocalizations.of(context)!.alertsEmpty))]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(children: items.map((raw) { final n = Map<String, dynamic>.from(raw); final read = n['read_at'] != null; return Card(child: ListTile(leading: Icon(read ? Icons.notifications_none : Icons.notifications_active, color: read ? Colors.grey : brandGreen), title: Text(n['title'] ?? AppLocalizations.of(context)!.notification, style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold)), subtitle: Text('${n['body'] ?? ''}\n${n['created_at'] ?? ''}'), isThreeLine: true, onTap: read ? null : () async { try { await widget.api.markNotificationRead(n['id'].toString()); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.alertUpdateError}: $e'))); } })); }).toList()));
   });
 }
 
@@ -752,10 +752,10 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
   @override void dispose() { timer?.cancel(); super.dispose(); }
   Future<void> refresh() async { final next = widget.api.tracking(widget.bookingId); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live bus tracking'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveBusTracking), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Tracking is unavailable: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.trackingUnavailable}: ${snapshot.error}')));
       final data = snapshot.data!;
       final lat = (data['latitude'] as num?)?.toDouble();
       final lon = (data['longitude'] as num?)?.toDouble();
@@ -765,7 +765,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('${data['origin_city']} → ${data['destination_city']}', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [Chip(label: Text('Trip: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? 'Waiting for driver GPS' : fresh ? 'Location live' : 'Location is stale'))]),
+        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
           options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
@@ -776,11 +776,11 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
           ],
         ))),
         const SizedBox(height: 12),
-        if (!hasPoint) const Text('The driver has not shared a GPS position yet. Keep this page open or refresh later.'),
-        if (hasPoint) Text('Last GPS update: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
-        Text('Trip status: ${data['trip_status']}'),
-        if (data['arrival_estimate_at'] != null) Text('Scheduled arrival estimate: ${data['arrival_estimate_at']}'),
-        const Text('Map position updates approximately every 20 seconds while this screen is open. Arrival time is the scheduled estimate, not a traffic prediction.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        if (!hasPoint) Text(AppLocalizations.of(context)!.driverGpsMissing),
+        if (hasPoint) Text('${AppLocalizations.of(context)!.lastGpsUpdate}: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
+        Text('${AppLocalizations.of(context)!.tripStatus}: ${data['trip_status']}'),
+        if (data['arrival_estimate_at'] != null) Text('${AppLocalizations.of(context)!.scheduledArrivalEstimate}: ${data['arrival_estimate_at']}'),
+        Text(AppLocalizations.of(context)!.trackingRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]);
     }),
   );
@@ -901,18 +901,18 @@ class _BookingChatPageState extends State<BookingChatPage> {
       composer.clear();
       if (mounted) setState(() => future = widget.api.messages(widget.bookingId));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Message not sent: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.messageNotSent}: $e')));
     } finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Message driver')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.messageDriver)),
     body: Column(children: [
-      const MaterialBanner(content: Text('Use this chat for trip coordination. Do not share passwords, payment codes or sensitive personal information.'), actions: [SizedBox.shrink()]),
+      MaterialBanner(content: Text(AppLocalizations.of(context)!.chatSafetyNotice), actions: const [SizedBox.shrink()]),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Chat unavailable: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
+        if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${AppLocalizations.of(context)!.chatUnavailable}: ${snapshot.error}'), OutlinedButton(onPressed: refresh, child: const Text('Retry'))]));
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No messages yet. Send a message to the assigned driver.'));
+        if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noChatMessages));
         return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
           final m = Map<String, dynamic>.from(raw); final mine = m['sender_user_id'] == currentUserId;
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
@@ -922,7 +922,7 @@ class _BookingChatPageState extends State<BookingChatPage> {
           ));
         }).toList()));
       })),
-      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
+      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: AppLocalizations.of(context)!.writeTripMessage, border: const OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
     ]),
   );
 }
