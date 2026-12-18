@@ -101,5 +101,17 @@
   "ticketCodeLabel": "Tigidhka Ethio Bus",
   "seatLabel": "Kursi",
   "departureLabel": "Bixitaan",
-  "keepQrPrivate": "QR-kan si gaar ah u ilaali, una tus darawalka markaad fuulayso."
+  "keepQrPrivate": "QR-kan si gaar ah u ilaali, una tus darawalka markaad fuulayso.",
+  "cancelSeatHoldTitle": "Ma la joojiyaa kursiga si ku-meel-gaar ah loo qabtay?",
+  "cancelSeatHoldMessage": "Tani waxay sii deynaysaa kursigaaga ku-meel-gaarka ah. Ballamaha la xaqiijiyay ama la bixiyay halkan lagama joojin karo.",
+  "keepBooking": "Ballanta hay",
+  "cancelHold": "Jooji qabashada",
+  "seatHoldCancelled": "Qabashadii kursiga waa la joojiyay.",
+  "couldNotCancelBooking": "Ballanta lama joojin karin",
+  "requestBookingCancellation": "Codso joojinta ballanta",
+  "cancellationReason": "Sababta joojinta",
+  "cancellationReasonHint": "Sharax sababta aad u rabto inaad joojiso ballantan la bixiyay",
+  "submitRequest": "Dir codsiga",
+  "cancellationRequestSubmitted": "Codsiga joojinta waa la diray. Lacag celin si toos ah uma dhacdo; waxay sugaysaa dib-u-eegista maamulka.",
+  "cancellationRequestError": "Codsiga joojinta lama diri karin"
 }
