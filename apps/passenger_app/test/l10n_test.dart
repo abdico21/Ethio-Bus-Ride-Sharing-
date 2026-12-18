@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ethio_bus_passenger/l10n/app_localizations.dart';
 
@@ -244,7 +245,12 @@ void main() {
     for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
       await tester.pumpWidget(MaterialApp(
         locale: Locale(code),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          ...AppLocalizations.localizationsDelegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(builder: (context) => Scaffold(
           body: Column(children: [
