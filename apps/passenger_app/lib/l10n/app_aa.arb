@@ -94,5 +94,12 @@
   "changeSelectedImage": "Doorime sawir beddel",
   "uploadingPrivately": "Private upload yanim…",
   "uploadProofImage": "Proof sawir upload",
-  "done": "Dhamme"
+  "done": "Dhamme",
+  "couldNotLoadTickets": "Tikeetitte abeenak xiqe wayta",
+  "noTicketsYet": "Tikeetitte mango. Tikeetih tanih booking kassaleh gexsitteh xiqe kee xaqiijitteh lakal tanih.",
+  "ticketRevoked": "Tikeetih tanih abbah gexsime.",
+  "ticketCodeLabel": "Ethio Bus Tikeeti",
+  "seatLabel": "Fanit",
+  "departureLabel": "Gexsit",
+  "keepQrPrivate": "QR tanih sirrih hay, bus gexsittamih waqdi driverih yaysiis."
 }
