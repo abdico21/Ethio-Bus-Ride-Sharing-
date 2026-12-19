@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Validate all six localization catalogs
+        run: python3 scripts/check_localization.py
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
