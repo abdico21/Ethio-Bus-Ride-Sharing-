@@ -11,7 +11,9 @@ on:
   pull_request:
     branches: [staging]
     paths:
+      - ".github/workflows/**"
       - "backend/**"
+      - "supabase/config.toml"
       - "supabase/migrations/**"
 
 permissions:
