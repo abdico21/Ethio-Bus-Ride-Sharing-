@@ -8,12 +8,6 @@ on:
       - 'apps/**'
       - '.github/scripts/**'
       - '.github/workflows/staging-four-apk-release.yml'
-  workflow_dispatch:
-    inputs:
-      release_title:
-        description: Optional title for this staging prerelease
-        required: false
-        type: string
 
 permissions:
   contents: write
@@ -23,8 +17,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  staging-source:
+    name: Resolve immutable staging source commit
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - name: Validate staging-only trigger
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "push" || "$EVENT_REF" != "refs/heads/staging" ]]; then
+            echo "::error::Automatic APK releases are permitted only for pushes to staging."
+            exit 1
+          fi
+
+      - name: Check out staging source to resolve its commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: staging
+          fetch-depth: 1
+
+      - name: Record immutable staging source commit
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          test -n "$source_sha"
+          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Resolved staging source commit: $source_sha"
+
   build:
-    if: github.ref == 'refs/heads/staging'
+    needs: staging-source
     name: Build ${{ matrix.label }} staging APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -61,7 +89,8 @@ jobs:
       - name: Check out staging source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: staging
+          ref: ${{ needs.staging-source.outputs.sha }}
+          fetch-depth: 1
 
       - name: Validate staging secrets and target
         shell: bash
@@ -197,8 +226,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.ref == 'refs/heads/staging'
-    needs: build
+    needs: [build, staging-source]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -261,14 +289,14 @@ jobs:
       - name: Publish staging prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TITLE: ${{ inputs.release_title }}
+          STAGING_SOURCE_SHA: ${{ needs.staging-source.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
           tag="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
-          title="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
-          gh release create "$tag" --target staging --prerelease --title "$title" \
-            --notes "Staging-only APK release. Source commit: ${GITHUB_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
+          title="Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" --target "$STAGING_SOURCE_SHA" --prerelease --title "$title" \
+            --notes "Staging-only APK release. Source commit: ${STAGING_SOURCE_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
             release/ethio-bus-passenger-staging.apk \
             release/ethio-bus-driver-staging.apk \
             release/ethio-bus-operator-staging.apk \
@@ -279,7 +307,7 @@ jobs:
           {
             echo "## Staging APK release"
             echo "- Tag: $tag"
-            echo "- Source commit: $GITHUB_SHA"
+            echo "- Source commit: $STAGING_SOURCE_SHA"
             echo "- Four signed APKs packaged and checksummed."
             echo "- No production deployment was performed."
           } >> "$GITHUB_STEP_SUMMARY"
