@@ -105,6 +105,8 @@ jobs:
         run: |
           set -euo pipefail
           trap 'supabase stop --no-backup || true' EXIT
+          # Use an isolated CI-only port to avoid collisions with runner services.
+          sed -i 's/^port = 54322$/port = 55432/; s/^shadow_port = 54320$/shadow_port = 55430/' supabase/config.toml
           supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           supabase db reset --local --no-seed
           python -m pip install --upgrade pip
