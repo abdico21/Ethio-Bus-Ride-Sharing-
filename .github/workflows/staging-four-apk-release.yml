@@ -1,12 +1,6 @@
 name: Staging — Build and release all four Android APKs
 
 on:
-  workflow_dispatch:
-    inputs:
-      release_title:
-        description: Optional title for this staging prerelease
-        required: false
-        type: string
   push:
     branches: [staging]
     paths:
@@ -38,20 +32,10 @@ jobs:
           EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          case "$EVENT_NAME" in
-            push)
-              if [[ "$EVENT_REF" != "refs/heads/staging" ]]; then
-                echo "::error::Push-triggered releases are permitted only from staging."
-                exit 1
-              fi
-              ;;
-            workflow_dispatch)
-              ;;
-            *)
-              echo "::error::Unsupported trigger: $EVENT_NAME"
-              exit 1
-              ;;
-          esac
+          if [[ "$EVENT_NAME" != "push" || "$EVENT_REF" != "refs/heads/staging" ]]; then
+            echo "::error::Automatic APK releases are permitted only for pushes to staging."
+            exit 1
+          fi
 
       - name: Check out staging branch to resolve its commit
         uses: actions/checkout@v4
@@ -273,14 +257,13 @@ jobs:
       - name: Publish staging prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TITLE: ${{ inputs.release_title }}
           STAGING_SOURCE_SHA: ${{ needs.staging-source.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
           tag="ethio-bus-staging-apks-${GITHUB_RUN_NUMBER}"
-          title="${RELEASE_TITLE:-Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}}"
-          gh release create "$tag" --target staging --prerelease --title "$title" \
+          title="Ethio Bus Ride-Sharing — Staging APKs ${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" --target "$STAGING_SOURCE_SHA" --prerelease --title "$title" \
             --notes "Staging-only APK release. Source commit: ${STAGING_SOURCE_SHA}. Includes Passenger, Driver, Operator, and Admin signed APKs plus SHA-256 manifests. Validate on test devices before production use." \
             release/ethio-bus-passenger-staging.apk \
             release/ethio-bus-driver-staging.apk \
