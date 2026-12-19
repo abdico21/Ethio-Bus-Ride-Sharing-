@@ -1,13 +1,11 @@
-name: Staging — Build and release all four Android APKs
+name: Staging — Automatically build and release all four Android APKs
 
 on:
   push:
-    branches: [staging]
+    branches:
+      - staging
     paths:
-      - 'apps/passenger_app/**'
-      - 'apps/driver_app/**'
-      - 'apps/operator_app/**'
-      - 'apps/admin_app/**'
+      - 'apps/**'
       - '.github/scripts/**'
       - '.github/workflows/staging-four-apk-release.yml'
 
@@ -37,8 +35,8 @@ jobs:
             exit 1
           fi
 
-      - name: Check out staging branch to resolve its commit
-        uses: actions/checkout@v4
+      - name: Check out staging source to resolve its commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: staging
           fetch-depth: 1
@@ -60,7 +58,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         include:
           - app: passenger
@@ -88,8 +86,8 @@ jobs:
       SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
     steps:
-      - name: Check out the resolved staging source
-        uses: actions/checkout@v4
+      - name: Check out staging source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ needs.staging-source.outputs.sha }}
           fetch-depth: 1
@@ -99,6 +97,21 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing repository Actions secret ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          python3 - <<'PY'
+          import base64, json, os, sys
+          key = os.environ.get("SUPABASE_ANON_KEY", "")
+          parts = key.split(".")
+          if len(parts) != 3 or not parts[1]:
+              sys.exit("::error::ETHIO_BUS_SUPABASE_ANON_KEY must be the staging legacy anon JWT, not an sb_secret_ or sb_publishable_ key.")
+          try:
+              payload = parts[1] + "=" * (-len(parts[1]) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+          except Exception:
+              sys.exit("::error::Could not validate the Supabase public anon JWT.")
+          if claims.get("role") != "anon" or claims.get("ref") != "dsfgquxloatkaewcrobl":
+              sys.exit("::error::Supabase key must have role=anon and belong to the Ethio Bus staging project. Do not embed service-role or secret keys in APKs.")
+          print("Validated public anon key for the Ethio Bus staging project.")
+          PY
           test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
           test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
@@ -114,13 +127,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
         with:
           channel: stable
           cache: true
@@ -132,6 +145,10 @@ jobs:
       - name: Configure Passenger auth callback
         if: matrix.app == 'passenger'
         run: python3 .github/scripts/patch_passenger_auth.py
+
+      - name: Configure Driver auth callback
+        if: matrix.app == 'driver'
+        run: python3 .github/scripts/patch_driver_auth.py
 
       - name: Configure Operator auth callback
         if: matrix.app == 'operator'
@@ -177,10 +194,20 @@ jobs:
           CI: true
         run: |
           set -euo pipefail
-          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
-            --dart-define=API_BASE_URL="${API_BASE_URL}" \
-            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
-            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+          # Retry once if an Android SDK/NDK archive download is interrupted or corrupted.
+          for attempt in 1 2; do
+            if flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+              --dart-define=API_BASE_URL="${API_BASE_URL}" \
+              --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+              --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; then
+              exit 0
+            fi
+            if [[ "${attempt}" -eq 1 ]]; then
+              echo "::warning::Android release build failed; clearing potentially corrupted NDK cache and retrying once."
+              rm -rf "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/ndk/28.2.13676358"
+            fi
+          done
+          exit 1
 
       - name: Sign and verify staging APK
         env:
@@ -191,7 +218,7 @@ jobs:
         run: bash .github/scripts/sign_android_apk.sh "${{ matrix.path }}/build/app/outputs/flutter-apk/app-release.apk"
 
       - name: Upload signed APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.path }}/build/app/outputs/flutter-apk/app-release-signed.apk
@@ -203,8 +230,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check out staging source for GitHub release
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: staging
+
       - name: Download all four APK artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: ethio-bus-*-staging-*
           path: release-apks
