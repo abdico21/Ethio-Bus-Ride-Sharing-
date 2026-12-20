@@ -331,7 +331,7 @@ class _AuthPageState extends State<AuthPage> {
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: brandGreen))),
     const SizedBox(height: 18),
     FilledButton(onPressed: busy ? null : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
-    if (info != null && createAccount && !usePhone)
+    if (!usePhone)
       TextButton(onPressed: busy ? null : resendConfirmation, child: const Text('Resend confirmation email')),
     TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
