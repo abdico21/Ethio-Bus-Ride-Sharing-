@@ -31,4 +31,21 @@ void main() {
       expect(localization.resendCode, isNotEmpty);
     }
   });
+
+  testWidgets('runtime locale changes render localized app titles', (tester) async {
+    for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
+      await tester.pumpWidget(WidgetsApp(
+        locale: Locale(code),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Text(AppLocalizations.of(context)!.appTitle),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final expected = await AppLocalizations.delegate.load(Locale(code));
+      expect(find.text(expected.appTitle), findsOneWidget, reason: 'Locale $code should render its app title.');
+    }
+  });
+
 }
