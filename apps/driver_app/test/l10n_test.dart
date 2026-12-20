@@ -36,6 +36,7 @@ void main() {
     for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
       await tester.pumpWidget(WidgetsApp(
         color: const Color(0xFF0F6F3A),
+        builder: (context, child) => child ?? const SizedBox.shrink(),
         locale: Locale(code),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
