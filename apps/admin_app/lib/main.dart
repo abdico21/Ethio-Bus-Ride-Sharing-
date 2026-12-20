@@ -111,7 +111,7 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
               color: Theme.of(context).colorScheme.surface,
               shape: const CircleBorder(),
               child: PopupMenuButton<String>(
-                tooltip: 'Choose language',
+                tooltip: AppLocalizations.of(context)!.chooseLanguage,
                 icon: const Icon(Icons.translate),
                 onSelected: _setLocale,
                 itemBuilder: (context) => const [
