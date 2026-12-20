@@ -262,8 +262,8 @@ class _PassengerAppState extends State<PassengerApp> {
 
 class AuthPage extends StatefulWidget { const AuthPage({super.key}); @override State<AuthPage> createState() => _AuthPageState(); }
 class _AuthPageState extends State<AuthPage> {
-  final email = TextEditingController(), phone = TextEditingController(), password = TextEditingController(), otp = TextEditingController();
-  bool busy = false, createAccount = false, usePhone = false, awaitingOtp = false; String? error, info;
+  final email = TextEditingController(), phone = TextEditingController(), password = TextEditingController();
+  bool busy = false, createAccount = false, usePhone = false; String? error, info;
   String get normalizedPhone {
     var value = phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
     if (value.startsWith('0')) value = '+251${value.substring(1)}';
@@ -293,27 +293,11 @@ class _AuthPageState extends State<AuthPage> {
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
-  Future<void> verifyOtp() async {
-    if (otp.text.trim().length < 4) { setState(() => error = AppLocalizations.of(context)!.enterSmsCode); return; }
-    setState(() { busy = true; error = null; });
-    try {
-      await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
-      if (mounted) setState(() { awaitingOtp = false; info = AppLocalizations.of(context)!.phoneVerified; });
-    } catch (e) { if (mounted) setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
-  }
-  Future<void> resendOtp() async {
-    setState(() { busy = true; error = null; });
-    try { await Supabase.instance.client.auth.resend(type: OtpType.sms, phone: normalizedPhone); if (mounted) setState(() => info = AppLocalizations.of(context)!.newSmsCodeSent); }
-    catch (e) { if (mounted) setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
-  }
-  @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); otp.dispose(); super.dispose(); }
+  @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
     Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 24),
-    if (!awaitingOtp) ...[
-      Wrap(spacing: 8, children: [
+    Wrap(spacing: 8, children: [
         ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
         ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
       ]),
@@ -322,16 +306,11 @@ class _AuthPageState extends State<AuthPage> {
       else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.emailAddress, border: OutlineInputBorder())),
       const SizedBox(height: 12),
       TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.password, helperText: createAccount ? AppLocalizations.of(context)!.passwordMinLength : null, border: const OutlineInputBorder())),
-    ] else ...[
-      Text('${AppLocalizations.of(context)!.smsCodeSentTo(normalizedPhone)}'),
-      TextField(controller: otp, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: OutlineInputBorder())),
-      TextButton(onPressed: busy ? null : resendOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
-    ],
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: brandGreen))),
     const SizedBox(height: 18),
-    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : awaitingOtp ? AppLocalizations.of(context)!.verifyPhone : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
-    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
+    FilledButton(onPressed: busy ? null : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
+    TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
 
