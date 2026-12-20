@@ -36,12 +36,12 @@ void main() {
     for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
       await tester.pumpWidget(WidgetsApp(
         color: const Color(0xFF0F6F3A),
-        builder: (context, child) => child ?? const SizedBox.shrink(),
         locale: Locale(code),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => Text(AppLocalizations.of(context)!.appTitle),
+        onGenerateRoute: (_) => PageRouteBuilder<void>(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              Text(AppLocalizations.of(context)!.appTitle),
         ),
       ));
       await tester.pumpAndSettle();
