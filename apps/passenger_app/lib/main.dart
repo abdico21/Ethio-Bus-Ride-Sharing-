@@ -270,6 +270,27 @@ class _AuthPageState extends State<AuthPage> {
     if (value.startsWith('251')) value = '+$value';
     return value;
   }
+  Future<void> resendConfirmation() async {
+    final address = email.text.trim();
+    if (address.isEmpty || !address.contains('@')) {
+      setState(() => error = AppLocalizations.of(context)!.invalidEmailAddress);
+      return;
+    }
+    setState(() { busy = true; error = null; info = null; });
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: address,
+        emailRedirectTo: passengerAuthRedirectUrl,
+      );
+      if (mounted) setState(() => info = 'If this address has a pending confirmation, a new email has been requested. Check your inbox and spam folder.');
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit() async {
     final phoneValue = normalizedPhone;
     if (usePhone && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneValue)) { setState(() => error = AppLocalizations.of(context)!.invalidPhoneNumber); return; }
@@ -310,6 +331,8 @@ class _AuthPageState extends State<AuthPage> {
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: brandGreen))),
     const SizedBox(height: 18),
     FilledButton(onPressed: busy ? null : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
+    if (info != null && createAccount && !usePhone)
+      TextButton(onPressed: busy ? null : resendConfirmation, child: const Text('Resend confirmation email')),
     TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
