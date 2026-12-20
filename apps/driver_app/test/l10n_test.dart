@@ -1,4 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ethio_bus_driver/l10n/app_localizations.dart';
 
@@ -37,7 +39,12 @@ void main() {
       await tester.pumpWidget(WidgetsApp(
         color: const Color(0xFF0F6F3A),
         locale: Locale(code),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          _FallbackMaterialLocalizationsDelegate(),
+          GlobalWidgetsLocalizations.delegate,
+          _FallbackCupertinoLocalizationsDelegate(),
+          ...AppLocalizations.localizationsDelegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         onGenerateRoute: (_) => PageRouteBuilder<void>(
           pageBuilder: (context, animation, secondaryAnimation) =>
@@ -50,4 +57,28 @@ void main() {
     }
   });
 
+}
+
+class _FallbackMaterialLocalizationsDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<MaterialLocalizations> load(Locale locale) {
+    final target = GlobalMaterialLocalizations.delegate.isSupported(locale) ? locale : const Locale('en');
+    return GlobalMaterialLocalizations.delegate.load(target);
+  }
+  @override
+  bool shouldReload(_FallbackMaterialLocalizationsDelegate old) => false;
+}
+
+class _FallbackCupertinoLocalizationsDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) {
+    final target = GlobalCupertinoLocalizations.delegate.isSupported(locale) ? locale : const Locale('en');
+    return GlobalCupertinoLocalizations.delegate.load(target);
+  }
+  @override
+  bool shouldReload(_FallbackCupertinoLocalizationsDelegate old) => false;
 }
