@@ -557,13 +557,16 @@ class _FleetPageState extends State<FleetPage> {
         distance.dispose();
 
       } else {
-        final routes = (await widget.api.records('routes')).where((r) => r['active'] == true).toList();
+        final allRoutes = (await widget.api.records('routes')).where((r) => r['active'] == true).toList();
         final vehicles = (await widget.api.records('vehicles')).where((v) => v['status'] == 'verified').toList();
+        final routes = allRoutes.where((route) => vehicles.any((vehicle) =>
+          route['operator_id'] == null || vehicle['operator_id'].toString() == route['operator_id'].toString()
+        )).toList();
         final users = await widget.api.users();
         final drivers = users.where((u) => u['status'] == 'active' && (u['roles'] as List? ?? []).contains('driver')).toList();
         if (!mounted) return;
         if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) {
-          message('Trip scheduling requires an active route, verified vehicle, and active driver-role user.');
+          message('Trip scheduling requires an active route, a compatible verified vehicle, and an active driver-role user.');
           return;
         }
         final departure = TextEditingController();
@@ -571,13 +574,17 @@ class _FleetPageState extends State<FleetPage> {
         final fare = TextEditingController();
         final seats = TextEditingController();
         String? routeId = routes.first['id'].toString();
-        String? vehicleId = vehicles.first['id'].toString();
+        List<dynamic> compatibleVehicles() => vehicles.where((v) {
+          final selectedRoute = routes.firstWhere((r) => r['id'].toString() == routeId);
+          return selectedRoute['operator_id'] == null || v['operator_id'].toString() == selectedRoute['operator_id'].toString();
+        }).toList();
+        String? vehicleId = compatibleVehicles().first['id'].toString();
         String? driverId = drivers.first['id'].toString();
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: const Text('Schedule trip'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() => routeId = v)),
-            DropdownButtonFormField<String>(initialValue: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: vehicles.map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
+            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
+            DropdownButtonFormField<String>(initialValue: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
             DropdownButtonFormField<String>(initialValue: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
             TextField(controller: departure, decoration: const InputDecoration(labelText: 'Departure ISO 8601 (include timezone)', hintText: '2027-01-15T08:00:00+03:00')),
             TextField(controller: arrival, decoration: const InputDecoration(labelText: 'Arrival estimate ISO 8601 (optional)')),
@@ -598,8 +605,8 @@ class _FleetPageState extends State<FleetPage> {
         if (ok == true && routeId != null && vehicleId != null && driverId != null) {
           final codes = seats.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
           final fareMinor = (double.parse(fare.text.trim()) * 100).round();
-          await widget.api.createTrip(routeId: routeId!, vehicleId: vehicleId!, driverUserId: driverId!, departureAt: departure.text.trim(), arrivalEstimateAt: arrival.text.trim().isEmpty ? null : arrival.text.trim(), fareMinor: fareMinor, seatCodes: codes);
-          message('Trip scheduled.');
+          final created = await widget.api.createTrip(routeId: routeId!, vehicleId: vehicleId!, driverUserId: driverId!, departureAt: departure.text.trim(), arrivalEstimateAt: arrival.text.trim().isEmpty ? null : arrival.text.trim(), fareMinor: fareMinor, seatCodes: codes);
+          message('Trip saved successfully: ${created['id']}');
         }
         departure.dispose(); arrival.dispose(); fare.dispose(); seats.dispose();
       }
