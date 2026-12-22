@@ -1,0 +1,76 @@
+name: Staging backend smoke tests
+
+on:
+  push:
+    branches: [staging]
+    paths:
+      - 'backend/**'
+      - 'supabase/**'
+      - '.github/workflows/staging-backend-smoke.yml'
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'backend/**'
+      - 'supabase/**'
+      - '.github/workflows/staging-backend-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethio-bus-staging-backend-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Verify staging API and database readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com
+    steps:
+      - name: Wait for API health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail \
+            --retry 12 --retry-all-errors --retry-delay 10 --max-time 25 \
+            "${API_BASE_URL}/health" -o /tmp/health.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path('/tmp/health.json').read_text())
+          assert payload.get('status') == 'ok', payload
+          print('API health check passed.')
+          PY
+
+      - name: Verify database readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail \
+            --retry 12 --retry-all-errors --retry-delay 10 --max-time 25 \
+            "${API_BASE_URL}/ready" -o /tmp/ready.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path('/tmp/ready.json').read_text())
+          assert payload.get('status') == 'ready', payload
+          assert payload.get('database') == 'connected', payload
+          print('Database readiness check passed.')
+          PY
+
+      - name: Verify protected API rejects anonymous access
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /tmp/protected.json \
+            --write-out '%{http_code}' --max-time 25 \
+            "${API_BASE_URL}/api/v1/users/me")"
+          if [[ "${status}" != "401" ]]; then
+            echo "::error::Expected HTTP 401 from the protected profile endpoint without a token; received ${status}."
+            cat /tmp/protected.json
+            exit 1
+          fi
+          echo "Protected API correctly rejected an anonymous request."
