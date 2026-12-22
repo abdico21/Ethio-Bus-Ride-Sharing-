@@ -55,6 +55,7 @@ def test_bank_transfer_exact_idempotent_retry_matches_original_request():
         {"booking_id": "cccccccc-cccc-cccc-cccc-cccccccccccc"},
         {"transfer_reference": "TXN-OTHER-001"},
         {"sender_name": "Different Passenger"},
+        {"sender_bank_name": "Awash Bank S.C."},
         {"sender_account_last4": "9999"},
     ],
 )
