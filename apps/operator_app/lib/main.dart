@@ -683,6 +683,25 @@ class _OperatorHomeState extends State<OperatorHome> {
                 const SizedBox(height: 4),
                 Text(AppLocalizations.of(context)!.fleetOverviewDescription),
                 const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final saved = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api)),
+                      );
+                      if (saved == true && mounted) refresh();
+                    },
+                    icon: const Icon(Icons.add_road),
+                    label: const Text('Schedule a new trip'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Row(children: [
                   Expanded(child: _MetricCard(label: 'Organizations', value: '${operators.length}', icon: Icons.business_outlined)),
                   const SizedBox(width: 10),
