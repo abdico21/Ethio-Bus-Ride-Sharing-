@@ -732,12 +732,13 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
     final routes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
     final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
     final drivers = List<Map<String, dynamic>>.from((data['drivers'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
-    final route = routes.where((e) => e['id'].toString() == routeId).firstOrNull;
-    final vehicle = vehicles.where((e) => e['id'].toString() == vehicleId).firstOrNull;
-    final driver = drivers.where((e) => e['id'].toString() == driverId).firstOrNull;
+    final routeExists = routes.any((e) => e['id'].toString() == routeId);
+    final vehicle = vehicles.where((e) => e['id'].toString() == vehicleId).isEmpty
+        ? null : vehicles.firstWhere((e) => e['id'].toString() == vehicleId);
+    final driverExists = drivers.any((e) => e['id'].toString() == driverId);
     final amount = double.tryParse(fare.text.trim());
     final codes = seats.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-    if (route == null || vehicle == null || driver == null || departure == null || amount == null || amount < 0) {
+    if (!routeExists || vehicle == null || !driverExists || departure == null || amount == null || amount < 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all required trip details.')));
       return;
     }
