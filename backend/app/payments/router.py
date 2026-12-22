@@ -386,6 +386,8 @@ def create_payment_router(
         limit: int = Query(default=50, ge=1, le=100),
     ) -> dict[str, Any]:
         operator_id = user_id_getter(principal)
+        roles = principal.get("roles", []) if isinstance(principal, dict) else getattr(principal, "roles", [])
+        is_admin = "admin" in roles
         result = await db.execute(text("""
             select s.id::text as id, s.booking_id::text as booking_id,
                    s.transfer_reference, s.sender_name, s.sender_bank_name, s.sender_account_last4,
@@ -407,11 +409,11 @@ def create_payment_router(
             join public.cities origin_city on origin_city.id = os.city_id
             join public.stations ds on ds.id = r.destination_station_id
             join public.cities destination_city on destination_city.id = ds.city_id
-            where op.owner_user_id = :operator_id
+            where (:is_admin or op.owner_user_id = :operator_id)
               and (:status_filter = 'all' or s.status = :status_filter)
             order by case s.status when 'pending' then 0 else 1 end, s.created_at desc
             limit :limit
-        """), {"operator_id": str(operator_id), "status_filter": status_filter, "limit": limit})
+        """), {"operator_id": str(operator_id), "is_admin": is_admin, "status_filter": status_filter, "limit": limit})
         return {"items": [dict(row) for row in result.mappings().all()]}
 
     @router.patch("/payments/operator/bank-transfers/{submission_id}")
@@ -422,6 +424,8 @@ def create_payment_router(
         db: AsyncSession = Depends(get_db_session),
     ) -> dict[str, Any]:
         operator_id = user_id_getter(principal)
+        roles = principal.get("roles", []) if isinstance(principal, dict) else getattr(principal, "roles", [])
+        is_admin = "admin" in roles
         try:
             # Discover immutable foreign keys without locks, then acquire rows
             # in the shared ticket -> booking -> payment -> submission order.
@@ -466,7 +470,7 @@ def create_payment_router(
                 where s.id = :id
             """), {"id": str(submission_id)})
             row = result.mappings().first()
-            if not row or row["operator_owner"] != str(operator_id):
+            if not row or (row["operator_owner"] != str(operator_id) and not is_admin):
                 raise HTTPException(404, "Bank transfer submission not found for your operator")
             if row["submission_status"] != "pending" or row["payment_status"] != "pending":
                 raise HTTPException(409, "This bank transfer has already been reviewed")
