@@ -40,7 +40,7 @@ void main() {
             ElevatedButton(
               onPressed: () async {
                 final saved = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute<void>(
+                  MaterialPageRoute<bool>(
                     builder: (_) => OperatorScheduleTripPage(api: api),
                   ),
                 );
