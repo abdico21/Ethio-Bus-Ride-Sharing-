@@ -2,7 +2,7 @@
 alter table public.profiles
   add column if not exists phone_verified boolean not null default false,
   add column if not exists phone_verified_at timestamptz,
-  add column if not exists phone_verified_by uuid references public.profiles(id) on delete set null,
+  add column if not exists phone_verified_by uuid references public.profiles(id) on delete restrict,
   add column if not exists phone_verification_note text;
 
 alter table public.profiles
