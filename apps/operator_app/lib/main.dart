@@ -775,20 +775,29 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _ErrorPanel(message: 'Could not load scheduling options. ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
         final data = snapshot.data!;
-        final routes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+        final allRoutes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
         final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
         final drivers = List<Map<String, dynamic>>.from((data['drivers'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
-        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: 'Scheduling requirements missing', detail: 'You need an active operator, an active route, a verified vehicle, and an active driver account. Ask your administrator to complete any missing approvals.');
+        final routes = allRoutes.where((route) => vehicles.any((vehicle) =>
+          route['operator_id'] == null || vehicle['operator_id'].toString() == route['operator_id'].toString()
+        )).toList();
+        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: 'Scheduling requirements missing', detail: 'You need an active route, a verified vehicle owned by your organization, and an active driver account. Ask your administrator to complete any missing approvals.');
         routeId ??= routes.first['id'].toString();
-        vehicleId ??= vehicles.first['id'].toString();
+        final compatibleVehicles = () {
+          final selectedRoute = routes.firstWhere((route) => route['id'].toString() == routeId);
+          return vehicles.where((vehicle) => selectedRoute['operator_id'] == null || vehicle['operator_id'].toString() == selectedRoute['operator_id'].toString()).toList();
+        };
+        if (vehicleId == null || !compatibleVehicles().any((vehicle) => vehicle['id'].toString() == vehicleId)) {
+          vehicleId = compatibleVehicles().first['id'].toString();
+        }
         driverId ??= drivers.first['id'].toString();
-        final selectedVehicle = vehicles.firstWhere((e) => e['id'].toString() == vehicleId, orElse: () => vehicles.first);
+        final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
         return ListView(padding: const EdgeInsets.all(16), children: [
           const Text('Create a trip for a vehicle owned by your organization. All trip and seat data is saved on the server.'),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() => routeId = v)),
+          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: vehicles.map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
+          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
           const SizedBox(height: 12),
