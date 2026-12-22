@@ -108,7 +108,8 @@ async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, An
         profile_result = await session.execute(
             text(
                 """
-                select id, full_name, phone_e164, preferred_language, status::text as status,\n                       phone_verified, phone_verified_at
+                select id, full_name, phone_e164, preferred_language, status::text as status,
+                       phone_verified, phone_verified_at
                 from public.profiles
                 where id = :user_id
                 """
@@ -137,7 +138,9 @@ async def load_user_context(session: AsyncSession, user_id: str) -> dict[str, An
         return {
             "user_id": str(profile["id"]),
             "full_name": profile["full_name"],
-            "phone_e164": profile["phone_e164"],\n            "phone_verified": bool(profile["phone_verified"]),\n            "phone_verified_at": profile["phone_verified_at"],
+            "phone_e164": profile["phone_e164"],
+            "phone_verified": bool(profile["phone_verified"]),
+            "phone_verified_at": profile["phone_verified_at"],
             "preferred_language": profile["preferred_language"],
             "account_status": profile["status"],
             "roles": roles,
