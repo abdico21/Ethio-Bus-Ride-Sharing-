@@ -181,6 +181,15 @@ class AdminApi {
   Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> phoneVerificationQueue({bool? verified}) async {
+    await auth();
+    final r = await dio.get('/admin/phone-verification', queryParameters: {if (verified != null) 'verified': verified});
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<void> setPhoneVerified(String userId, bool verified, String note) async {
+    await auth();
+    await dio.patch('/admin/phone-verification/$userId', data: {'verified': verified, 'note': note});
+  }
   Future<List<dynamic>> records(String resource) async { await auth(); final r = await dio.get('/admin/$resource'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> operatorApplications({String status = 'pending'}) async { await auth(); final r = await dio.get('/operator-applications/admin', queryParameters: {'status': status}); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> driverApplications({String status = 'pending'}) async { await auth(); final r = await dio.get('/driver-applications/admin', queryParameters: {'status': status}); return List<dynamic>.from(r.data['items']); }
@@ -340,8 +349,8 @@ class _AdminHomeState extends State<AdminHome> {
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Call center')]),
+    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api), PhoneVerificationPage(api: widget.api)]),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'), NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'), NavigationDestination(icon: Icon(Icons.directions_bus), label: 'Fleet'), NavigationDestination(icon: Icon(Icons.route), label: 'Trips'), NavigationDestination(icon: Icon(Icons.history), label: 'Activity'), NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Safety'), NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Applications'), NavigationDestination(icon: Icon(Icons.drive_eta_outlined), label: 'Drivers'), NavigationDestination(icon: Icon(Icons.support_agent), label: 'Call center'), NavigationDestination(icon: Icon(Icons.verified_user_outlined), label: 'Phone checks')]),
   );
 }
 
@@ -411,6 +420,72 @@ class _UsersPageState extends State<UsersPage> {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [Text('Registered accounts', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final u = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? 'Unnamed'), subtitle: Text('${u['roles']} • ${u['status']}\n${u['phone_e164'] ?? 'Phone not provided'}'), isThreeLine: true)); })]));
+  });
+}
+
+class PhoneVerificationPage extends StatefulWidget {
+  const PhoneVerificationPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<PhoneVerificationPage> createState() => _PhoneVerificationPageState();
+}
+class _PhoneVerificationPageState extends State<PhoneVerificationPage> {
+  late Future<List<dynamic>> future = widget.api.phoneVerificationQueue();
+  bool busy = false;
+  Future<void> refresh() async { final next = widget.api.phoneVerificationQueue(); setState(() => future = next); await next; }
+
+  Future<void> review(Map<String, dynamic> user, bool verified) async {
+    final note = TextEditingController();
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(verified ? 'Verify phone number' : 'Revoke phone verification'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('Account: ${user['full_name'] ?? 'User'}\nPhone: ${user['phone_e164']}'),
+        const SizedBox(height: 12),
+        TextField(controller: note, minLines: 2, maxLines: 4, decoration: const InputDecoration(
+          labelText: 'Verification evidence / reason (required)', hintText: 'Describe the independent check performed', border: OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, note.text.trim().length >= 8), child: Text(verified ? 'Confirm verification' : 'Confirm revocation')),
+      ],
+    ));
+    final reason = note.text.trim();
+    note.dispose();
+    if (accepted != true || reason.length < 8) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.setPhoneVerified(user['id'].toString(), verified, reason);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(verified ? 'Phone verification recorded.' : 'Phone verification revoked.')));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update phone verification: $e')));
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+    if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+    if (snap.hasError) return ErrorPanel(error: 'Could not load phone verification queue: ${snap.error}', retry: refresh);
+    final items = snap.data ?? [];
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
+      Row(children: [Expanded(child: Text('Administrator phone checks', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+      const Text('Phone numbers are account identifiers, not proof of ownership. Verify only after an independent identity/number check. No SMS is sent.'),
+      const SizedBox(height: 10),
+      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('No phone numbers to review.'))),
+      ...items.map((raw) {
+        final user = Map<String, dynamic>.from(raw as Map);
+        final verified = user['phone_verified'] == true;
+        return Card(child: ListTile(
+          leading: Icon(verified ? Icons.verified_user : Icons.phone_android, color: verified ? green : null),
+          title: Text(user['full_name']?.toString() ?? 'Unnamed account'),
+          subtitle: Text('${user['phone_e164']}\nStatus: ${verified ? 'Verified by admin' : 'Not verified'}${user['phone_verification_note'] == null ? '' : '\nNote: ${user['phone_verification_note']}'}'),
+          isThreeLine: true,
+          trailing: busy ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)) : TextButton(
+            onPressed: () => review(user, !verified),
+            child: Text(verified ? 'Revoke' : 'Verify'),
+          ),
+        ));
+      }),
+    ]));
   });
 }
 
