@@ -753,8 +753,8 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
     setState(() => saving = true);
     try {
       await widget.api.createTrip(
-        routeId: route['id'].toString(), vehicleId: vehicle['id'].toString(),
-        driverUserId: driver['id'].toString(), departureAt: departure!,
+        routeId: routeId!, vehicleId: vehicle['id'].toString(),
+        driverUserId: driverId!, departureAt: departure!,
         arrivalEstimateAt: arrival, fareMinor: (amount * 100).round(), seatCodes: codes,
       );
       if (!mounted) return;
