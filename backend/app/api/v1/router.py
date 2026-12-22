@@ -5,7 +5,7 @@ from app.core.db import get_session
 from app.payments.registry import PaymentProviderRegistry
 from app.payments.router import create_payment_router
 
-from app.api.v1.routes import admin, bookings, call_center, crew, driver_applications, incidents, jobs, messages, notifications, operator_applications, system, tickets, transport, users, wallet
+from app.api.v1.routes import admin, bookings, call_center, crew, driver_applications, incidents, jobs, messages, notifications, operator_applications, phone_verification, system, tickets, transport, users, wallet
 
 api_router = APIRouter()
 api_router.include_router(system.router, prefix="/system", tags=["system"])
@@ -14,6 +14,7 @@ api_router.include_router(wallet.router, prefix="/wallet", tags=["wallet"])
 api_router.include_router(transport.router, prefix="/transport", tags=["transport"])
 api_router.include_router(crew.router, prefix="/crew", tags=["driver, operator and passenger tracking"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
+api_router.include_router(phone_verification.router, prefix="/admin/phone-verification", tags=["admin phone verification"])
 api_router.include_router(operator_applications.router, prefix="/operator-applications", tags=["operator applications"])
 api_router.include_router(driver_applications.router, prefix="/driver-applications", tags=["driver applications"])
 
