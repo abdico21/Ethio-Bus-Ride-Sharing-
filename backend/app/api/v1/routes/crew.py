@@ -105,6 +105,137 @@ async def get_operator_overview(
     ]}
 
 
+class OperatorTripCreate(BaseModel):
+    route_id: UUID
+    vehicle_id: UUID
+    driver_user_id: UUID
+    departure_at: datetime
+    arrival_estimate_at: datetime | None = None
+    fare_minor: int = Field(ge=0)
+    seat_codes: list[str] = Field(min_length=1, max_length=100)
+
+
+@router.get("/operator/scheduling-options")
+async def get_operator_scheduling_options(
+    user: dict = Depends(require_roles("operator")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Return only this operator's eligible routes, verified vehicles and active drivers."""
+    operator_result = await session.execute(text("""
+        select id::text, display_name, status::text as status
+        from public.operators where owner_user_id = :user_id
+        order by created_at desc
+    """), {"user_id": user["user_id"]})
+    operators = [dict(row) for row in operator_result.mappings().all()]
+    if not operators:
+        return {"operators": [], "routes": [], "vehicles": [], "drivers": []}
+    routes_result = await session.execute(text("""
+        select r.id::text as id, r.operator_id::text as operator_id,
+               origin.name as origin_station, oc.name as origin_city,
+               destination.name as destination_station, dc.name as destination_city
+        from public.routes r
+        join public.stations origin on origin.id = r.origin_station_id
+        join public.cities oc on oc.id = origin.city_id
+        join public.stations destination on destination.id = r.destination_station_id
+        join public.cities dc on dc.id = destination.city_id
+        where r.active = true
+          and (r.operator_id is null or exists (
+              select 1 from public.operators owned
+              where owned.id = r.operator_id and owned.owner_user_id = :user_id
+          ))
+        order by oc.name, origin.name, dc.name, destination.name
+    """), {"user_id": user["user_id"]})
+    vehicles_result = await session.execute(text("""
+        select v.id::text as id, v.operator_id::text as operator_id,
+               v.plate_number, v.vehicle_type, v.seat_capacity
+        from public.vehicles v
+        join public.operators op on op.id = v.operator_id
+        where op.owner_user_id = :user_id
+          and v.status = 'verified' and op.status = 'active'
+        order by v.plate_number
+    """), {"user_id": user["user_id"]})
+    drivers_result = await session.execute(text("""
+        select p.id::text as id, p.full_name
+        from public.profiles p
+        join public.user_roles ur on ur.user_id = p.id and ur.role = 'driver'
+        where p.status = 'active'
+        order by p.full_name
+    """))
+    return {
+        "operators": operators,
+        "routes": [dict(row) for row in routes_result.mappings().all()],
+        "vehicles": [dict(row) for row in vehicles_result.mappings().all()],
+        "drivers": [dict(row) for row in drivers_result.mappings().all()],
+    }
+
+
+@router.post("/operator/trips", status_code=201)
+async def create_operator_trip(
+    trip: OperatorTripCreate,
+    user: dict = Depends(require_roles("operator")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Create a trip only for a vehicle owned by the authenticated operator."""
+    if trip.departure_at.tzinfo is None or trip.departure_at.utcoffset() is None:
+        raise HTTPException(422, "Departure time must include a timezone")
+    if trip.arrival_estimate_at is not None:
+        if trip.arrival_estimate_at.tzinfo is None or trip.arrival_estimate_at.utcoffset() is None:
+            raise HTTPException(422, "Arrival estimate must include a timezone")
+        if trip.arrival_estimate_at <= trip.departure_at:
+            raise HTTPException(422, "Arrival estimate must be after departure")
+    codes = [code.strip() for code in trip.seat_codes]
+    if any(not code or len(code) > 20 for code in codes) or len(set(codes)) != len(codes):
+        raise HTTPException(422, "Seat codes must be unique and 1–20 characters")
+
+    eligible = await session.execute(text("""
+        select r.id as route_id, v.id as vehicle_id, v.operator_id,
+               v.seat_capacity, op.id as active_operator_id, d.id as driver_user_id
+        from public.routes r
+        join public.vehicles v on v.id = :vehicle_id
+        join public.operators op on op.id = v.operator_id
+        join public.profiles d on d.id = :driver_user_id
+        join public.user_roles ur on ur.user_id = d.id and ur.role = 'driver'
+        where r.id = :route_id
+          and r.active = true
+          and (r.operator_id is null or r.operator_id = v.operator_id)
+          and v.status = 'verified'
+          and op.status = 'active'
+          and op.owner_user_id = :user_id
+          and d.status = 'active'
+        for update of r, v, op, d
+    """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
+           "driver_user_id": str(trip.driver_user_id), "user_id": user["user_id"]})
+    row = eligible.mappings().one_or_none()
+    if row is None:
+        raise HTTPException(422, "Choose an active route, your own verified vehicle, and an active driver.")
+    if len(codes) != row["seat_capacity"]:
+        raise HTTPException(422, f"Enter exactly {row['seat_capacity']} unique seat codes for this vehicle.")
+
+    created = await session.execute(text("""
+        insert into public.bus_trips
+            (route_id, vehicle_id, driver_user_id, departure_at, arrival_estimate_at, fare_minor, currency)
+        values
+            (:route_id, :vehicle_id, :driver_user_id, :departure_at, :arrival_estimate_at, :fare_minor, 'ETB')
+        returning id::text as id, route_id::text as route_id, vehicle_id::text as vehicle_id,
+                  driver_user_id::text as driver_user_id, departure_at, arrival_estimate_at,
+                  fare_minor, currency, status::text as status
+    """), {"route_id": str(trip.route_id), "vehicle_id": str(trip.vehicle_id),
+           "driver_user_id": str(trip.driver_user_id), "departure_at": trip.departure_at,
+           "arrival_estimate_at": trip.arrival_estimate_at, "fare_minor": trip.fare_minor})
+    created_row = dict(created.mappings().one())
+    for code in codes:
+        await session.execute(text("""
+            insert into public.trip_seats (trip_id, seat_code) values (:trip_id, :seat_code)
+        """), {"trip_id": created_row["id"], "seat_code": code})
+    await session.execute(text("""
+        insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
+        values (:actor, 'operator.trip.created', 'bus_trip', :resource_id, cast(:metadata as jsonb))
+    """), {"actor": user["user_id"], "resource_id": created_row["id"],
+           "metadata": json.dumps({"seat_count": len(codes), "vehicle_id": str(trip.vehicle_id)})})
+    await session.commit()
+    return {**created_row, "seat_count": len(codes)}
+
+
 class DriverTripStatusChange(BaseModel):
     status: str = Field(min_length=3, max_length=20)
 

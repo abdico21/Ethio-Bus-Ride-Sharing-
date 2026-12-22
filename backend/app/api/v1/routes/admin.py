@@ -331,7 +331,7 @@ async def list_vehicles(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     result = await session.execute(text("""
-        select v.id, v.plate_number, v.vehicle_type, v.seat_capacity,
+        select v.id, v.operator_id::text as operator_id, v.plate_number, v.vehicle_type, v.seat_capacity,
                v.status::text as status, v.created_at, o.display_name as operator_name,
                p.full_name as owner_name
         from public.vehicles v
@@ -380,7 +380,7 @@ async def list_routes(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     result = await session.execute(text("""
-        select r.id, r.distance_km, r.active, r.created_at,
+        select r.id, r.operator_id::text as operator_id, r.distance_km, r.active, r.created_at,
                os.name as origin_station, ds.name as destination_station,
                o.display_name as operator_name
         from public.routes r

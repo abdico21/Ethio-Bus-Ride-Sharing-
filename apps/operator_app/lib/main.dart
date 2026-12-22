@@ -122,6 +122,35 @@ class OperatorApi {
         .toList();
   }
 
+
+  Future<Map<String, dynamic>> schedulingOptions() async {
+    await _authorize();
+    final response = await dio.get('/crew/operator/scheduling-options');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> createTrip({
+    required String routeId,
+    required String vehicleId,
+    required String driverUserId,
+    required DateTime departureAt,
+    DateTime? arrivalEstimateAt,
+    required int fareMinor,
+    required List<String> seatCodes,
+  }) async {
+    await _authorize();
+    final response = await dio.post('/crew/operator/trips', data: {
+      'route_id': routeId,
+      'vehicle_id': vehicleId,
+      'driver_user_id': driverUserId,
+      'departure_at': departureAt.toUtc().toIso8601String(),
+      'arrival_estimate_at': arrivalEstimateAt?.toUtc().toIso8601String(),
+      'fare_minor': fareMinor,
+      'seat_codes': seatCodes,
+    });
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   Future<Map<String, dynamic>> tripManifest(String tripId) async {
     await _authorize();
     final response = await dio.get('/crew/operator/trips/$tripId/manifest');
@@ -621,6 +650,7 @@ class _OperatorHomeState extends State<OperatorHome> {
           actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(tooltip: 'Bank transfer review', icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
+            IconButton(tooltip: 'Schedule trip', icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
             IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
             IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
           ],
@@ -669,6 +699,120 @@ class _OperatorHomeState extends State<OperatorHome> {
           },
         ),
       );
+}
+
+
+class OperatorScheduleTripPage extends StatefulWidget {
+  const OperatorScheduleTripPage({super.key, required this.api});
+  final OperatorApi api;
+  @override State<OperatorScheduleTripPage> createState() => _OperatorScheduleTripPageState();
+}
+
+class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
+  late Future<Map<String, dynamic>> options = widget.api.schedulingOptions();
+  String? routeId, vehicleId, driverId;
+  DateTime? departure, arrival;
+  final fare = TextEditingController();
+  final seats = TextEditingController();
+  bool saving = false;
+
+  @override void dispose() { fare.dispose(); seats.dispose(); super.dispose(); }
+
+  Future<void> pickDateTime({required bool isArrival}) async {
+    final initial = (isArrival ? arrival : departure) ?? DateTime.now().add(const Duration(days: 1));
+    final date = await showDatePicker(context: context, initialDate: initial, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 730)));
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+    if (time == null || !mounted) return;
+    final value = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    setState(() { if (isArrival) { arrival = value; } else { departure = value; } });
+  }
+
+  Future<void> submit(Map<String, dynamic> data) async {
+    final routes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+    final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+    final drivers = List<Map<String, dynamic>>.from((data['drivers'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+    final routeExists = routes.any((e) => e['id'].toString() == routeId);
+    final vehicle = vehicles.where((e) => e['id'].toString() == vehicleId).isEmpty
+        ? null : vehicles.firstWhere((e) => e['id'].toString() == vehicleId);
+    final driverExists = drivers.any((e) => e['id'].toString() == driverId);
+    final amount = double.tryParse(fare.text.trim());
+    final codes = seats.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (!routeExists || vehicle == null || !driverExists || departure == null || amount == null || amount < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all required trip details.')));
+      return;
+    }
+    if (arrival != null && !arrival!.isAfter(departure!)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Arrival must be after departure.')));
+      return;
+    }
+    if (codes.length != (vehicle['seat_capacity'] as num).toInt() || codes.toSet().length != codes.length || codes.any((e) => e.isEmpty || e.length > 20)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter exactly ${vehicle['seat_capacity']} unique seat codes, each 1–20 characters.')));
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      await widget.api.createTrip(
+        routeId: routeId!, vehicleId: vehicle['id'].toString(),
+        driverUserId: driverId!, departureAt: departure!,
+        arrivalEstimateAt: arrival, fareMinor: (amount * 100).round(), seatCodes: codes,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Trip saved successfully.')));
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Trip was not saved: $e')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Schedule trip')),
+    body: FutureBuilder<Map<String, dynamic>>(
+      future: options,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return _ErrorPanel(message: 'Could not load scheduling options. ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
+        final data = snapshot.data!;
+        final allRoutes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+        final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+        final drivers = List<Map<String, dynamic>>.from((data['drivers'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+        final routes = allRoutes.where((route) => vehicles.any((vehicle) =>
+          route['operator_id'] == null || vehicle['operator_id'].toString() == route['operator_id'].toString()
+        )).toList();
+        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: 'Scheduling requirements missing', detail: 'You need an active route, a verified vehicle owned by your organization, and an active driver account. Ask your administrator to complete any missing approvals.');
+        routeId ??= routes.first['id'].toString();
+        final compatibleVehicles = () {
+          final selectedRoute = routes.firstWhere((route) => route['id'].toString() == routeId);
+          return vehicles.where((vehicle) => selectedRoute['operator_id'] == null || vehicle['operator_id'].toString() == selectedRoute['operator_id'].toString()).toList();
+        };
+        if (vehicleId == null || !compatibleVehicles().any((vehicle) => vehicle['id'].toString() == vehicleId)) {
+          vehicleId = compatibleVehicles().first['id'].toString();
+        }
+        driverId ??= drivers.first['id'].toString();
+        final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          const Text('Create a trip for a vehicle owned by your organization. All trip and seat data is saved on the server.'),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? 'Choose departure date and time' : 'Departure: ${departure!.toLocal()}')),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? 'Optional arrival estimate' : 'Arrival: ${arrival!.toLocal()}')),
+          const SizedBox(height: 12),
+          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Fare (ETB)', hintText: '250.00')),
+          const SizedBox(height: 12),
+          TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: 'Seat codes (comma-separated)', hintText: '1A, 1B, 2A, 2B', helperText: 'Enter exactly ${selectedVehicle['seat_capacity']} unique seat codes for this vehicle.')),
+          const SizedBox(height: 20),
+          FilledButton.icon(onPressed: saving ? null : () => submit(data), icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(saving ? 'Saving…' : 'Save trip')),
+        ]);
+      },
+    ),
+  );
 }
 
 
