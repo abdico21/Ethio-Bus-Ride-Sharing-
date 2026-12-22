@@ -26,4 +26,118 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Register a transport association'), findsOneWidget);
   });
+
+  testWidgets('operator schedule form submits selected trip to the API',
+      (tester) async {
+    final api = _FakeOperatorApi();
+    String result = 'not saved';
+
+    await tester.pumpWidget(MaterialApp(
+      home: StatefulBuilder(
+        builder: (context, setState) => Scaffold(
+          body: Column(children: [
+            Text(result),
+            ElevatedButton(
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OperatorScheduleTripPage(api: api),
+                  ),
+                );
+                setState(() => result = saved == true ? 'saved' : 'not saved');
+              },
+              child: const Text('Open scheduler'),
+            ),
+          ]),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('Open scheduler'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), '250');
+    await tester.enterText(find.byType(TextField).at(1), '1A, 1B');
+
+    await tester.tap(find.text('Choose departure date and time'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save trip'));
+    await tester.pumpAndSettle();
+
+    expect(api.createTripCalled, isTrue);
+    expect(api.submittedFareMinor, 25000);
+    expect(api.submittedSeatCodes, <String>['1A', '1B']);
+    expect(result, 'saved');
+  });
+
+  testWidgets('operator schedule form does not submit without departure time',
+      (tester) async {
+    final api = _FakeOperatorApi();
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: OperatorScheduleTripPage(api: api),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), '250');
+    await tester.enterText(find.byType(TextField).at(1), '1A, 1B');
+    await tester.tap(find.text('Save trip'));
+    await tester.pump();
+
+    expect(api.createTripCalled, isFalse);
+    expect(find.text('Complete all required trip details.'), findsOneWidget);
+  });
+}
+
+class _FakeOperatorApi extends OperatorApi {
+  bool createTripCalled = false;
+  int? submittedFareMinor;
+  List<String>? submittedSeatCodes;
+
+  @override
+  Future<Map<String, dynamic>> schedulingOptions() async => {
+        'routes': [
+          {
+            'id': 'route-1',
+            'operator_id': 'org-1',
+            'origin_city': 'Addis Ababa',
+            'origin_station': 'Mexico',
+            'destination_city': 'Adama',
+            'destination_station': 'Bus Station',
+          },
+        ],
+        'vehicles': [
+          {
+            'id': 'vehicle-1',
+            'operator_id': 'org-1',
+            'plate_number': 'AA-12345',
+            'seat_capacity': 2,
+          },
+        ],
+        'drivers': [
+          {'id': 'driver-1', 'full_name': 'Test Driver'},
+        ],
+      };
+
+  @override
+  Future<Map<String, dynamic>> createTrip({
+    required String routeId,
+    required String vehicleId,
+    required String driverUserId,
+    required DateTime departureAt,
+    DateTime? arrivalEstimateAt,
+    required int fareMinor,
+    required List<String> seatCodes,
+  }) async {
+    createTripCalled = true;
+    submittedFareMinor = fareMinor;
+    submittedSeatCodes = List<String>.from(seatCodes);
+    return {'id': 'trip-1'};
+  }
 }
