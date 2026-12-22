@@ -32,7 +32,7 @@ api_router.include_router(jobs.router, prefix="/internal/jobs", tags=["internal 
 payment_router = create_payment_router(
     get_db_session=get_session,
     require_passenger=require_roles("passenger"),
-    require_operator=require_roles("operator"),
+    require_operator=require_roles("operator", "admin"),
     user_id_getter=lambda principal: principal["user_id"],
     providers=PaymentProviderRegistry(),
 )
