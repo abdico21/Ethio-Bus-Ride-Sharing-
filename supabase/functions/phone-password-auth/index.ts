@@ -30,7 +30,11 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!supabaseUrl || !anonKey || !serviceKey) return json(503, { error: "Phone/password authentication is not configured." });
-  if (req.headers.get("apikey") !== anonKey) return json(401, { error: "Unauthorized" });
+  // The Supabase gateway validates the bearer JWT because verify_jwt is enabled.
+  // Do not compare apikey byte-for-byte with SUPABASE_ANON_KEY: projects may
+  // use legacy anon JWTs or newer publishable keys, while the gateway handles
+  // API-key validation. Requiring a non-empty key here avoids rejecting valid clients.
+  if (!req.headers.get("apikey")) return json(401, { error: "Missing API key." });
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json(400, { error: "Invalid JSON body." }); }
