@@ -5,6 +5,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
@@ -264,7 +266,12 @@ class _OperatorAppState extends State<OperatorApp> {
           useMaterial3: true,
           appBarTheme: const AppBarTheme(centerTitle: false),
         ),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: [
+      const _FallbackMaterialLocalizationsDelegate(),
+      GlobalWidgetsLocalizations.delegate,
+      const _FallbackCupertinoLocalizationsDelegate(),
+      ...AppLocalizations.localizationsDelegates,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     locale: _locale,
     builder: (context, child) => Stack(
@@ -1336,4 +1343,45 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
       }));
     }),
   );
+}
+
+
+// Ethiopian locales that Flutter's built-in Material/Cupertino delegates do not
+// cover use English framework chrome while app-owned strings stay localized.
+class _FallbackMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _FallbackMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) {
+    final target = GlobalMaterialLocalizations.delegate.isSupported(locale)
+        ? locale
+        : const Locale('en');
+    return GlobalMaterialLocalizations.delegate.load(target);
+  }
+
+  @override
+  bool shouldReload(_FallbackMaterialLocalizationsDelegate old) => false;
+}
+
+class _FallbackCupertinoLocalizationsDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const _FallbackCupertinoLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) {
+    final target = GlobalCupertinoLocalizations.delegate.isSupported(locale)
+        ? locale
+        : const Locale('en');
+    return GlobalCupertinoLocalizations.delegate.load(target);
+  }
+
+  @override
+  bool shouldReload(_FallbackCupertinoLocalizationsDelegate old) => false;
 }
