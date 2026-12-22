@@ -29,6 +29,11 @@ void main() {
 
   testWidgets('operator schedule form submits selected trip to the API',
       (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final api = _FakeOperatorApi();
     String result = 'not saved';
 
@@ -58,7 +63,9 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '250');
     await tester.enterText(find.byType(TextField).at(1), '1A, 1B');
 
-    await tester.tap(find.text('Choose departure date and time'));
+    final departureButton = find.text('Choose departure date and time');
+    await tester.ensureVisible(departureButton);
+    await tester.tap(departureButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK').last);
     await tester.pumpAndSettle();
@@ -76,6 +83,11 @@ void main() {
 
   testWidgets('operator schedule form does not submit without departure time',
       (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final api = _FakeOperatorApi();
 
     await tester.pumpWidget(MaterialApp(
@@ -87,7 +99,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), '250');
     await tester.enterText(find.byType(TextField).at(1), '1A, 1B');
-    await tester.tap(find.text('Save trip'));
+    final saveButton = find.text('Save trip');
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
     await tester.pump();
 
     expect(api.createTripCalled, isFalse);
@@ -105,7 +119,6 @@ class _FakeOperatorApi extends OperatorApi {
         'routes': [
           {
             'id': 'route-1',
-            'operator_id': 'org-1',
             'origin_city': 'Addis Ababa',
             'origin_station': 'Mexico',
             'destination_city': 'Adama',
