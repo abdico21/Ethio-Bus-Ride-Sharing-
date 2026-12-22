@@ -284,7 +284,7 @@ def create_payment_router(
                 retry_result = await db.execute(text("""
                     select p.id::text as payment_id, p.provider, p.booking_id::text as booking_id,
                            s.id::text as submission_id, s.operator_id::text as operator_id,
-                           s.status, s.transfer_reference, s.sender_name, s.sender_account_last4,
+                           s.status, s.transfer_reference, s.sender_name, s.sender_bank_name, s.sender_account_last4,
                            s.declared_amount_minor, s.currency, s.created_at
                     from public.payments p
                     left join public.bank_transfer_submissions s on s.payment_id = p.id
