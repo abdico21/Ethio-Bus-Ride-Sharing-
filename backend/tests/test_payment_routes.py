@@ -18,6 +18,44 @@ def test_payment_endpoints_are_mounted():
     assert ("/tickets/scan", ("POST",)) in routes
 
 
+def test_admin_can_list_bank_transfers_across_operator_accounts():
+    import asyncio
+
+    from app.payments.router import create_payment_router
+
+    class AdminPrincipal:
+        user_id = "admin-test"
+        roles = ["admin"]
+
+    class Result:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return []
+
+    class Session:
+        async def execute(self, statement, params=None):
+            assert params["is_admin"] is True
+            assert params["operator_id"] == "admin-test"
+            return Result()
+
+    router = create_payment_router(
+        get_db_session=lambda: None,
+        require_passenger=lambda: AdminPrincipal(),
+        require_operator=lambda: AdminPrincipal(),
+        user_id_getter=lambda principal: principal.user_id,
+        providers=PaymentProviderRegistry(),
+    )
+    endpoint = next(
+        route.endpoint for route in router.routes
+        if route.path == "/payments/operator/bank-transfers"
+    )
+
+    result = asyncio.run(endpoint(AdminPrincipal(), Session(), "pending", 50))
+    assert result == {"items": []}
+
+
 def test_payment_provider_registry_fails_closed_without_explicit_configuration():
     registry = PaymentProviderRegistry()
     assert registry.get("telebirr") is None
