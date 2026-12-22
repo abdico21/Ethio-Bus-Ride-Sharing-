@@ -85,6 +85,7 @@ def test_bank_transfer_idempotent_retry_requires_exact_same_request():
         "booking_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
         "transfer_reference": "TXN-20261209-001",
         "sender_name": "Test Passenger",
+        "sender_bank_name": "Commercial Bank of Ethiopia",
         "sender_account_last4": "1234",
     }
 
@@ -149,7 +150,8 @@ def test_concurrent_exact_bank_transfer_retry_returns_committed_submission(monke
                     "status": "pending",
                     "transfer_reference": "TXN-20261209-001",
                     "sender_name": "Test Passenger",
-                    "sender_account_last4": "1234",
+                    "sender_bank_name": "Commercial Bank of Ethiopia",
+        "sender_account_last4": "1234",
                     "declared_amount_minor": 25000,
                     "currency": "ETB",
                     "created_at": now,
