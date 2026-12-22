@@ -129,7 +129,6 @@ async def get_operator_scheduling_options(
     operators = [dict(row) for row in operator_result.mappings().all()]
     if not operators:
         return {"operators": [], "routes": [], "vehicles": [], "drivers": []}
-    operator_ids = [row["id"] for row in operators]
     routes_result = await session.execute(text("""
         select r.id::text as id, r.operator_id::text as operator_id,
                origin.name as origin_station, oc.name as origin_city,
@@ -139,18 +138,22 @@ async def get_operator_scheduling_options(
         join public.cities oc on oc.id = origin.city_id
         join public.stations destination on destination.id = r.destination_station_id
         join public.cities dc on dc.id = destination.city_id
-        where r.active = true and (r.operator_id is null or r.operator_id = any(cast(:operator_ids as uuid[])))
+        where r.active = true
+          and (r.operator_id is null or exists (
+              select 1 from public.operators owned
+              where owned.id = r.operator_id and owned.owner_user_id = :user_id
+          ))
         order by oc.name, origin.name, dc.name, destination.name
-    """), {"operator_ids": operator_ids})
+    """), {"user_id": user["user_id"]})
     vehicles_result = await session.execute(text("""
         select v.id::text as id, v.operator_id::text as operator_id,
                v.plate_number, v.vehicle_type, v.seat_capacity
         from public.vehicles v
         join public.operators op on op.id = v.operator_id
-        where v.operator_id = any(cast(:operator_ids as uuid[]))
+        where op.owner_user_id = :user_id
           and v.status = 'verified' and op.status = 'active'
         order by v.plate_number
-    """), {"operator_ids": operator_ids})
+    """), {"user_id": user["user_id"]})
     drivers_result = await session.execute(text("""
         select p.id::text as id, p.full_name
         from public.profiles p
