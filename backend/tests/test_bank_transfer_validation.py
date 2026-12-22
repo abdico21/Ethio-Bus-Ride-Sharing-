@@ -17,6 +17,7 @@ def valid_submission(**overrides):
         "booking_id": BOOKING_ID,
         "transfer_reference": "TXN-20261209-001",
         "sender_name": "Test Passenger",
+        "sender_bank_name": "Commercial Bank of Ethiopia",
         "sender_account_last4": "1234",
     }
     values.update(overrides)
@@ -30,6 +31,7 @@ def prior_submission(**overrides):
         "booking_id": str(BOOKING_ID),
         "transfer_reference": "TXN-20261209-001",
         "sender_name": "Test Passenger",
+        "sender_bank_name": "Commercial Bank of Ethiopia",
         "sender_account_last4": "1234",
     }
     values.update(overrides)
@@ -68,6 +70,7 @@ def test_bank_transfer_submission_accepts_valid_reference_and_account_suffix():
     assert body.booking_id == BOOKING_ID
     assert body.transfer_reference == "TXN-20261209-001"
     assert body.sender_account_last4 == "1234"
+    assert body.sender_bank_name == "Commercial Bank of Ethiopia"
 
 
 @pytest.mark.parametrize(
