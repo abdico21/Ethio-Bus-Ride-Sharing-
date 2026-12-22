@@ -212,9 +212,13 @@ class AdminApi {
   Future<void> createRoute({required String originStationId, required String destinationStationId, String? operatorId, double? distanceKm}) async {
     await auth(); await dio.post('/admin/routes', data: {'origin_station_id': originStationId, 'destination_station_id': destinationStationId, 'operator_id': operatorId, 'distance_km': distanceKm});
   }
-  Future<void> createTrip({required String routeId, required String vehicleId, required String driverUserId, required String departureAt, String? arrivalEstimateAt, required int fareMinor, required List<String> seatCodes}) async {
+  Future<Map<String, dynamic>> createTrip({required String routeId, required String vehicleId, required String driverUserId, required String departureAt, String? arrivalEstimateAt, required int fareMinor, required List<String> seatCodes}) async {
     await auth();
-    await dio.post('/admin/trips', data: {'route_id': routeId, 'vehicle_id': vehicleId, 'driver_user_id': driverUserId, 'departure_at': departureAt, 'arrival_estimate_at': arrivalEstimateAt, 'fare_minor': fareMinor, 'currency': 'ETB', 'seat_codes': seatCodes});
+    final response = await dio.post('/admin/trips', data: {'route_id': routeId, 'vehicle_id': vehicleId, 'driver_user_id': driverUserId, 'departure_at': departureAt, 'arrival_estimate_at': arrivalEstimateAt, 'fare_minor': fareMinor, 'currency': 'ETB', 'seat_codes': seatCodes});
+    if (response.statusCode != 201 || response.data is! Map || response.data['id'] == null) {
+      throw Exception('The server did not confirm that the trip was saved.');
+    }
+    return Map<String, dynamic>.from(response.data as Map);
   }
   Future<void> updateTrip(String id, String status) async { await auth(); await dio.patch('/admin/trips/$id/status', data: {'status': status, 'reason': 'Reviewed in Ethio Bus Admin App'}); }
   Future<void> setRouteActive(String id, bool active) async { await auth(); await dio.patch('/admin/routes/$id/active', queryParameters: {'active': active}); }
