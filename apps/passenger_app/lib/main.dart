@@ -627,7 +627,6 @@ const ethiopianSendingBanks = <String>[
   'Addis International Bank S.C.',
   'Ahadu Bank S.C.',
   'Amhara Bank S.C.',
-  'Anbesa Bank S.C.',
   'Awash Bank S.C.',
   'Bank of Abyssinia S.C.',
   'Berhan Bank S.C.',
@@ -640,7 +639,6 @@ const ethiopianSendingBanks = <String>[
   'Enat Bank S.C.',
   'Gadaa Bank S.C.',
   'Goh Betoch Bank S.C.',
-  'Global Bank Ethiopia S.C.',
   'Hibret Bank S.C.',
   'Hijra Bank S.C.',
   'Lion International Bank S.C.',
@@ -803,7 +801,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
           DropdownButtonFormField<String>(
             value: selectedSendingBank,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Sending bank', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.bankLabel, border: OutlineInputBorder()),
             items: ethiopianSendingBanks.map((bank) => DropdownMenuItem<String>(
               value: bank,
               child: Text(bank, overflow: TextOverflow.ellipsis),
@@ -815,7 +813,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             TextField(
               controller: otherSendingBank,
               maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Enter Ethiopian bank name', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: '${AppLocalizations.of(context)!.bankLabel} name', border: OutlineInputBorder()),
             ),
           ],
           const SizedBox(height: 12),
