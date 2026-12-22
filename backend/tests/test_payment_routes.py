@@ -115,6 +115,7 @@ def test_bank_transfer_idempotent_retry_requires_exact_same_request():
         booking_id=UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
         transfer_reference="TXN-20261209-001",
         sender_name="Test Passenger",
+        sender_bank_name="Commercial Bank of Ethiopia",
         sender_account_last4="1234",
     )
     prior = {
@@ -234,6 +235,7 @@ def test_concurrent_exact_bank_transfer_retry_returns_committed_submission(monke
         booking_id=booking_id,
         transfer_reference="TXN-20261209-001",
         sender_name="Test Passenger",
+        sender_bank_name="Commercial Bank of Ethiopia",
         sender_account_last4="1234",
     )
 
