@@ -17,6 +17,7 @@ def valid_submission(**overrides):
         "booking_id": BOOKING_ID,
         "transfer_reference": "TXN-20261209-001",
         "sender_name": "Test Passenger",
+        "sender_bank_name": "Commercial Bank of Ethiopia",
         "sender_account_last4": "1234",
     }
     values.update(overrides)
@@ -30,6 +31,7 @@ def prior_submission(**overrides):
         "booking_id": str(BOOKING_ID),
         "transfer_reference": "TXN-20261209-001",
         "sender_name": "Test Passenger",
+        "sender_bank_name": "Commercial Bank of Ethiopia",
         "sender_account_last4": "1234",
     }
     values.update(overrides)
@@ -53,6 +55,7 @@ def test_bank_transfer_exact_idempotent_retry_matches_original_request():
         {"booking_id": "cccccccc-cccc-cccc-cccc-cccccccccccc"},
         {"transfer_reference": "TXN-OTHER-001"},
         {"sender_name": "Different Passenger"},
+        {"sender_bank_name": "Awash Bank S.C."},
         {"sender_account_last4": "9999"},
     ],
 )
@@ -62,12 +65,24 @@ def test_bank_transfer_idempotent_retry_rejects_changed_request(prior_overrides)
     assert not _bank_transfer_retry_matches(prior_submission(**prior_overrides), body)
 
 
+def test_sender_bank_name_accepts_a_new_or_unlisted_ethiopian_bank():
+    body = BankTransferSubmissionBody(**valid_submission(sender_bank_name="New Ethiopian Bank S.C."))
+    assert body.sender_bank_name == "New Ethiopian Bank S.C."
+
+
+@pytest.mark.parametrize("bank_name", ["", "A", "x" * 101])
+def test_sender_bank_name_rejects_blank_or_oversized_values(bank_name):
+    with pytest.raises(ValidationError):
+        BankTransferSubmissionBody(**valid_submission(sender_bank_name=bank_name))
+
+
 def test_bank_transfer_submission_accepts_valid_reference_and_account_suffix():
     body = BankTransferSubmissionBody(**valid_submission())
 
     assert body.booking_id == BOOKING_ID
     assert body.transfer_reference == "TXN-20261209-001"
     assert body.sender_account_last4 == "1234"
+    assert body.sender_bank_name == "Commercial Bank of Ethiopia"
 
 
 @pytest.mark.parametrize(

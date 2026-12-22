@@ -54,6 +54,7 @@ def _bank_transfer_retry_matches(prior: Any, body: BankTransferSubmissionBody) -
         and prior["booking_id"] == str(body.booking_id)
         and prior["transfer_reference"] == body.transfer_reference.strip()
         and prior["sender_name"] == body.sender_name.strip()
+        and prior["sender_bank_name"] == body.sender_bank_name.strip()
         and prior["sender_account_last4"] == body.sender_account_last4
     )
 
@@ -84,6 +85,7 @@ class BankTransferSubmissionBody(BaseModel):
     booking_id: UUID
     transfer_reference: str = Field(min_length=6, max_length=100, pattern=r"^[A-Za-z0-9._/-]+$")
     sender_name: str = Field(min_length=2, max_length=120)
+    sender_bank_name: str = Field(default="Unknown (legacy app)", min_length=2, max_length=100)
     sender_account_last4: str = Field(pattern=r"^[0-9]{4}$")
 
 
@@ -188,7 +190,7 @@ def create_payment_router(
             prior_result = await db.execute(text("""
                 select p.id::text as payment_id, p.provider, p.booking_id::text as booking_id,
                        s.id::text as submission_id, s.operator_id::text as operator_id,
-                       s.status, s.transfer_reference, s.sender_name, s.sender_account_last4,
+                       s.status, s.transfer_reference, s.sender_name, s.sender_bank_name, s.sender_account_last4,
                        s.declared_amount_minor, s.currency, s.created_at
                 from public.payments p
                 left join public.bank_transfer_submissions s on s.payment_id = p.id
@@ -256,14 +258,14 @@ def create_payment_router(
             submission = await db.execute(text("""
                 insert into public.bank_transfer_submissions
                   (payment_id, booking_id, payer_user_id, operator_id, transfer_reference,
-                   sender_name, sender_account_last4, declared_amount_minor, currency, expires_at)
+                   sender_name, sender_bank_name, sender_account_last4, declared_amount_minor, currency, expires_at)
                 values (:payment_id, :booking_id, :payer_id, :operator_id, :reference,
-                        :sender_name, :last4, :amount, :currency, now() + interval '24 hours')
+                        :sender_name, :sender_bank, :last4, :amount, :currency, now() + interval '24 hours')
                 returning id::text as id, status, created_at
             """), {"payment_id": payment_id, "booking_id": str(body.booking_id),
                    "payer_id": str(payer_id), "operator_id": booking["operator_id"],
                    "reference": body.transfer_reference.strip(), "sender_name": body.sender_name.strip(),
-                   "last4": body.sender_account_last4, "amount": booking["amount_minor"],
+                   "sender_bank": body.sender_bank_name.strip(), "last4": body.sender_account_last4, "amount": booking["amount_minor"],
                    "currency": booking["currency"]})
             row = submission.mappings().one()
             await db.commit()
@@ -282,7 +284,7 @@ def create_payment_router(
                 retry_result = await db.execute(text("""
                     select p.id::text as payment_id, p.provider, p.booking_id::text as booking_id,
                            s.id::text as submission_id, s.operator_id::text as operator_id,
-                           s.status, s.transfer_reference, s.sender_name, s.sender_account_last4,
+                           s.status, s.transfer_reference, s.sender_name, s.sender_bank_name, s.sender_account_last4,
                            s.declared_amount_minor, s.currency, s.created_at
                     from public.payments p
                     left join public.bank_transfer_submissions s on s.payment_id = p.id
@@ -384,9 +386,11 @@ def create_payment_router(
         limit: int = Query(default=50, ge=1, le=100),
     ) -> dict[str, Any]:
         operator_id = user_id_getter(principal)
+        roles = principal.get("roles", []) if isinstance(principal, dict) else getattr(principal, "roles", [])
+        is_admin = "admin" in roles
         result = await db.execute(text("""
             select s.id::text as id, s.booking_id::text as booking_id,
-                   s.transfer_reference, s.sender_name, s.sender_account_last4,
+                   s.transfer_reference, s.sender_name, s.sender_bank_name, s.sender_account_last4,
                    s.declared_amount_minor, s.currency, s.status, s.review_note,
                    s.created_at, s.reviewed_at, s.proof_object_path, p.full_name as passenger_name,
                    b.status::text as booking_status, t.departure_at,
@@ -405,11 +409,11 @@ def create_payment_router(
             join public.cities origin_city on origin_city.id = os.city_id
             join public.stations ds on ds.id = r.destination_station_id
             join public.cities destination_city on destination_city.id = ds.city_id
-            where op.owner_user_id = :operator_id
+            where (:is_admin or op.owner_user_id = :operator_id)
               and (:status_filter = 'all' or s.status = :status_filter)
             order by case s.status when 'pending' then 0 else 1 end, s.created_at desc
             limit :limit
-        """), {"operator_id": str(operator_id), "status_filter": status_filter, "limit": limit})
+        """), {"operator_id": str(operator_id), "is_admin": is_admin, "status_filter": status_filter, "limit": limit})
         return {"items": [dict(row) for row in result.mappings().all()]}
 
     @router.patch("/payments/operator/bank-transfers/{submission_id}")
@@ -420,6 +424,8 @@ def create_payment_router(
         db: AsyncSession = Depends(get_db_session),
     ) -> dict[str, Any]:
         operator_id = user_id_getter(principal)
+        roles = principal.get("roles", []) if isinstance(principal, dict) else getattr(principal, "roles", [])
+        is_admin = "admin" in roles
         try:
             # Discover immutable foreign keys without locks, then acquire rows
             # in the shared ticket -> booking -> payment -> submission order.
@@ -464,7 +470,7 @@ def create_payment_router(
                 where s.id = :id
             """), {"id": str(submission_id)})
             row = result.mappings().first()
-            if not row or row["operator_owner"] != str(operator_id):
+            if not row or (row["operator_owner"] != str(operator_id) and not is_admin):
                 raise HTTPException(404, "Bank transfer submission not found for your operator")
             if row["submission_status"] != "pending" or row["payment_status"] != "pending":
                 raise HTTPException(409, "This bank transfer has already been reviewed")

@@ -115,6 +115,7 @@ class ApiClient {
     required String bookingId,
     required String reference,
     required String senderName,
+    required String senderBankName,
     required String accountLast4,
     required String idempotencyKey,
   }) async {
@@ -123,6 +124,7 @@ class ApiClient {
       'booking_id': bookingId,
       'transfer_reference': reference,
       'sender_name': senderName,
+      'sender_bank_name': senderBankName,
       'sender_account_last4': accountLast4,
     }, options: Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(r.data);
@@ -620,6 +622,42 @@ class _BookingsPageState extends State<BookingsPage> {
   );
 }
 
+const ethiopianSendingBanks = <String>[
+  'Abay Bank S.C.',
+  'Addis International Bank S.C.',
+  'Ahadu Bank S.C.',
+  'Amhara Bank S.C.',
+  'Awash Bank S.C.',
+  'Bank of Abyssinia S.C.',
+  'Berhan Bank S.C.',
+  'Bunna Bank S.C.',
+  'Commercial Bank of Ethiopia',
+  'Cooperative Bank of Oromia S.C.',
+  'Dashen Bank S.C.',
+  'Debub Global Bank S.C.',
+  'Development Bank of Ethiopia',
+  'Enat Bank S.C.',
+  'Gadaa Bank S.C.',
+  'Goh Betoch Bank S.C.',
+  'Hibret Bank S.C.',
+  'Hijra Bank S.C.',
+  'Lion International Bank S.C.',
+  'Nib International Bank S.C.',
+  'Omo Bank S.C.',
+  'Oromia Bank S.C.',
+  'Rammis Bank S.C.',
+  'Shabelle Bank S.C.',
+  'Sidama Bank S.C.',
+  'Siket Bank S.C.',
+  'Siinqee Bank S.C.',
+  'Tsehay Bank S.C.',
+  'Tsedey Bank S.C.',
+  'Wegagen Bank S.C.',
+  'ZamZam Bank S.C.',
+  'Zemen Bank S.C.',
+  'Other / not listed',
+];
+
 class PassengerBankTransferPage extends StatefulWidget {
   const PassengerBankTransferPage({super.key, required this.api, required this.booking, required this.instructions});
   final ApiClient api;
@@ -631,6 +669,8 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   final reference = TextEditingController();
   final senderName = TextEditingController();
   final last4 = TextEditingController();
+  final otherSendingBank = TextEditingController();
+  String? selectedSendingBank;
   final picker = ImagePicker();
   bool busy = false, proofBusy = false, proofAttached = false, objectUploaded = false;
   String? error, submissionId, operatorId, pendingObjectPath;
@@ -640,11 +680,16 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
     reference.dispose();
     senderName.dispose();
     last4.dispose();
+    otherSendingBank.dispose();
     super.dispose();
   }
 
   Future<void> submit() async {
+    final senderBankName = selectedSendingBank == 'Other / not listed'
+        ? otherSendingBank.text.trim()
+        : (selectedSendingBank ?? '');
     if (reference.text.trim().length < 6 || senderName.text.trim().length < 2 ||
+        senderBankName.length < 2 ||
         !RegExp(r'^[0-9]{4}$').hasMatch(last4.text.trim())) {
       setState(() => error = AppLocalizations.of(context)!.validTransferDetails);
       return;
@@ -663,6 +708,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         bookingId: bookingId,
         reference: transferReference,
         senderName: senderName.text.trim(),
+        senderBankName: senderBankName,
         accountLast4: last4.text.trim(),
         idempotencyKey: idempotencyKey,
       );
@@ -752,6 +798,25 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
         Text(AppLocalizations.of(context)!.bankTransferInstructions),
         if (!submitted) ...[
           const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            value: selectedSendingBank,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankLabel, border: const OutlineInputBorder()),
+            items: ethiopianSendingBanks.map((bank) => DropdownMenuItem<String>(
+              value: bank,
+              child: Text(bank, overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: (value) => setState(() => selectedSendingBank = value),
+          ),
+          if (selectedSendingBank == 'Other / not listed') ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: otherSendingBank,
+              maxLength: 100,
+              decoration: InputDecoration(labelText: '${AppLocalizations.of(context)!.bankLabel} name', border: const OutlineInputBorder()),
+            ),
+          ],
+          const SizedBox(height: 12),
           TextField(controller: reference, maxLength: 100, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(controller: senderName, maxLength: 120, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: const OutlineInputBorder())),

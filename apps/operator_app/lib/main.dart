@@ -1102,6 +1102,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
               ]),
               Text('Passenger: ${item['passenger_name'] ?? 'Passenger'}'),
               Text('Seat ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
+              Text('Sending bank: ${item['sender_bank_name'] ?? 'Unknown (legacy app)'}'),
               Text('Transfer reference: ${item['transfer_reference']}'),
               Text('Sender: ${item['sender_name']} • account ending ${item['sender_account_last4']}'),
               Text('Submitted: ${item['created_at']}'),
