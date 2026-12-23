@@ -279,5 +279,6 @@
     }
   },
   "seatCountLabel": "kuraas",
-  "bankNameLabel": "Magaca bangiga"
+  "bankNameLabel": "Magaca bangiga",
+  "otherBankName": "Magaca bangiga"
 }
