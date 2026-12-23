@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "መበገሲ",
   "operatorDepartureUnavailable": "ግዜ መበገሲ ኣይርከብን",
   "operatorBookingStatusLabel": "ኩነታት ምዝገባ",
-  "operatorReviewNoteLabel": "መዘኻኸሪ ግምገማ"
+  "operatorReviewNoteLabel": "መዘኻኸሪ ግምገማ",
+  "operatorBoardingSafetyNotice": "ሰርቨር ACCEPTED ክሳብ ዘረጋግጽ ተጓዓዛይ ኣይተሳፍሩ።",
+  "operatorFleetLocationLoadError": "ቦታ መካይን ምጽዓን ኣይተኻእለን፦ {error}",
+  "operatorTripStatusLabel": "ኩነታት ጉዕዞ፦ {status}",
+  "operatorNoGpsYet": "ገና GPS የለን",
+  "operatorLiveLocation": "ቀጥታ ቦታ",
+  "operatorStaleLocation": "ዘይተሓደሰ ቦታ",
+  "operatorLastGpsUpdate": "ናይ መወዳእታ ሓድሽ ሓበሬታ፦ {time}",
+  "operatorDriverGpsMissing": "እቲ ዝተመደበ መራሒ መኪና GPS ቦታ ገና ኣየካፈለን።",
+  "operatorFleetMapRefreshNotice": "እዚ ካርታ ክፉት እንከሎ ኣብ ነፍሲ ወከፍ 20 ካልኢት ይሕደስ። GPS ንምክፋል ኣፕ መራሒ መኪና ክሰርሕ ኣለዎ።",
+  "operatorReviewFailed": "ግምገማ ኣይተዓወተን፦ {error}",
+  "operatorPrivateProofOpenFailed": "ናይ ብሕቲ መርትዖ ስእሊ ምኽፋት ኣይተኻእለን፦ {error}",
+  "operatorIncidentAcknowledged": "ፍጻመ ተቐቢሉ።",
+  "operatorIncidentAcknowledgeFailed": "ፍጻመ ምቕባል ኣይተኻእለን፦ {error}",
+  "operatorIncidentsLoadFailed": "ፍጻመታት መካይን ምጽዓን ኣይተኻእለን፦ {error}",
+  "operatorNoFleetIncidents": "ኣብ መካይንኩም ዝተሓበረ ፍጻመ የለን።",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
