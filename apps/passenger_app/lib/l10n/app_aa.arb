@@ -258,5 +258,24 @@
   "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
   "authAlreadyRegistered": "Hore diiwaangashan? Gex",
   "resendConfirmationEmail": "Xaqiijin email dib u dir",
-  "confirmationEmailRequested": "Aka cinwaana xaqiijin sugta hinnay, email cusub codsime. Inbox kee spam kee gexa."
+  "confirmationEmailRequested": "Aka cinwaana xaqiijin sugta hinnay, email cusub codsime. Inbox kee spam kee gexa.",
+  "seatReservedMessage": "Fanteena xabcinam. Xabcin leeda {bookingId} mango {status}. Ta 10 daqiiqah fanah xabcin xayyo; lacag bixih mango ma fanah, taamaayti tikit ma yoh.",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "Ta fanteena xabcin duudumta: {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
