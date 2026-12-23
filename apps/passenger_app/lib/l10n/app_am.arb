@@ -258,5 +258,24 @@
   "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
   "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
   "resendConfirmationEmail": "አዲስ የማረጋገጫ ኢሜይል እንደገና ይላኩ",
-  "confirmationEmailRequested": "ለዚህ አድራሻ የማረጋገጫ ጥያቄ ካለ፣ አዲስ ኢሜይል ተጠይቋል። የገቢ መልዕክት ሳጥንዎን እና የአይፈለጌ መልዕክት ክፍልን ይመልከቱ።"
+  "confirmationEmailRequested": "ለዚህ አድራሻ የማረጋገጫ ጥያቄ ካለ፣ አዲስ ኢሜይል ተጠይቋል። የገቢ መልዕክት ሳጥንዎን እና የአይፈለጌ መልዕክት ክፍልን ይመልከቱ።",
+  "seatReservedMessage": "መቀመጫው ተይዟል። የቦታ ማስያዣ ቁጥር {bookingId} ሁኔታው {status} ነው። ይህ ለ10 ደቂቃ ብቻ የሚቆይ ጊዜያዊ ይዞታ ነው፤ ክፍያ ገና ስላልነቃ የጉዞ ትኬት አልተሰጠም።",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "ይህን መቀመጫ መያዝ አልተቻለም፦ {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
