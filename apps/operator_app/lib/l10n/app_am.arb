@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "መነሻ",
   "operatorDepartureUnavailable": "የመነሻ ጊዜ አይገኝም",
   "operatorBookingStatusLabel": "የቦታ ማስያዣ ሁኔታ",
-  "operatorReviewNoteLabel": "የግምገማ ማስታወሻ"
+  "operatorReviewNoteLabel": "የግምገማ ማስታወሻ",
+  "operatorBoardingSafetyNotice": "ሰርቨሩ ተቀባይነት አለው (ACCEPTED) እስኪል ድረስ ተሳፋሪን አያሳፍሩ።",
+  "operatorFleetLocationLoadError": "የተሽከርካሪ ቦታን መጫን አልተቻለም፦ {error}",
+  "operatorTripStatusLabel": "የጉዞ ሁኔታ፦ {status}",
+  "operatorNoGpsYet": "እስካሁን GPS የለም",
+  "operatorLiveLocation": "ቀጥታ አካባቢ",
+  "operatorStaleLocation": "ያልተዘመነ አካባቢ",
+  "operatorLastGpsUpdate": "የመጨረሻ ዝማኔ፦ {time}",
+  "operatorDriverGpsMissing": "የተመደበው አሽከርካሪ GPS ቦታ ገና አላጋራም።",
+  "operatorFleetMapRefreshNotice": "ይህ ካርታ ክፍት ሲሆን በየ20 ሰከንዱ ይታደሳል። GPS ለማጋራት የአሽከርካሪው መተግበሪያ ንቁ መሆን አለበት።",
+  "operatorReviewFailed": "ግምገማው አልተሳካም፦ {error}",
+  "operatorPrivateProofOpenFailed": "የግል ማስረጃ ምስሉን መክፈት አልተቻለም፦ {error}",
+  "operatorIncidentAcknowledged": "ክስተቱ ተቀብሏል።",
+  "operatorIncidentAcknowledgeFailed": "ክስተቱን መቀበል አልተቻለም፦ {error}",
+  "operatorIncidentsLoadFailed": "የተሽከርካሪ ክስተቶችን መጫን አልተቻለም፦ {error}",
+  "operatorNoFleetIncidents": "ለተሽከርካሪዎ ምንም ክስተት አልተመዘገበም።",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
