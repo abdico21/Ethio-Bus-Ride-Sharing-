@@ -101,5 +101,12 @@
   "emergencyNotice": "ማንኛውም ሰው ወዲያውኑ አደጋ ላይ ከሆነ በቀጥታ የአካባቢ የአደጋ ጊዜ አገልግሎትን ያነጋግሩ። ይህ መተግበሪያ የአደጋ ጊዜ ማስተላለፊያ አይደለም።",
   "myIncidentReports": "የክስተት ሪፖርቶቼ",
   "noIncidentReports": "ምንም የክስተት ሪፖርት አላስገቡም።",
-  "statusLabel": "ሁኔታ"
+  "statusLabel": "ሁኔታ",
+  "markNotificationRead": "እንደተነበበ ምልክት አድርግ",
+  "messagePassenger": "መንገደኛውን መልዕክት ላክ",
+  "passengerMessages": "የመንገደኛ መልዕክቶች",
+  "tryAgain": "እንደገና ሞክር",
+  "ticketVerification": "የትኬት ማረጋገጫ",
+  "scanNextTicket": "ቀጣዩን ትኬት ስካን አድርግ",
+  "applyToDriveWithEthioBus": "ከኢትዮ ባስ ጋር ለመንዳት ያመልክቱ"
 }
