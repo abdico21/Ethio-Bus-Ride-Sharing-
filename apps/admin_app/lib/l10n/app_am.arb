@@ -52,5 +52,20 @@
   "adminNavSafety": "ደህንነት",
   "adminNavApplications": "ማመልከቻዎች",
   "adminNavDrivers": "አሽከርካሪዎች",
-  "adminNavCallCenter": "የጥሪ ማዕከል"
+  "adminNavCallCenter": "የጥሪ ማዕከል",
+  "adminMetricTotalUsers": "ጠቅላላ ተጠቃሚዎች",
+  "adminMetricPendingUsers": "በመጠባበቅ ላይ ያሉ ተጠቃሚዎች",
+  "adminMetricPendingOperators": "በመጠባበቅ ላይ ያሉ ኦፕሬተሮች",
+  "adminMetricPendingVehicles": "በመጠባበቅ ላይ ያሉ ተሽከርካሪዎች",
+  "adminMetricActiveTrips": "ንቁ ጉዞዎች",
+  "adminMetricConfirmedBookings": "የተረጋገጡ ቦታ ማስያዣዎች",
+  "adminMetricSuccessfulPayments": "የተሳኩ ክፍያዎች",
+  "adminMetricAcceptedScans": "ተቀባይነት ያገኙ ስካኖች",
+  "adminPhoneVerification": "የስልክ ማረጋገጫ",
+  "adminPhoneVerificationDescription": "ከገለልተኛ ማረጋገጫ በኋላ የስልክ ቁጥሮችን ይመርምሩ። SMS አይላክም።",
+  "adminRefunds": "የቦታ ማስያዣ ስረዛዎች እና ተመላሽ ክፍያዎች",
+  "adminRefundsDescription": "የተሳፋሪዎችን ጥያቄዎች ይመርምሩ፤ ውጫዊ ክፍያ ከተፈጸመ በኋላ ተመላሽ ክፍያዎችን ይመዝግቡ።",
+  "adminReviewAction": "ገምግም",
+  "adminApproveActivate": "አጽድቅ / አንቃ",
+  "adminReject": "ውድቅ አድርግ"
 }
