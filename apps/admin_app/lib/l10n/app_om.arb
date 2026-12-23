@@ -115,5 +115,9 @@
   "adminAssociationApplications": "Iyyannoowwan waldaa geejjibaa",
   "adminAssociationApplicationGuidance": "Iyyannoowwan eegaa jiran qoradhu. Mirkaneessuun dhaabbata opareetaraa uuma, gahee opareetaraa kenna.",
   "adminNoPendingAssociationApplications": "Iyyannoon eegaa jiru hin jiru",
-  "adminPaymentReviewDescription": "Kaffaltii milkaa'anii qorannoo qabsiisaa ykn deebii kaffaltii barbaadan ilaali."
+  "adminPaymentReviewDescription": "Kaffaltii milkaa'anii qorannoo qabsiisaa ykn deebii kaffaltii barbaadan ilaali.",
+  "adminPaymentReconciliationNotice": "Tarree qorannoo bulchiinsa qofaati. Galmeewwan kun qorannoo harkaa barbaadu; fuulli kun maallaqa hin deebisu ykn haala kaffaltii hin jijjiiru.",
+  "adminNoPaymentReconciliationItems": "Galmeen kaffaltii qorannoo barbaadu hin jiru.",
+  "adminRefundProcessingNotice": "Mirkaneessuun maallaqa hin ergu. Baankii ykn tajaajila kaffaltii irratti adda baasanii maallaqa deebisaa; sana booda lakkoofsa wabii daldalaa dhugaa galmeessaa.",
+  "adminNoCancellationRequests": "Gaaffiin haquu hin jiru."
 }
