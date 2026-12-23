@@ -115,5 +115,9 @@
   "adminAssociationApplications": "Transport association applications",
   "adminAssociationApplicationGuidance": "Review pending applications. Approval creates the operator organization and grants the operator role.",
   "adminNoPendingAssociationApplications": "No pending applications.",
-  "adminPaymentReviewDescription": "Review successful payments needing booking or refund investigation."
+  "adminPaymentReviewDescription": "Review successful payments needing booking or refund investigation.",
+  "adminPaymentReconciliationNotice": "Administrator-only review queue. These records need manual investigation; this screen does not issue refunds or change payment states.",
+  "adminNoPaymentReconciliationItems": "No payment reconciliation items.",
+  "adminRefundProcessingNotice": "Approval does not issue money. Use the bank or payment provider separately, then record the actual transaction reference to complete the refund.",
+  "adminNoCancellationRequests": "No cancellation requests."
 }
