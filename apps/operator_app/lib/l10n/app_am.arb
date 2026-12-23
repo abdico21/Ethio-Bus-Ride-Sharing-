@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "የተላኩ የGPS መጋጠሚያዎችን አሳይ"
+  "showReportedGpsCoordinates": "የተላኩ የGPS መጋጠሚያዎችን አሳይ",
+  "tripOperationsTitle": "የጉዞ አስተዳደር",
+  "passengerManifestTitle": "የተሳፋሪዎች ዝርዝር",
+  "noVehiclesRegistered": "እስካሁን የተመዘገቡ ተሽከርካሪዎች የሉም",
+  "noTripsScheduledForVehicle": "ለዚህ ተሽከርካሪ የተያዙ ጉዞዎች የሉም",
+  "boardingTicketScanTitle": "የመሳፈሪያ ትኬት ስካን",
+  "scanNextTicket": "ቀጣዩን ስካን ያድርጉ",
+  "tryAgainLabel": "እንደገና ይሞክሩ",
+  "liveFleetLocationTitle": "የተሽከርካሪዎች ቀጥታ አካባቢ"
 }
