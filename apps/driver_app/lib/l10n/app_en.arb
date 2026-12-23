@@ -51,5 +51,11 @@
   "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
   "authSignInSecurely": "Sign in securely",
   "authNeedPhoneAccount": "Need a phone account? Create one",
-  "authAlreadyRegistered": "Already registered? Sign in"
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "driverAssignedTrips": "My assigned trips",
+  "driverNotifications": "Notifications",
+  "driverApplication": "Driver application",
+  "driverRefresh": "Refresh",
+  "driverSignOut": "Sign out",
+  "driverNoTrips": "No trips are assigned to your account yet."
 }
