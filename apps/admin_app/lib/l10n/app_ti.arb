@@ -226,5 +226,96 @@
       }
     }
   },
-  "adminAssociation": "ማሕበር"
+  "adminAssociation": "ማሕበር",
+  "refundRecordTitle": "ዝተዛዘመ ተመላሲ ክፍሊት መዝግብ",
+  "refundManualWarning": "መጀመርታ እቲ ተመላሲ ክፍሊት ብተገቢ ባንክ ወይ ኣቕራቢ ክፍሊት ካብዚ መተግበሪ ወጻኢ ፈጽሙ። ገንዘብ ብሓቂ ምስ ተመለሰ ጥራይ ቀጽሉ።",
+  "refundTransactionReference": "ናይ ተመላሲ ግብይት/መወከሲ",
+  "refundNotYet": "ገና ኣይኮነን",
+  "refundConfirmRecorded": "ተመላሲ ምምዝጋቡ ኣረጋግጽ",
+  "refundApproveCancellationQuestion": "ምስራዝ ተጽድቑ?",
+  "refundRejectCancellationQuestion": "ሕቶ ምስራዝ ትነጽጉ?",
+  "refundManualProcessingNotice": "እዚ ንሕቶ ብኢድ ናይ ተመላሲ ክፍሊት ምስራሕ ጥራይ የጽድቕ። ገንዘብ ኣይሰድድን።",
+  "refundPassengerDeclinedNotice": "ተጓዓዛይ እቲ ሕቶ ምስራዝ ከም ዝተነጸገ ክሕበር እዩ።",
+  "refundBack": "ተመለስ",
+  "refundCompletionRecorded": "ምዝዛም ተመላሲ ክፍሊት ተመዝጊቡ።",
+  "refundCancellationApproved": "ምስራዝ ንብኢድ ተመላሲ ክፍሊት ጸዲቑ።",
+  "refundCancellationRejected": "ሕቶ ምስራዝ ተነጺጉ።",
+  "refundUpdateFailed": "ገምጋም ተመላሲ ክፍሊት ምሕዳስ ኣይተኻእለን፦ {error}",
+  "refundLoadFailed": "ሕቶታት ምስራዝ/ተመላሲ ክፍሊት ምጽዓን ኣይተኻእለን፦ {error}",
+  "refundRequested": "ዝተሓተተ",
+  "refundReason": "ምኽንያት",
+  "refundAmount": "መጠን ተመላሲ",
+  "refundPayment": "ክፍሊት",
+  "refundBooking": "ምዝገባ ቦታ",
+  "refundBookingId": "መለለዪ ምዝገባ",
+  "refundReference": "መወከሲ ተመላሲ",
+  "refundApproveForRefund": "ንተመላሲ ኣጽድቕ",
+  "refundRecordCompleted": "ዝተዛዘመ ተመላሲ መዝግብ",
+  "callCenterEnableAccessFailed": "ፍቓድ ምኽፋት ኣይተኻእለን፦ {error}",
+  "callCenterNoSeats": "ንዚ ጉዕዞ ክፉት መንበር የለን።",
+  "callCenterChooseSeat": "መንበር ምረጽ",
+  "callCenterAvailableSeat": "ዘሎ መንበር",
+  "callCenterCreateBookingHold": "ግዝያዊ ምዝገባ ቦታ ፍጠር",
+  "callCenterBookingHoldCreated": "ግዝያዊ ምዝገባ {bookingId} ተፈጢሩ። ክፍሊት ገና የድሊ።",
+  "callCenterCreateBookingFailed": "ብሓገዝ ምዝገባ ቦታ ምፍጣር ኣይተኻእለን፦ {error}",
+  "callCenterUpdateRequestFailed": "ሕቶ ምሕዳስ ኣይተኻእለን፦ {error}",
+  "callCenterRequestsTitle": "ሕቶታት ማእከል ጻውዒት",
+  "callCenterAccessRequired": "ፍቓድ ሰራሕተኛ ማእከል ጻውዒት የድሊ።",
+  "callCenterQueueLoadFailed": "ረድፊ ማእከል ጻውዒት ምጽዓን ኣይተኻእለን፦ {error}",
+  "callCenterEnabling": "ይንቀሳቐስ ኣሎ…",
+  "callCenterEnableAccess": "ፍቓደይ ኣንቅሕ",
+  "callCenterNoRequests": "ኣብቲ ረድፊ ሕቶ ሓገዝ የለን።",
+  "callCenterPhone": "ተሌፎን",
+  "callCenterStatus": "ኩነታት",
+  "callCenterManageRequest": "ሕቶ ኣመሓድር",
+  "callCenterChooseSeatBook": "መንበር ምረጽ እሞ ምዝገባ ግበር",
+  "@refundUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@refundLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterEnableAccessFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterCreateBookingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterUpdateRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterQueueLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterBookingHoldCreated": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      }
+    }
+  }
 }
