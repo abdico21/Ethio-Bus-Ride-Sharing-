@@ -957,20 +957,20 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
       final referenceController = TextEditingController();
       final noteController = TextEditingController();
       final result = await showDialog<Map<String, String>>(context: context, builder: (context) => AlertDialog(
-        title: const Text('Record completed refund'),
+        title: Text(AppLocalizations.of(context)!.refundRecordTitle),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('First issue the refund outside this app through the appropriate bank or payment provider. Only continue after the money has actually been returned.'),
+          Text(AppLocalizations.of(context)!.refundManualWarning),
           const SizedBox(height: 12),
-          TextField(controller: referenceController, decoration: InputDecoration(labelText: 'Actual refund transaction/reference', border: OutlineInputBorder())),
+          TextField(controller: referenceController, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.refundTransactionReference, border: const OutlineInputBorder())),
           const SizedBox(height: 8),
           TextField(controller: noteController, minLines: 2, maxLines: 3, decoration: InputDecoration(labelText: 'Admin note (optional)', border: OutlineInputBorder())),
         ])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Not yet')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.refundNotYet)),
           FilledButton(onPressed: () {
             final value = referenceController.text.trim();
             if (value.length >= 6) Navigator.pop(context, {'reference': value, 'note': noteController.text.trim()});
-          }, child: const Text('Confirm refund recorded')),
+          }, child: Text(AppLocalizations.of(context)!.refundConfirmRecorded)),
         ],
       ));
       referenceController.dispose();
@@ -980,13 +980,13 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
       note = result['note'];
     } else {
       final approved = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-        title: Text(action == 'approve' ? 'Approve cancellation?' : 'Reject cancellation?'),
+        title: Text(action == 'approve' ? AppLocalizations.of(context)!.refundApproveCancellationQuestion : AppLocalizations.of(context)!.refundRejectCancellationQuestion),
         content: Text(action == 'approve'
-          ? 'This only approves the request for manual refund processing. It does not send money.'
-          : 'The passenger will be notified that this cancellation request was declined.'),
+          ? AppLocalizations.of(context)!.refundManualProcessingNotice
+          : AppLocalizations.of(context)!.refundPassengerDeclinedNotice),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action == 'approve' ? 'Approve' : 'Reject')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.refundBack)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action == 'approve' ? AppLocalizations.of(context)!.adminApproveLabel : AppLocalizations.of(context)!.adminReject)),
         ],
       ));
       if (approved != true) return;
@@ -997,11 +997,11 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
       await widget.api.reviewRefund(id, action, adminNote: note, refundReference: reference);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        action == 'complete' ? 'Refund completion recorded.' : action == 'approve' ? 'Cancellation approved for manual refund.' : 'Cancellation request rejected.',
+        action == 'complete' ? AppLocalizations.of(context)!.refundCompletionRecorded : action == 'approve' ? AppLocalizations.of(context)!.refundCancellationApproved : AppLocalizations.of(context)!.refundCancellationRejected,
       )));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update refund review: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.refundUpdateFailed(e.toString()))));
     } finally {
       if (mounted) setState(() => busy.remove(id));
     }
@@ -1011,7 +1011,7 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return ErrorPanel(error: 'Could not load cancellation/refund requests: ${snapshot.error}', retry: refresh);
+      if (snapshot.hasError) return ErrorPanel(error: AppLocalizations.of(context)!.refundLoadFailed(snapshot.error.toString()), retry: refresh);
       final items = snapshot.data ?? [];
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
         Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminRefunds, style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
@@ -1024,23 +1024,23 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
           final amount = '${item['currency']} ${item['refund_amount_minor']} minor units';
           final status = item['status'].toString();
           return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? 'Passenger', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(status))]),
-            Text('Requested: ${item['requested_at'] == null ? '-' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['requested_at']).toLocal())}'),
-            Text('Reason: ${item['reason']}'),
-            Text('Refund amount: $amount'),
-            Text('Payment: ${item['provider']} • ${item['payment_status']}'),
-            Text('Booking: ${item['booking_status']}'),
-            Text('Booking ID: ${item['booking_id']}'),
-            if (item['admin_note'] != null) Text('Admin note: ${item['admin_note']}'),
-            if (item['refund_reference'] != null) Text('Refund reference: ${item['refund_reference']}'),
+            Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger, style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(status))]),
+            Text('${AppLocalizations.of(context)!.refundRequested}: ${item['requested_at'] == null ? '-' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['requested_at']).toLocal())}'),
+            Text('${AppLocalizations.of(context)!.refundReason}: ${item['reason']}'),
+            Text('${AppLocalizations.of(context)!.refundAmount}: $amount'),
+            Text('${AppLocalizations.of(context)!.refundPayment}: ${item['provider']} • ${item['payment_status']}'),
+            Text('${AppLocalizations.of(context)!.refundBooking}: ${item['booking_status']}'),
+            Text('${AppLocalizations.of(context)!.refundBookingId}: ${item['booking_id']}'),
+            if (item['admin_note'] != null) Text('${AppLocalizations.of(context)!.adminNotes}: ${item['admin_note']}'),
+            if (item['refund_reference'] != null) Text('${AppLocalizations.of(context)!.refundReference}: ${item['refund_reference']}'),
             if (status == 'requested') Wrap(alignment: WrapAlignment.end, children: [
               TextButton(onPressed: busy.contains(id) ? null : () => review(item, 'reject'), child: const Text('Reject')),
-              FilledButton(onPressed: busy.contains(id) ? null : () => review(item, 'approve'), child: const Text('Approve for refund')),
+              FilledButton(onPressed: busy.contains(id) ? null : () => review(item, 'approve'), child: Text(AppLocalizations.of(context)!.refundApproveForRefund)),
             ]),
             if (status == 'approved') Align(alignment: Alignment.centerRight, child: FilledButton.icon(
               onPressed: busy.contains(id) ? null : () => review(item, 'complete'),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('Record refund completed'),
+              label: Text(AppLocalizations.of(context)!.refundRecordCompleted),
             )),
             if (busy.contains(id)) const LinearProgressIndicator(),
           ])));
@@ -1076,7 +1076,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
       await widget.api.grantCallCenterAccess(userId);
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not enable access: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.callCenterEnableAccessFailed(e.toString()))));
     } finally {
       if (mounted) setState(() => enabling = false);
     }
@@ -1090,7 +1090,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
       ).where((seat) => seat['available'] == true).toList();
       if (seats.isEmpty) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No seats are currently available for this trip.')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.callCenterNoSeats)),
         );
         return;
       }
@@ -1099,11 +1099,11 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: const Text('Choose a seat'),
+            title: Text(AppLocalizations.of(context)!.callCenterChooseSeat),
             content: DropdownButtonFormField<String>(
               value: selectedSeat,
               isExpanded: true,
-              decoration: InputDecoration(labelText: 'Available seat'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.callCenterAvailableSeat),
               items: seats.map((seat) => DropdownMenuItem<String>(
                 value: seat['id'].toString(),
                 child: Text('${seat['seat_code']}${seat['retry_selected'] == true ? ' (retry existing booking)' : ''}'),
@@ -1114,7 +1114,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
               TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
               FilledButton(
                 onPressed: selectedSeat == null ? null : () => Navigator.pop(dialogContext, true),
-                child: const Text('Create booking hold'),
+                child: Text(AppLocalizations.of(context)!.callCenterCreateBookingHold),
               ),
             ],
           ),
@@ -1124,12 +1124,12 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
       final result = await widget.api.createAssistedBooking(requestId, selectedSeat!);
       final booking = Map<String, dynamic>.from(result['booking'] as Map);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking hold created: ${booking['id']} — payment is still required.')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.callCenterBookingHoldCreated(booking['id'].toString()))),
       );
       await refresh();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not create assisted booking: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.callCenterCreateBookingFailed(e.toString()))),
       );
     }
   }
@@ -1139,14 +1139,14 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
       await widget.api.updateCallCenterRequest(id, status);
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update request: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.callCenterUpdateRequestFailed(e.toString()))));
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Call-center requests'),
+      title: Text(AppLocalizations.of(context)!.callCenterRequestsTitle),
       actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))],
     ),
     body: FutureBuilder<List<dynamic>>(
@@ -1160,17 +1160,17 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.support_agent, size: 48),
-              Text(denied ? 'Call-center staff access is required.' : 'Could not load call-center queue: $message', textAlign: TextAlign.center),
+              Text(denied ? AppLocalizations.of(context)!.callCenterAccessRequired : AppLocalizations.of(context)!.callCenterQueueLoadFailed(message), textAlign: TextAlign.center),
               if (denied) const SizedBox(height: 12),
               if (denied) FilledButton(
                 onPressed: enabling ? null : enableMyAccess,
-                child: Text(enabling ? 'Enabling…' : 'Enable my access'),
+                child: Text(enabling ? AppLocalizations.of(context)!.callCenterEnabling : AppLocalizations.of(context)!.callCenterEnableAccess),
               ),
             ]),
           ));
         }
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No assistance requests in the queue.'));
+        if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.callCenterNoRequests));
         return RefreshIndicator(
           onRefresh: refresh,
           child: ListView.builder(
@@ -1191,11 +1191,11 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.support_agent)),
-                  title: Text(item['passenger_name']?.toString() ?? 'Passenger'),
-                  subtitle: Text('${item['request_note']}\\nPhone: ${item['phone_e164'] ?? 'Not provided'}\\nStatus: $status${item['booking_id'] == null ? '' : '\\nBooking: ${item['booking_id']}'}'),
+                  title: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger),
+                  subtitle: Text('${item['request_note']}\\n${AppLocalizations.of(context)!.callCenterPhone}: ${item['phone_e164'] ?? AppLocalizations.of(context)!.adminNotProvided}\\n${AppLocalizations.of(context)!.callCenterStatus}: $status${item['booking_id'] == null ? '' : '\\n${AppLocalizations.of(context)!.refundBooking}: ${item['booking_id']}'}'),
                   isThreeLine: true,
                   trailing: PopupMenuButton<String>(
-                    tooltip: 'Manage request',
+                    tooltip: AppLocalizations.of(context)!.callCenterManageRequest,
                     onSelected: (next) {
                       if (next == 'book') {
                         bookSeatForPassenger(id);
@@ -1204,7 +1204,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                       }
                     },
                     itemBuilder: (context) => [
-                      if (canBook) const PopupMenuItem(value: 'book', child: Text('Choose seat and book')),
+                      if (canBook) PopupMenuItem(value: 'book', child: Text(AppLocalizations.of(context)!.callCenterChooseSeatBook)),
                       ...actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))),
                     ],
                   ),
