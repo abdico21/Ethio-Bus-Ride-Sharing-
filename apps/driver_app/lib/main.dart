@@ -776,7 +776,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                   ),
                   ...passengers.map((passenger) => _PassengerTile(api: widget.api, passenger: passenger)),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     AppLocalizations.of(context)!.boardingServerNote,
                     style: TextStyle(color: Colors.black54),
                   ),
