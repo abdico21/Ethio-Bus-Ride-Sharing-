@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "Telefoonih lakqo xaqiijine ma. Sirri kalima nabad ku hay.",
   "authSignInSecurely": "Nabad gex",
   "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
-  "authAlreadyRegistered": "Hore diiwaangashan? Gex"
+  "authAlreadyRegistered": "Hore diiwaangashan? Gex",
+  "resendConfirmationEmail": "Xaqiijin email dib u dir",
+  "confirmationEmailRequested": "Aka cinwaana xaqiijin sugta hinnay, email cusub codsime. Inbox kee spam kee gexa."
 }
