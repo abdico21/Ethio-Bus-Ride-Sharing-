@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "Safar ma geytimne",
   "scheduleTripLoadFailed": "Safar maaqatta dooritte ma load able.",
   "notificationUpdateFailed": "Oysiisih xayyosaanam duudumte",
-  "notificationLoadFailed": "Oysiisitte gexaanam duudumte"
+  "notificationLoadFailed": "Oysiisitte gexaanam duudumte",
+  "reviewNoteRequired": "Qafah xagnih farmo (waajib)",
+  "privatePaymentProof": "Addal xagnih xaqiijiyya",
+  "closeLabel": "Cabi",
+  "viewPrivateProofImage": "Addal xaqiijiyya sawirih baxsa",
+  "noReceiptImageAttached": "Receipt sawir ma faxximin",
+  "rejectLabel": "Diidi",
+  "verifyDeposit": "Kuusiyya xaqiiji",
+  "fleetSafetyIncidents": "Bussih amni dhacdooy",
+  "gpsCoordinates": "GPS koordineet: {latitude}, {longitude}",
+  "acknowledgeIncident": "Dhacdo xaqiiji",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
