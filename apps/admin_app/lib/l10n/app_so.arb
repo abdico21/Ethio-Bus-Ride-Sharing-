@@ -333,5 +333,14 @@
   "refundStatusApproved": "La ansixiyay",
   "refundStatusCompleted": "La dhammeeyay",
   "refundStatusRejected": "La diiday",
-  "adminMinorUnits": "cutubyo lacag oo yaryar"
+  "adminMinorUnits": "cutubyo lacag oo yaryar",
+  "adminTripStatusScheduled": "Jadwalaysan",
+  "adminTripStatusBoarding": "Rakaabku way fuulayaan",
+  "adminTripStatusInProgress": "Socdaal ku jira",
+  "adminTripStatusCompleted": "La dhammeeyay",
+  "adminTripStatusCancelled": "La joojiyay",
+  "adminChangeTripStatus": "Beddel xaaladda safarka",
+  "adminIncidentStatusOpen": "Furan",
+  "adminIncidentStatusAcknowledged": "La aqoonsaday",
+  "adminIncidentStatusResolved": "La xalliyey"
 }
