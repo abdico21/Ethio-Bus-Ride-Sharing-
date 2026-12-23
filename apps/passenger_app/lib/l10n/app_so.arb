@@ -258,5 +258,24 @@
   "authNeedPhoneAccount": "Ma u baahan tahay akoon telefoon? Samee",
   "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal",
   "resendConfirmationEmail": "Dib u dir iimaylka xaqiijinta",
-  "confirmationEmailRequested": "Haddii cinwaankani sugayo xaqiijin, iimayl cusub ayaa la codsaday. Hubi sanduuqaaga iyo spam-ka."
+  "confirmationEmailRequested": "Haddii cinwaankani sugayo xaqiijin, iimayl cusub ayaa la codsaday. Hubi sanduuqaaga iyo spam-ka.",
+  "seatReservedMessage": "Kursiga waa la sii qabsaday. Lambarka boos-qabsiga {bookingId} xaaladdiisu waa {status}. Qabsashadani waa ku-meel-gaar oo 10 daqiiqo ah; lacag-bixintu weli ma shaqaynayso, sidaas darteed tigidh safar lama bixin.",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "Kursigan lama qabsan karin: {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
