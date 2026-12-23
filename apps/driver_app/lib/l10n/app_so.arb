@@ -50,5 +50,12 @@
   "driverApplication": "Codsiga darawalka",
   "driverRefresh": "Cusboonaysii",
   "driverSignOut": "Ka bax",
-  "driverNoTrips": "Weli akoonkaaga looma qoondeyn safarro."
+  "driverNoTrips": "Weli akoonkaaga looma qoondeyn safarro.",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
 }
