@@ -464,16 +464,16 @@ class _SignInPageState extends State<SignInPage> {
                   child: Text(createAccount ? AppLocalizations.of(context)!.authAlreadyHaveAccount : AppLocalizations.of(context)!.authNewDriverAccount),
                 ),
                 if (createAccount && !awaitingPhoneOtp)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       AppLocalizations.of(context)!.authDriverApprovalNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
                 if (usePhone && createAccount && !awaitingPhoneOtp)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       AppLocalizations.of(context)!.authPhoneUnverifiedNotice,
                       textAlign: TextAlign.center,
