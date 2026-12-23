@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "Lambarka telefoonka lama xaqiijin. Furaha sirta si ammaan ah u hay.",
   "authSignInSecurely": "Si ammaan ah u gal",
   "authNeedPhoneAccount": "Ma u baahan tahay akoon telefoon? Samee",
-  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal"
+  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal",
+  "operatorAssociationRegistration": "Diiwaangelinta ururka",
+  "operatorSafetyIncidents": "Dhacdooyinka badbaadada",
+  "operatorBankTransferReview": "Dib u eegista wareejinta bangiga",
+  "operatorScheduleTrip": "Jadwal safar",
+  "operatorRefreshFleet": "Cusboonaysii gaadiidka",
+  "operatorSignOut": "Ka bax",
+  "operatorScanTicket": "Sawir tigidhka",
+  "operatorScheduleNewTrip": "Jadwal garee safar cusub",
+  "operatorOrganizations": "Ururrada",
+  "operatorVehicles": "Gaadiidka",
+  "operatorTrips": "Safarrada",
+  "operatorNoOrganization": "Urur hawlwadeen lama xiriirin",
+  "operatorAskAdminLink": "Weydii maamule inuu akoonkaaga hawlwadeenka ku xiro urur."
 }
