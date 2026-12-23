@@ -688,7 +688,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
       if (status == 'boarding' || status == 'in_progress') { await startLocationSharing(); } else { await stopLocationSharing(); }
       await refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Trip status updated to $status')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.driverTripStatusUpdated(status))),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -978,7 +978,7 @@ class _TicketScannerState extends State<TicketScanner> {
             },
             icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
           ),
-          const Text('Offline scans are never accepted. Server confirmation is required for boarding.', textAlign: TextAlign.center),
+          Text(AppLocalizations.of(context)!.driverOfflineScanWarning, textAlign: TextAlign.center),
         ]),
       ),
     ]),
@@ -1068,7 +1068,7 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.myIncidentReports), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text(AppLocalizations.of(context)!.driverReportsLoadError(snapshot.error.toString())));
       final items = snapshot.data ?? [];
       if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noIncidentReports));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
