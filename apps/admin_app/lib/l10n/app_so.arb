@@ -115,5 +115,9 @@
   "adminAssociationApplications": "Codsiyada ururrada gaadiidka",
   "adminAssociationApplicationGuidance": "Dib u eeg codsiyada sugaya. Ansixintu waxay abuurtaa ururka hawl-wadeenka waxayna siisaa doorka hawl-wadeen.",
   "adminNoPendingAssociationApplications": "Ma jiraan codsiyo sugaya",
-  "adminPaymentReviewDescription": "Dib u eeg lacag-bixinnada guulaystay ee u baahan baaritaanka boos-qabsiga ama celinta lacagta."
+  "adminPaymentReviewDescription": "Dib u eeg lacag-bixinnada guulaystay ee u baahan baaritaanka boos-qabsiga ama celinta lacagta.",
+  "adminPaymentReconciliationNotice": "Liiska dib-u-eegista maamulka oo keliya. Diiwaannadani waxay u baahan yihiin baaritaan gacanta ah; boggani lacag ma celiyo mana beddelo xaaladda lacag-bixinta.",
+  "adminNoPaymentReconciliationItems": "Ma jiraan diiwaanno lacag-bixin oo u baahan dib-u-eegis.",
+  "adminRefundProcessingNotice": "Ansixintu lacag ma dirto. Lacagta ku celi bangiga ama adeeg-bixiyaha si gaar ah, dabadeed diiwaangeli tixraaca macaamilka dhabta ah.",
+  "adminNoCancellationRequests": "Ma jiraan codsiyo joojin ah."
 }
