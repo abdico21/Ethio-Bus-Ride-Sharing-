@@ -43,5 +43,14 @@
   "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
   "authSignInSecurely": "Sign in securely",
   "authNeedPhoneAccount": "Need a phone account? Create one",
-  "authAlreadyRegistered": "Already registered? Sign in"
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "adminNavOverview": "Overview",
+  "adminNavUsers": "Users",
+  "adminNavFleet": "Fleet",
+  "adminNavTrips": "Trips",
+  "adminNavActivity": "Activity",
+  "adminNavSafety": "Safety",
+  "adminNavApplications": "Applications",
+  "adminNavDrivers": "Drivers",
+  "adminNavCallCenter": "Call center"
 }
