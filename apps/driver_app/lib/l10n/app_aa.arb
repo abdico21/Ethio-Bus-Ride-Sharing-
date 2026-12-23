@@ -50,5 +50,12 @@
   "driverApplication": "Kaxxa gexsi codsi",
   "driverRefresh": "Qaddo",
   "driverSignOut": "Gex",
-  "driverNoTrips": "Tama wakti akawuntiik safar ramadim mali."
+  "driverNoTrips": "Tama wakti akawuntiik safar ramadim mali.",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
 }
