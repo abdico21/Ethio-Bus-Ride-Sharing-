@@ -130,5 +130,10 @@
   "submitForReview": "ንግምገማ ኣቕርብ",
   "driverChatSafetyNotice": "ነዚ ዕላል እዚ ነዚ ጉዕዞ ንምውህሃድ ጥራይ ተጠቐመሉ። መሕለፊ ቃል፣ ናይ ሓደ ግዜ ኮድ ወይ ናይ ክፍሊት ኮድ ፈጺምካ ኣይትሕተት።",
   "driverNoMessagesYet": "ገና መልእኽቲ የለን።",
-  "driverWriteTripMessage": "መልእኽቲ ጉዕዞ ጸሓፍ"
+  "driverWriteTripMessage": "መልእኽቲ ጉዕዞ ጸሓፍ",
+  "driverTripStatusUpdated": "ኩነታት ጉዕዞ ናብ {status} ተቐይሩ",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "ካብ መስመር ወጻኢ ዝግበር ስካን ኣይቅበልን። ተሳፋሪ ቅድሚ ምስቃሉ ናይ ሰርቨር ምርግጋጽ የድሊ።",
+  "driverReportsLoadError": "ጸብጻባት ምጽዓን ኣይተኻእለን፦ {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
