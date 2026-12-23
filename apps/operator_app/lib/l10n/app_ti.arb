@@ -117,5 +117,22 @@
   "phoneAccount": "ናይ ስልኪ ሕሳብ",
   "accountPassword": "መሕለፊ ቃል ሕሳብ",
   "smsVerificationCode": "ናይ SMS መረጋገጺ ኮድ",
-  "resendCode": "ኮድ ደጊምካ ስደድ"
+  "resendCode": "ኮድ ደጊምካ ስደድ",
+  "operatorLabel": "ኦፕሬተር",
+  "operatorStatus": "ኩነታት",
+  "vehicleCount": "ተሽከርከርቲ",
+  "vehicleLabel": "ተሽከርካሪ",
+  "seatCountLabel": "መቀመጫታት",
+  "originLabel": "መበገሲ",
+  "destinationLabel": "መዕረፊ",
+  "driverLabel": "ኣሽከርካሪ",
+  "notAssigned": "ኣይተመደበን",
+  "tripManifestLoadFailed": "ዝርዝር ጉዕዞ ምጽዓን ኣይተኻእለን",
+  "confirmedLabel": "ዝተረጋገጹ",
+  "boardedLabel": "ዝኣተዉ",
+  "remainingLabel": "ዝተረፉ",
+  "openLiveFleetMap": "ናይ ቀጥታ ካርታ መኪናታት ክፈት",
+  "noConfirmedPassengers": "ዝተረጋገጹ ተጓዓዝቲ የለዉን",
+  "confirmedBookingsAppearHere": "ዝተረጋገጹ ቦታ ምሓዝ ኣብዚ ይረኣዩ።",
+  "operatorReadOnlyBoardingNotice": "እዚ ናይ ኦፕሬተር ንምንባብ ጥራይ ዝተዳለወ እዩ። ምእታው ተጓዓዛይ ብሰርቨር ዝተረጋገጸ ስካን ቲኬት ይምዝገብ።"
 }
