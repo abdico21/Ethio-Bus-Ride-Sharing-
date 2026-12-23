@@ -279,5 +279,17 @@
     }
   },
   "seatCountLabel": "kuraas",
-  "bankNameLabel": "Magaca bangiga"
+  "bankNameLabel": "Magaca bangiga",
+  "tripBoarding": "Rakaabista",
+  "tripInProgress": "Wuu socdaa",
+  "tripCompleted": "Wuu dhammaaday",
+  "tripCancelled": "Waa la joojiyay",
+  "incidentOpen": "Furan",
+  "incidentInvestigating": "Baaritaan ku jira",
+  "incidentResolved": "La xalliyey",
+  "incidentClosed": "La xiray",
+  "requestPending": "Sugaya",
+  "requestInProgress": "Wuu socdaa",
+  "requestCompleted": "Wuu dhammaaday",
+  "requestRejected": "La diiday"
 }
