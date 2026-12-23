@@ -43,5 +43,14 @@
   "authPhoneUnverifiedNotice": "Telefoonih lakqo xaqiijine ma. Sirri kalima nabad ku hay.",
   "authSignInSecurely": "Nabad gex",
   "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
-  "authAlreadyRegistered": "Hore diiwaangashan? Gex"
+  "authAlreadyRegistered": "Hore diiwaangashan? Gex",
+  "adminNavOverview": "Guudih ayfaafay",
+  "adminNavUsers": "Isticmaalah",
+  "adminNavFleet": "Basitte",
+  "adminNavTrips": "Safaritte",
+  "adminNavActivity": "Qokol",
+  "adminNavSafety": "Amni",
+  "adminNavApplications": "Codsitte",
+  "adminNavDrivers": "Kaxxa gexsit",
+  "adminNavCallCenter": "Telefoonih xaylo"
 }
