@@ -38,6 +38,9 @@ void main() {
     String result = 'not saved';
 
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: StatefulBuilder(
         builder: (context, setState) => Scaffold(
           body: Column(children: [
@@ -91,6 +94,9 @@ void main() {
     final api = _FakeOperatorApi();
 
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: OperatorScheduleTripPage(api: api),
       ),
