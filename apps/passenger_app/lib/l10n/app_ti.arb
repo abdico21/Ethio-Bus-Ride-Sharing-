@@ -258,5 +258,24 @@
   "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
   "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
   "resendConfirmationEmail": "ናይ ምርግጋጽ ኢመይል እንደገና ስደድ",
-  "confirmationEmailRequested": "እዚ ኣድራሻ ዘይተረጋገጸ ጥራይ እንተሃልዩ፣ ሓድሽ ኢመይል ተሓቲቱ ኣሎ። ኢንቦክስካን ስፓምን ርአ።"
+  "confirmationEmailRequested": "እዚ ኣድራሻ ዘይተረጋገጸ ጥራይ እንተሃልዩ፣ ሓድሽ ኢመይል ተሓቲቱ ኣሎ። ኢንቦክስካን ስፓምን ርአ።",
+  "seatReservedMessage": "መቀመጫ ተሓዚኡ ኣሎ። ቁጽሪ ምዝገባ {bookingId} ኩነታቱ {status} እዩ። እዚ ን10 ደቓይቕ ጥራይ ዝጸንሕ ግዝያዊ ምሓዝ እዩ፤ ክፍሊት ገና ስለዘይተኸፍተ ቲኬት ጉዕዞ ኣይተዋህበን።",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "ነዚ መቀመጫ ምሓዝ ኣይተኻእለን፦ {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
