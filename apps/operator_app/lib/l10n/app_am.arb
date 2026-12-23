@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
   "authSignInSecurely": "በደህና ይግቡ",
   "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
-  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ"
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "operatorAssociationRegistration": "የማህበር ምዝገባ",
+  "operatorSafetyIncidents": "የደህንነት ክስተቶች",
+  "operatorBankTransferReview": "የባንክ ዝውውር ግምገማ",
+  "operatorScheduleTrip": "ጉዞ ያቅዱ",
+  "operatorRefreshFleet": "ተሽከርካሪዎችን አድስ",
+  "operatorSignOut": "ውጣ",
+  "operatorScanTicket": "ቲኬት ስካን ያድርጉ",
+  "operatorScheduleNewTrip": "አዲስ ጉዞ ያቅዱ",
+  "operatorOrganizations": "ድርጅቶች",
+  "operatorVehicles": "ተሽከርካሪዎች",
+  "operatorTrips": "ጉዞዎች",
+  "operatorNoOrganization": "የኦፕሬተር ድርጅት አልተገናኘም",
+  "operatorAskAdminLink": "የኦፕሬተር መለያዎን ከድርጅት ጋር እንዲያገናኝ አስተዳዳሪን ይጠይቁ።"
 }
