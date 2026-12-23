@@ -113,6 +113,26 @@ void main() {
     expect(api.createTripCalled, isFalse);
     expect(find.text('Complete all required trip details.'), findsOneWidget);
   });
+  test('loads all six supported localization catalogs', () async {
+    final localeCodes = AppLocalizations.supportedLocales
+        .map((locale) => locale.languageCode)
+        .toSet();
+    expect(
+      localeCodes,
+      containsAll(<String>['aa', 'am', 'en', 'om', 'so', 'ti']),
+    );
+    expect(localeCodes, hasLength(6));
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      final strings = await AppLocalizations.delegate.load(locale);
+      expect(
+        strings.appTitle.trim(),
+        isNotEmpty,
+        reason: 'Missing app title for ${locale.languageCode}',
+      );
+    }
+  });
+
 }
 
 class _FakeOperatorApi extends OperatorApi {
@@ -159,18 +179,3 @@ class _FakeOperatorApi extends OperatorApi {
     submittedSeatCodes = List<String>.from(seatCodes);
     return {'id': 'trip-1'};
   }
-  test('loads all six supported localization catalogs', () async {
-    final localeCodes = AppLocalizations.supportedLocales
-        .map((locale) => locale.languageCode)
-        .toSet();
-    expect(localeCodes, containsAll(<String>["aa","am","en","om","so","ti"]));
-    expect(localeCodes, hasLength(6));
-
-    for (final locale in AppLocalizations.supportedLocales) {
-      final strings = await AppLocalizations.delegate.load(locale);
-      expect(strings.appTitle.trim(), isNotEmpty,
-          reason: 'Missing app title for ${locale.languageCode}');
-    }
-  });
-
-}
