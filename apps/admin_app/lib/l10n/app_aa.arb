@@ -52,5 +52,20 @@
   "adminNavSafety": "Amni",
   "adminNavApplications": "Codsitte",
   "adminNavDrivers": "Kaxxa gexsit",
-  "adminNavCallCenter": "Telefoonih xaylo"
+  "adminNavCallCenter": "Telefoonih xaylo",
+  "adminMetricTotalUsers": "Fayyadamtoota kulli",
+  "adminMetricPendingUsers": "Fayyadamtoota sugta",
+  "adminMetricPendingOperators": "Operatoritte sugta",
+  "adminMetricPendingVehicles": "Basitte sugta",
+  "adminMetricActiveTrips": "Safaritte taama",
+  "adminMetricConfirmedBookings": "Boox qimbissem xaqiijinte",
+  "adminMetricSuccessfulPayments": "Maalih kaffalti milki",
+  "adminMetricAcceptedScans": "Scanitte aqbale",
+  "adminPhoneVerification": "Telefoonih xaqiijinta",
+  "adminPhoneVerificationDescription": "Telefoonih lakqooy inkihih xayyowih gamadal wagitta. SMS maaycelta.",
+  "adminRefunds": "Booxih bayisiyya kee maali celta",
+  "adminRefundsDescription": "Qaxaaliih codsitte wagitta; dibadda maali celteh lakal qaddo.",
+  "adminReviewAction": "Wagitta",
+  "adminApproveActivate": "Aqbala / abba",
+  "adminReject": "Didi"
 }
