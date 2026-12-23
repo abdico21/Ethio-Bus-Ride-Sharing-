@@ -117,5 +117,22 @@
   "phoneAccount": "Telefoon account",
   "accountPassword": "Account sirri",
   "smsVerificationCode": "SMS xaqiijinti kood",
-  "resendCode": "Koodih fanah rub"
+  "resendCode": "Koodih fanah rub",
+  "operatorLabel": "Operator",
+  "operatorStatus": "Xaalat",
+  "vehicleCount": "basitte",
+  "vehicleLabel": "Baas",
+  "seatCountLabel": "kursi",
+  "originLabel": "Bicah",
+  "destinationLabel": "Geyto",
+  "driverLabel": "Kaxxa gexa",
+  "notAssigned": "Maqsade maay",
+  "tripManifestLoadFailed": "Safarih liis xayyoosiyya duudumte",
+  "confirmedLabel": "Xaqiijinte",
+  "boardedLabel": "Gufte",
+  "remainingLabel": "Haysite",
+  "openLiveFleetMap": "Basitteh live map elle",
+  "noConfirmedPassengers": "Xaqiijimte qaxaali mali",
+  "confirmedBookingsAppearHere": "Xaqiijimte boox qimbissem tama fanah yuble.",
+  "operatorReadOnlyBoardingNotice": "Tama operatorih qaddo-kaxxa wagitta. Qaxaali gufaanam serverih ticket scan xaqiijiteh lakal qaddimte."
 }
