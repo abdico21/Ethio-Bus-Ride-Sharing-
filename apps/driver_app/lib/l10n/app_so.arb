@@ -101,5 +101,12 @@
   "emergencyNotice": "Haddii qof khatar degdeg ah ku jiro, la xiriir adeegyada gurmadka deegaanka. Warbixinta app-kan ma aha adeeg diris gurmad.",
   "myIncidentReports": "Warbixinnadayda dhacdooyinka",
   "noIncidentReports": "Weli ma aadan gudbin warbixin dhacdo.",
-  "statusLabel": "Xaalad"
+  "statusLabel": "Xaalad",
+  "markNotificationRead": "U calaamadee in la akhriyey",
+  "messagePassenger": "Farriin u dir rakaabka",
+  "passengerMessages": "Farriimaha rakaabka",
+  "tryAgain": "Mar kale isku day",
+  "ticketVerification": "Xaqiijinta tigidhka",
+  "scanNextTicket": "Sawir tigidhka xiga",
+  "applyToDriveWithEthioBus": "Codso inaad Ethio Bus u waddo"
 }
