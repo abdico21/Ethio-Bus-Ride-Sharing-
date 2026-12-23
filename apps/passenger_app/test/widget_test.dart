@@ -84,4 +84,18 @@ void main() {
     expect(find.text(english.createPassengerAccount), findsOneWidget);
     expect(find.text(english.alreadyHaveAccount), findsOneWidget);
   });
+  test('loads all six supported localization catalogs', () async {
+    final localeCodes = AppLocalizations.supportedLocales
+        .map((locale) => locale.languageCode)
+        .toSet();
+    expect(localeCodes, containsAll(<String>["aa","am","en","om","so","ti"]));
+    expect(localeCodes, hasLength(6));
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      final strings = await AppLocalizations.delegate.load(locale);
+      expect(strings.appTitle.trim(), isNotEmpty,
+          reason: 'Missing app title for ${locale.languageCode}');
+    }
+  });
+
 }
