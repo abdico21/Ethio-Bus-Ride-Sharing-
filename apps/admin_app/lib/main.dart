@@ -597,7 +597,7 @@ class _FleetPageState extends State<FleetPage> {
             TextField(controller: arrival, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminArrivalEstimateOptional)),
             TextField(controller: fare, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminFareEtb)),
             TextField(controller: seats, maxLines: 3, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCodes, hintText: '1A, 1B, 2A, 2B')),
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text('${AppLocalizations.of(context)!.adminSeatCodeGuidance}', style: TextStyle(fontSize: 12))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(AppLocalizations.of(context)!.adminSeatCodeGuidance, style: TextStyle(fontSize: 12))),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () {
             final dep = DateTime.tryParse(departure.text.trim());
