@@ -333,5 +333,14 @@
   "refundStatusApproved": "Angaariyyam",
   "refundStatusCompleted": "Abaanam",
   "refundStatusRejected": "Caddo",
-  "adminMinorUnits": "gexxa le numma"
+  "adminMinorUnits": "gexxa le numma",
+  "adminTripStatusScheduled": "Qindoomte",
+  "adminTripStatusBoarding": "Gidah yan gexxah",
+  "adminTripStatusInProgress": "Gufne le",
+  "adminTripStatusCompleted": "Abaanam",
+  "adminTripStatusCancelled": "Caddo",
+  "adminChangeTripStatus": "Gexsih xaali bayis",
+  "adminIncidentStatusOpen": "Fakkim",
+  "adminIncidentStatusAcknowledged": "Aqbalime",
+  "adminIncidentStatusResolved": "Fayyime"
 }
