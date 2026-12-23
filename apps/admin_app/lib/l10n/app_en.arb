@@ -328,5 +328,10 @@
   "callCenterActionAssign": "Assign",
   "callCenterActionInProgress": "Mark in progress",
   "callCenterActionComplete": "Complete",
-  "callCenterActionCancel": "Cancel"
+  "callCenterActionCancel": "Cancel",
+  "refundStatusRequested": "Requested",
+  "refundStatusApproved": "Approved",
+  "refundStatusCompleted": "Completed",
+  "refundStatusRejected": "Rejected",
+  "adminMinorUnits": "minor units"
 }
