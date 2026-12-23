@@ -147,5 +147,20 @@
   "registrationNumber": "ቁጽሪ ምዝገባ",
   "representativeContactPhone": "ስልኪ ርክብ ወኪል",
   "additionalInformationOptional": "ተወሳኺ ሓበሬታ (ኣማራጺ)",
-  "submitAssociationApplication": "መመልከቲ ኣቕርብ"
+  "submitAssociationApplication": "መመልከቲ ኣቕርብ",
+  "operatorVerifyTransferBankStatement": "ነፍሲ ወከፍ ምትሕልላፍ ምስ ወግዓዊ መግለጺ ባንክኩም ኣረጋግጹ። ስክሪንሾት ወይ መልእኽቲ ተጓዓዛይ ጥራይ ክፍሊት ከም ዝተፈጸመ ኣየረጋግጽን።",
+  "operatorCouldNotLoadTransferQueue": "ዝርዝር ምትሕልላፍ ምጽዓን ኣይተኻእለን",
+  "operatorNoTransfersAwaitingReview": "ንግምገማ ዝጽበ ምትሕልላፍ ባንክ የለን።",
+  "operatorPassengerLabel": "ተጓዓዛይ",
+  "operatorSeatLabel": "መቐመጢ",
+  "operatorSendingBankLabel": "ባንክ ሰዳዲ",
+  "operatorUnknownLegacyBank": "ዘይፍለጥ (ናይ ቀደም ስሪት)",
+  "operatorTransferReferenceLabel": "መወከሲ ምትሕልላፍ",
+  "operatorSenderLabel": "ሰዳዲ",
+  "operatorAccountEndingLabel": "መወዳእታ ሕሳብ",
+  "operatorSubmittedLabel": "ዝቐረበሉ ግዜ",
+  "operatorDepartureLabel": "መበገሲ",
+  "operatorDepartureUnavailable": "ግዜ መበገሲ ኣይርከብን",
+  "operatorBookingStatusLabel": "ኩነታት ምዝገባ",
+  "operatorReviewNoteLabel": "መዘኻኸሪ ግምገማ"
 }
