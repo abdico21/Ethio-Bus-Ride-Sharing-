@@ -654,17 +654,17 @@ class _OperatorHomeState extends State<OperatorHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
-          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
-            IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
-            IconButton(tooltip: 'Bank transfer review', icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
-            IconButton(tooltip: 'Schedule trip', icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
-            IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
-            IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
+          actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorScheduleTrip, icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
+            IconButton(onPressed: refresh, tooltip: AppLocalizations.of(context)!.operatorRefreshFleet, icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: signOut, tooltip: AppLocalizations.of(context)!.operatorSignOut, icon: const Icon(Icons.logout)),
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorScanner(api: api))),
-          icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan ticket'),
+          icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.operatorScanTicket),
         ),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: future,
@@ -676,10 +676,10 @@ class _OperatorHomeState extends State<OperatorHome> {
               message: 'Could not load your fleet. ${snapshot.error}', onRetry: refresh,
             );
             final operators = snapshot.data ?? [];
-            if (operators.isEmpty) return const _EmptyPanel(
+            if (operators.isEmpty) return _EmptyPanel(
               icon: Icons.directions_bus_outlined,
-              title: 'No operator organization linked',
-              detail: 'Ask an administrator to link your operator account to an organization.',
+              title: AppLocalizations.of(context)!.operatorNoOrganization,
+              detail: AppLocalizations.of(context)!.operatorAskAdminLink,
             );
             final vehicles = operators.fold<int>(0, (sum, op) => sum + (op['vehicles'] as List).length);
             final trips = operators.fold<int>(0, (sum, op) => sum + (op['vehicles'] as List).fold<int>(0, (n, vehicle) => n + (vehicle['trips'] as List).length));
@@ -701,7 +701,7 @@ class _OperatorHomeState extends State<OperatorHome> {
                       if (saved == true && mounted) refresh();
                     },
                     icon: const Icon(Icons.add_road),
-                    label: const Text('Schedule a new trip'),
+                    label: Text(AppLocalizations.of(context)!.operatorScheduleNewTrip),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -710,11 +710,11 @@ class _OperatorHomeState extends State<OperatorHome> {
                 ),
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _MetricCard(label: 'Organizations', value: '${operators.length}', icon: Icons.business_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorOrganizations, value: '${operators.length}', icon: Icons.business_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Vehicles', value: '$vehicles', icon: Icons.directions_bus_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorVehicles, value: '$vehicles', icon: Icons.directions_bus_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Trips', value: '$trips', icon: Icons.route_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorTrips, value: '$trips', icon: Icons.route_outlined)),
                 ]),
                 const SizedBox(height: 20),
                 ...operators.map((operator) => _OperatorCard(operator: operator, onTripTap: (trip) {
