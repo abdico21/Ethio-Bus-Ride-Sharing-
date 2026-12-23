@@ -134,5 +134,18 @@
   "openLiveFleetMap": "የቀጥታ የተሽከርካሪ ካርታን ክፈት",
   "noConfirmedPassengers": "የተረጋገጡ ተሳፋሪዎች የሉም",
   "confirmedBookingsAppearHere": "የተረጋገጡ ቦታ ማስያዣዎች እዚህ ይታያሉ።",
-  "operatorReadOnlyBoardingNotice": "ይህ ለኦፕሬተር ብቻ የማየት መዳረሻ ነው። ተሳፋሪ መግባቱ በሰርቨሩ በተረጋገጠ የቲኬት ስካን ይመዘገባል።"
+  "operatorReadOnlyBoardingNotice": "ይህ ለኦፕሬተር ብቻ የማየት መዳረሻ ነው። ተሳፋሪ መግባቱ በሰርቨሩ በተረጋገጠ የቲኬት ስካን ይመዘገባል።",
+  "operatorRepresentativeAccountNotice": "የወኪል መለያዎን ይፍጠሩ ወይም ይግቡ። አስተዳዳሪ እስኪገመግም ድረስ ማመልከቻዎች በመጠባበቅ ላይ ይቆያሉ።",
+  "representativePhone": "የወኪል ስልክ",
+  "representativeEmail": "የወኪል ኢሜይል",
+  "passwordMinimumLength": "ቢያንስ 8 ቁምፊዎችን ይጠቀሙ",
+  "createRepresentativeAccount": "የወኪል መለያ ፍጠር",
+  "enterSmsCodeSentTo": "ወደዚህ የተላከውን የSMS ማረጋገጫ ኮድ ያስገቡ፦",
+  "associationPendingReviewNotice": "የማህበሩ ማመልከቻዎች አስተዳዳሪ እስኪገመግማቸው ድረስ በመጠባበቅ ላይ ይቆያሉ።",
+  "associationLegalName": "የማህበሩ ሕጋዊ ስም",
+  "associationDisplayName": "የማህበሩ የሚታይ ስም",
+  "registrationNumber": "የምዝገባ ቁጥር",
+  "representativeContactPhone": "የወኪል መገኛ ስልክ",
+  "additionalInformationOptional": "ተጨማሪ መረጃ (አማራጭ)",
+  "submitAssociationApplication": "ማመልከቻ አስገባ"
 }
