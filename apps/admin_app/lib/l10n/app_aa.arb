@@ -177,5 +177,53 @@
   "adminReporter": "Report abba",
   "adminTrip": "Safar",
   "adminGps": "GPS",
-  "adminResolution": "Xukko"
+  "adminResolution": "Xukko",
+  "adminSmsCodeSentTo": "{phone} fanah rubte SMS kood cul.",
+  "adminSmsVerificationCode": "SMS xaqiijintah kood",
+  "adminResendCode": "Kood fanah rub",
+  "adminDriverApproveQuestion": "Tama kaxxa gexsi aqbaltam?",
+  "adminDriverRejectQuestion": "Tama kaxxa gexsih codsi diditam?",
+  "adminReviewNoteOptional": "Wagittam note (doorimte)",
+  "adminApproveLabel": "Aqbala",
+  "adminDriverApproved": "Kaxxa gexsih codsi aqbale.",
+  "adminDriverRejected": "Kaxxa gexsih codsi didime.",
+  "adminReviewFailed": "Wagittam faxximte: {error}",
+  "adminApplicant": "Codsi abba",
+  "adminLicence": "Kaxxa gexsih laysanka",
+  "adminLicenceClass": "Class",
+  "adminExpiry": "Wakti gaba",
+  "adminExperienceYears": "Tajribah sana: {years}",
+  "adminContact": "Xiriir",
+  "adminNotes": "Qaddo",
+  "adminApproveDriver": "Kaxxa gexsi aqbala",
+  "adminAssociationApproveQuestion": "Tama urur aqbaltam?",
+  "adminAssociationRejectQuestion": "Tama codsi diditam?",
+  "adminAssociationApproved": "Ururih codsi aqbale.",
+  "adminAssociationRejected": "Ururih codsi didime.",
+  "adminAssociationLegalName": "Sharci maqa",
+  "adminRepresentative": "Matal abba",
+  "adminRegistration": "Diiwaangelin",
+  "adminPendingLabel": "Sugta",
+  "adminNotProvided": "Maqaddimin",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
