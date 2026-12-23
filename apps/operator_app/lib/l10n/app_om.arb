@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "Sakatta'i tikitii yaabbannaa",
   "scanNextTicket": "Kan itti aanu sakatta'i",
   "tryAgainLabel": "Irra deebi'ii yaali",
-  "liveFleetLocationTitle": "Bakka konkolaattota yeroo qabatamaa"
+  "liveFleetLocationTitle": "Bakka konkolaattota yeroo qabatamaa",
+  "associationRegistrationTitle": "Galmee waldaa",
+  "registerTransportAssociation": "Waldaa geejjibaa keessan galmeessaa",
+  "emailAccount": "Herrega imeelii",
+  "phoneAccount": "Herrega bilbilaa",
+  "accountPassword": "Jecha icciitii herregaa",
+  "smsVerificationCode": "Koodii mirkaneessaa SMS",
+  "resendCode": "Koodii irra deebi'ii ergi"
 }
