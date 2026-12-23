@@ -226,5 +226,96 @@
       }
     }
   },
-  "adminAssociation": "Waldaa"
+  "adminAssociation": "Waldaa",
+  "refundRecordTitle": "Deebii kaffaltii xumurame galmeessi",
+  "refundManualWarning": "Jalqaba deebii kaffaltii baankii ykn dhaabbata kaffaltii sirrii fayyadamuun app kanaan ala raawwadhu. Maallaqni dhugumaan erga deebi'ee booda qofa itti fufi.",
+  "refundTransactionReference": "Wabii/dabarsa deebii kaffaltii dhugaa",
+  "refundNotYet": "Amma miti",
+  "refundConfirmRecorded": "Deebiin galmaa'uu mirkaneessi",
+  "refundApproveCancellationQuestion": "Haquu raggaasiftaa?",
+  "refundRejectCancellationQuestion": "Gaaffii haqaa diddaa?",
+  "refundManualProcessingNotice": "Kun gaaffii deebii kaffaltii harkaan raawwachuuf qofa raggaasa. Maallaqa hin ergu.",
+  "refundPassengerDeclinedNotice": "Imaltoonni gaaffiin haqaa isaanii didamuu ni beeksifamu.",
+  "refundBack": "Duubatti",
+  "refundCompletionRecorded": "Xumurri deebii kaffaltii galmaa'eera.",
+  "refundCancellationApproved": "Haqiinsi deebii kaffaltii harkaa ragga'eera.",
+  "refundCancellationRejected": "Gaaffiin haqaa didameera.",
+  "refundUpdateFailed": "Gamaaggama deebii kaffaltii haaromsuun hin danda'amne: {error}",
+  "refundLoadFailed": "Gaaffii haqaa/deebii kaffaltii fe'uun hin danda'amne: {error}",
+  "refundRequested": "Gaafate",
+  "refundReason": "Sababa",
+  "refundAmount": "Hamma deebii kaffaltii",
+  "refundPayment": "Kaffaltii",
+  "refundBooking": "Iddoo qabachuu",
+  "refundBookingId": "Eenyummaa qabannoo",
+  "refundReference": "Wabii deebii kaffaltii",
+  "refundApproveForRefund": "Deebii kaffaltiif raggaasi",
+  "refundRecordCompleted": "Deebii kaffaltii xumurame galmeessi",
+  "callCenterEnableAccessFailed": "Hayyama banuun hin danda'amne: {error}",
+  "callCenterNoSeats": "Imala kanaaf teessoon duwwaan hin jiru.",
+  "callCenterChooseSeat": "Teessoo filadhu",
+  "callCenterAvailableSeat": "Teessoo jiru",
+  "callCenterCreateBookingHold": "Qabannoo yeroo uumi",
+  "callCenterBookingHoldCreated": "Qabannoon yeroo {bookingId} uumameera. Kaffaltiin ammallee barbaachisa.",
+  "callCenterCreateBookingFailed": "Qabannoo gargaarsaa uumuu hin dandeenye: {error}",
+  "callCenterUpdateRequestFailed": "Gaaffii haaromsuu hin dandeenye: {error}",
+  "callCenterRequestsTitle": "Gaaffii giddugala bilbilaa",
+  "callCenterAccessRequired": "Hayyamni hojjetaa giddugala bilbilaa barbaachisa.",
+  "callCenterQueueLoadFailed": "Tarree giddugala bilbilaa fe'uu hin dandeenye: {error}",
+  "callCenterEnabling": "Banaa jira…",
+  "callCenterEnableAccess": "Hayyama koo bani",
+  "callCenterNoRequests": "Tarree keessatti gaaffiin gargaarsaa hin jiru.",
+  "callCenterPhone": "Bilbila",
+  "callCenterStatus": "Haala",
+  "callCenterManageRequest": "Gaaffii bulchi",
+  "callCenterChooseSeatBook": "Teessoo filadhuu qabii",
+  "@refundUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@refundLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterEnableAccessFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterCreateBookingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterUpdateRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterQueueLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterBookingHoldCreated": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      }
+    }
+  }
 }
