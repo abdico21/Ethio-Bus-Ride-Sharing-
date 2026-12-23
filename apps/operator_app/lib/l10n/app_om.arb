@@ -117,5 +117,22 @@
   "phoneAccount": "Herrega bilbilaa",
   "accountPassword": "Jecha icciitii herregaa",
   "smsVerificationCode": "Koodii mirkaneessaa SMS",
-  "resendCode": "Koodii irra deebi'ii ergi"
+  "resendCode": "Koodii irra deebi'ii ergi",
+  "operatorLabel": "Opareetara",
+  "operatorStatus": "Haala",
+  "vehicleCount": "konkolaattota",
+  "vehicleLabel": "Konkolaataa",
+  "seatCountLabel": "teessoo",
+  "originLabel": "Ka'umsa",
+  "destinationLabel": "Ga'umsaa",
+  "driverLabel": "Konkolaachisaa",
+  "notAssigned": "Hin ramadamne",
+  "tripManifestLoadFailed": "Tarree imalaa fe'uun hin danda'amne",
+  "confirmedLabel": "Mirkanaa'an",
+  "boardedLabel": "Seenan",
+  "remainingLabel": "Hafan",
+  "openLiveFleetMap": "Kaartaa konkolaattotaa kallattii bani",
+  "noConfirmedPassengers": "Imaltoonni mirkanaa'an hin jiran",
+  "confirmedBookingsAppearHere": "Qabsiisni mirkanaa'e asitti mul'ata.",
+  "operatorReadOnlyBoardingNotice": "Kun ilaalcha dubbisuu qofa opareetaraati. Seensi imaltootaa sakatta'iinsa tikitii sarvariin mirkanaa'een galmaa'a."
 }
