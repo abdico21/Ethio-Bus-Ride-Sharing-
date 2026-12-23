@@ -940,6 +940,14 @@ class RefundReviewPage extends StatefulWidget {
 }
 
 class _RefundReviewPageState extends State<RefundReviewPage> {
+  String refundStatusLabel(String value) => switch (value) {
+    'requested' => AppLocalizations.of(context)!.refundStatusRequested,
+    'approved' => AppLocalizations.of(context)!.refundStatusApproved,
+    'completed' => AppLocalizations.of(context)!.refundStatusCompleted,
+    'rejected' => AppLocalizations.of(context)!.refundStatusRejected,
+    _ => value.replaceAll('_', ' '),
+  };
+
   late Future<List<dynamic>> future = widget.api.refundReconciliation();
   final Set<String> busy = {};
 
@@ -1021,10 +1029,10 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
         ...items.map((raw) {
           final item = Map<String, dynamic>.from(raw as Map);
           final id = item['request_id'].toString();
-          final amount = '${item['currency']} ${item['refund_amount_minor']} minor units';
+          final amount = '${item['currency']} ${item['refund_amount_minor']} ${AppLocalizations.of(context)!.adminMinorUnits}';
           final status = item['status'].toString();
           return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger, style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(status))]),
+            Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger, style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(refundStatusLabel(status)))]),
             Text('${AppLocalizations.of(context)!.refundRequested}: ${item['requested_at'] == null ? '-' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['requested_at']).toLocal())}'),
             Text('${AppLocalizations.of(context)!.refundReason}: ${item['reason']}'),
             Text('${AppLocalizations.of(context)!.refundAmount}: $amount'),
@@ -1034,7 +1042,7 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
             if (item['admin_note'] != null) Text('${AppLocalizations.of(context)!.adminNotes}: ${item['admin_note']}'),
             if (item['refund_reference'] != null) Text('${AppLocalizations.of(context)!.refundReference}: ${item['refund_reference']}'),
             if (status == 'requested') Wrap(alignment: WrapAlignment.end, children: [
-              TextButton(onPressed: busy.contains(id) ? null : () => review(item, 'reject'), child: const Text('Reject')),
+              TextButton(onPressed: busy.contains(id) ? null : () => review(item, 'reject'), child: Text(AppLocalizations.of(context)!.adminReject)),
               FilledButton(onPressed: busy.contains(id) ? null : () => review(item, 'approve'), child: Text(AppLocalizations.of(context)!.refundApproveForRefund)),
             ]),
             if (status == 'approved') Align(alignment: Alignment.centerRight, child: FilledButton.icon(
