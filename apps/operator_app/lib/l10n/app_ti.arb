@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "ስካን ትኬት መሳፈሪ",
   "scanNextTicket": "ቀጻሊ ስካን ግበር",
   "tryAgainLabel": "እንደገና ፈትን",
-  "liveFleetLocationTitle": "ቀጥታዊ ቦታ መርከብ"
+  "liveFleetLocationTitle": "ቀጥታዊ ቦታ መርከብ",
+  "associationRegistrationTitle": "ምዝገባ ማሕበር",
+  "registerTransportAssociation": "ማሕበር መጓዓዝያኹም መዝግቡ",
+  "emailAccount": "ናይ ኢመይል ሕሳብ",
+  "phoneAccount": "ናይ ስልኪ ሕሳብ",
+  "accountPassword": "መሕለፊ ቃል ሕሳብ",
+  "smsVerificationCode": "ናይ SMS መረጋገጺ ኮድ",
+  "resendCode": "ኮድ ደጊምካ ስደድ"
 }
