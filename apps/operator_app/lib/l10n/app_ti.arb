@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "ጉዕዞ ኣይተቐመጠን",
   "scheduleTripLoadFailed": "ኣማራጺታት መደብ ጉዕዞ ምጽዓን ኣይተኻእለን።",
   "notificationUpdateFailed": "መልእኽቲ ምሕዳስ ኣይተኻእለን",
-  "notificationLoadFailed": "መልእኽታት ምጽዓን ኣይተኻእለን"
+  "notificationLoadFailed": "መልእኽታት ምጽዓን ኣይተኻእለን",
+  "reviewNoteRequired": "ማስታወሻ ገምግም (ግዴታ)",
+  "privatePaymentProof": "ናይ ብሕቲ መረጋገጺ ክፍሊት",
+  "closeLabel": "ዕጸው",
+  "viewPrivateProofImage": "ናይ ብሕቲ መረጋገጺ ስእሊ ርአ",
+  "noReceiptImageAttached": "ስእሊ ደረሰኝ ኣይተተሓሓዘን",
+  "rejectLabel": "ንጸግ",
+  "verifyDeposit": "ተቐማጢ ኣረጋግጽ",
+  "fleetSafetyIncidents": "ፍጻመታት ድሕነት ተሽከርከርቲ",
+  "gpsCoordinates": "ኮርዲኔት GPS፦ {latitude}፣ {longitude}",
+  "acknowledgeIncident": "ነቲ ፍጻመ ተቐበል",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
