@@ -279,6 +279,5 @@
     }
   },
   "seatCountLabel": "kursiitte",
-  "bankNameLabel": "Banki magac",
-  "otherBankName": "Bankih magac"
+  "bankNameLabel": "Banki magac"
 }
