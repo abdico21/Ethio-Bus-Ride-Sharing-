@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "Imaltoota"
+  "adminPassenger": "Imaltoota",
+  "callCenterStatusRequested": "Gaafatameera",
+  "callCenterStatusAssigned": "Ramadameera",
+  "callCenterStatusInProgress": "Hojii irra jira",
+  "callCenterStatusBookingInProgress": "Qabannoon adeemsa irra jira",
+  "callCenterStatusCompleted": "Xumurameera",
+  "callCenterStatusCancelled": "Haqameera",
+  "callCenterActionAssign": "Ramadi",
+  "callCenterActionInProgress": "Hojii irra godhi",
+  "callCenterActionComplete": "Xumuri",
+  "callCenterActionCancel": "Haqi"
 }
