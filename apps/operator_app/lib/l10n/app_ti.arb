@@ -101,5 +101,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "showReportedGpsCoordinates": "እቶም ዝተላእኩ ኮርዲኔት GPS ኣርኢ"
 }
