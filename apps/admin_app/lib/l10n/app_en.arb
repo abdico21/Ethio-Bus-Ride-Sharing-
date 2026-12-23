@@ -177,5 +177,53 @@
   "adminReporter": "Reporter",
   "adminTrip": "Trip",
   "adminGps": "GPS",
-  "adminResolution": "Resolution"
+  "adminResolution": "Resolution",
+  "adminSmsCodeSentTo": "Enter the SMS code sent to {phone}.",
+  "adminSmsVerificationCode": "SMS verification code",
+  "adminResendCode": "Resend code",
+  "adminDriverApproveQuestion": "Approve this driver?",
+  "adminDriverRejectQuestion": "Reject this driver application?",
+  "adminReviewNoteOptional": "Review note (optional)",
+  "adminApproveLabel": "Approve",
+  "adminDriverApproved": "Driver application approved.",
+  "adminDriverRejected": "Driver application rejected.",
+  "adminReviewFailed": "Review failed: {error}",
+  "adminApplicant": "Applicant",
+  "adminLicence": "Licence",
+  "adminLicenceClass": "Class",
+  "adminExpiry": "Expiry",
+  "adminExperienceYears": "Experience: {years} years",
+  "adminContact": "Contact",
+  "adminNotes": "Notes",
+  "adminApproveDriver": "Approve driver",
+  "adminAssociationApproveQuestion": "Approve this association?",
+  "adminAssociationRejectQuestion": "Reject this application?",
+  "adminAssociationApproved": "Association application approved.",
+  "adminAssociationRejected": "Association application rejected.",
+  "adminAssociationLegalName": "Legal name",
+  "adminRepresentative": "Representative",
+  "adminRegistration": "Registration",
+  "adminPendingLabel": "Pending",
+  "adminNotProvided": "Not provided",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
