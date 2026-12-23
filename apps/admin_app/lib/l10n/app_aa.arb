@@ -328,5 +328,10 @@
   "callCenterActionAssign": "Maqbala",
   "callCenterActionInProgress": "Taamih addat ab",
   "callCenterActionComplete": "Gaba",
-  "callCenterActionCancel": "Cancel"
+  "callCenterActionCancel": "Cancel",
+  "refundStatusRequested": "Ummattam",
+  "refundStatusApproved": "Angaariyyam",
+  "refundStatusCompleted": "Abaanam",
+  "refundStatusRejected": "Caddo",
+  "adminMinorUnits": "gexxa le numma"
 }
