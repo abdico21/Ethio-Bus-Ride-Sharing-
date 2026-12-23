@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "Koordineetii GPS gabaafame agarsiisi"
+  "showReportedGpsCoordinates": "Koordineetii GPS gabaafame agarsiisi",
+  "tripOperationsTitle": "Bulchiinsa imala",
+  "passengerManifestTitle": "Tarree imaltootaa",
+  "noVehiclesRegistered": "Ammaaf konkolaataan galmaa'e hin jiru",
+  "noTripsScheduledForVehicle": "Konkolaataa kanaaf imalli hin saganteeffamne",
+  "boardingTicketScanTitle": "Sakatta'i tikitii yaabbannaa",
+  "scanNextTicket": "Kan itti aanu sakatta'i",
+  "tryAgainLabel": "Irra deebi'ii yaali",
+  "liveFleetLocationTitle": "Bakka konkolaattota yeroo qabatamaa"
 }
