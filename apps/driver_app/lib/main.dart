@@ -528,7 +528,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
+        appBar: AppBar(title: const Text('My assigned trips'), actions: [
           IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: 'Driver application', icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
