@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
   "authSignInSecurely": "ብውሑስ እቶ",
   "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
-  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ"
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "operatorAssociationRegistration": "ምዝገባ ማሕበር",
+  "operatorSafetyIncidents": "ፍጻመታት ድሕነት",
+  "operatorBankTransferReview": "ግምገማ ምትሕልላፍ ባንክ",
+  "operatorScheduleTrip": "ጉዕዞ መድብ",
+  "operatorRefreshFleet": "ተሽከርከርቲ ኣሐድስ",
+  "operatorSignOut": "ውጻእ",
+  "operatorScanTicket": "ቲኬት ስካን ግበር",
+  "operatorScheduleNewTrip": "ሓድሽ ጉዕዞ መድብ",
+  "operatorOrganizations": "ትካላት",
+  "operatorVehicles": "ተሽከርከርቲ",
+  "operatorTrips": "ጉዕዞታት",
+  "operatorNoOrganization": "ናይ ኦፕሬተር ትካል ኣይተኣሳሰረን",
+  "operatorAskAdminLink": "ኣድሚን ንሕሳብ ኦፕሬተርካ ምስ ትካል ከተኣሳስሮ ሕተት።"
 }
