@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "Bixitaan",
   "operatorDepartureUnavailable": "Waqtiga bixitaanka lama hayo",
   "operatorBookingStatusLabel": "Xaaladda boos-qabsiga",
-  "operatorReviewNoteLabel": "Qoraalka dib-u-eegista"
+  "operatorReviewNoteLabel": "Qoraalka dib-u-eegista",
+  "operatorBoardingSafetyNotice": "Ha rakaabin rakaab ilaa server-ku xaqiijiyo ACCEPTED.",
+  "operatorFleetLocationLoadError": "Lama soo rari karin goobta gaadiidka: {error}",
+  "operatorTripStatusLabel": "Xaaladda safarka: {status}",
+  "operatorNoGpsYet": "GPS wali ma jiro",
+  "operatorLiveLocation": "Goobta tooska ah",
+  "operatorStaleLocation": "Goob aan cusboonayn",
+  "operatorLastGpsUpdate": "Cusboonaysiintii ugu dambaysay: {time}",
+  "operatorDriverGpsMissing": "Darawalka loo qoondeeyay wali ma wadaagin goobta GPS.",
+  "operatorFleetMapRefreshNotice": "Khariidaddu waxay cusboonaysaa 20-kii ilbiriqsi marka ay furan tahay. Wadaagista GPS waxay u baahan tahay in app-ka darawalku shaqaynayo.",
+  "operatorReviewFailed": "Dib-u-eegistu way fashilantay: {error}",
+  "operatorPrivateProofOpenFailed": "Lama furi karin sawirka caddaynta gaarka ah: {error}",
+  "operatorIncidentAcknowledged": "Dhacdada waa la aqoonsaday.",
+  "operatorIncidentAcknowledgeFailed": "Lama aqoonsan karin dhacdada: {error}",
+  "operatorIncidentsLoadFailed": "Lama soo rari karin dhacdooyinka gaadiidka: {error}",
+  "operatorNoFleetIncidents": "Wax dhacdo ah lagama soo sheegin gaadiidkiinna.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
