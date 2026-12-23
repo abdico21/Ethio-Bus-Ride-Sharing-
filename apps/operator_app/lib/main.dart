@@ -359,7 +359,7 @@ class _OperatorSignInState extends State<OperatorSignIn> {
           ChoiceChip(label: Text(AppLocalizations.of(context)!.authPhoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
         ]),
         const SizedBox(height: 12),
-        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
+        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
         else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authEmail, border: OutlineInputBorder())),
         const SizedBox(height: 12),
         TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
