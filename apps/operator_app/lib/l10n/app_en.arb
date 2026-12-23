@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "Trip was not saved",
   "scheduleTripLoadFailed": "Could not load scheduling options.",
   "notificationUpdateFailed": "Could not update notification",
-  "notificationLoadFailed": "Could not load notifications"
+  "notificationLoadFailed": "Could not load notifications",
+  "reviewNoteRequired": "Review note (required)",
+  "privatePaymentProof": "Private payment proof",
+  "closeLabel": "Close",
+  "viewPrivateProofImage": "View private proof image",
+  "noReceiptImageAttached": "No receipt image attached",
+  "rejectLabel": "Reject",
+  "verifyDeposit": "Verify deposit",
+  "fleetSafetyIncidents": "Fleet safety incidents",
+  "gpsCoordinates": "GPS coordinates: {latitude}, {longitude}",
+  "acknowledgeIncident": "Acknowledge incident",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
