@@ -320,7 +320,7 @@ class _AdminLoginState extends State<AdminLogin> {
       TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder())),
     ] else ...[
       Text('Enter the SMS code sent to $normalizedPhone.'),
-      TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
+      TextField(controller: otp, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
       TextButton(onPressed: busy ? null : resendOtp, child: const Text('Resend code')),
     ],
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
@@ -518,10 +518,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminRegisterOperator),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: owner, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveOperatorUser), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
-            TextField(controller: legal, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminLegalName)),
-            TextField(controller: display, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDisplayName)),
-            TextField(controller: reg, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminRegistrationNumberOptional)),
+            DropdownButtonFormField<String>(initialValue: owner, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveOperatorUser), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
+            TextField(controller: legal, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLegalName)),
+            TextField(controller: display, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDisplayName)),
+            TextField(controller: reg, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegistrationNumberOptional)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, owner != null && legal.text.trim().length >= 2 && display.text.trim().length >= 2), child: const Text('Create'))])));
         if (ok == true && owner != null) { await widget.api.createOperator(ownerUserId: owner!, legalName: legal.text.trim(), displayName: display.text.trim(), registrationNumber: reg.text.trim().isEmpty ? null : reg.text.trim()); message('Operator registered.'); }
@@ -535,10 +535,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminRegisterVehicle),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: operatorId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOperator), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
-            TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminPlateNumber)),
-            TextField(controller: type, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminVehicleType)),
-            TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCapacity)),
+            DropdownButtonFormField<String>(initialValue: operatorId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminOperator), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminPlateNumber)),
+            TextField(controller: type, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminVehicleType)),
+            TextField(controller: seats, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCapacity)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, operatorId != null && plate.text.trim().length >= 3 && type.text.trim().length >= 2 && (int.tryParse(seats.text) ?? 0) > 0), child: const Text('Create'))])));
         if (ok == true && operatorId != null) { await widget.api.createVehicle(operatorId: operatorId!, plateNumber: plate.text.trim().toUpperCase(), vehicleType: type.text.trim(), seatCapacity: int.parse(seats.text)); message('Vehicle registered as pending verification.'); }
@@ -554,10 +554,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminCreateRoute),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: origin, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOriginStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
-            DropdownButtonFormField<String>(initialValue: destination, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDestinationStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
-            DropdownButtonFormField<String?>(initialValue: operatorId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOptionalOperator), items: [const DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.adminOpenRoute)), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
-            TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDistanceKmOptional)),
+            DropdownButtonFormField<String>(initialValue: origin, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminOriginStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
+            DropdownButtonFormField<String>(initialValue: destination, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDestinationStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
+            DropdownButtonFormField<String?>(initialValue: operatorId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminOptionalOperator), items: [DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.adminOpenRoute)), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDistanceKmOptional)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
         if (ok == true && origin != null && destination != null) { await widget.api.createRoute(originStationId: origin!, destinationStationId: destination!, operatorId: operatorId, distanceKm: distance.text.trim().isEmpty ? null : double.parse(distance.text)); message('Route created.'); }
@@ -590,13 +590,13 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminScheduleTrip),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
-            DropdownButtonFormField<String>(key: ValueKey(routeId), initialValue: vehicleId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
-            DropdownButtonFormField<String>(initialValue: driverId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
-            TextField(controller: departure, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDepartureTimezone, hintText: '2027-01-15T08:00:00+03:00')),
-            TextField(controller: arrival, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminArrivalEstimateOptional)),
-            TextField(controller: fare, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminFareEtb)),
-            TextField(controller: seats, maxLines: 3, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCodes, hintText: '1A, 1B, 2A, 2B')),
+            DropdownButtonFormField<String>(initialValue: routeId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
+            DropdownButtonFormField<String>(key: ValueKey(routeId), initialValue: vehicleId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
+            DropdownButtonFormField<String>(initialValue: driverId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
+            TextField(controller: departure, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDepartureTimezone, hintText: '2027-01-15T08:00:00+03:00')),
+            TextField(controller: arrival, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminArrivalEstimateOptional)),
+            TextField(controller: fare, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminFareEtb)),
+            TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCodes, hintText: '1A, 1B, 2A, 2B')),
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(AppLocalizations.of(context)!.adminSeatCodeGuidance, style: TextStyle(fontSize: 12))),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () {
@@ -622,7 +622,7 @@ class _FleetPageState extends State<FleetPage> {
   }
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [
-      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text(AppLocalizations.of(context)!.adminOperators)), ButtonSegment(value: 'vehicles', label: Text(AppLocalizations.of(context)!.adminVehicles)), ButtonSegment(value: 'routes', label: Text(AppLocalizations.of(context)!.adminRoutes)), ButtonSegment(value: 'trips', label: Text(AppLocalizations.of(context)!.adminTrips))], selected: {kind}, onSelectionChanged: (v) => load(v.first)))),
+      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(segments: [ButtonSegment(value: 'operators', label: Text(AppLocalizations.of(context)!.adminOperators)), ButtonSegment(value: 'vehicles', label: Text(AppLocalizations.of(context)!.adminVehicles)), ButtonSegment(value: 'routes', label: Text(AppLocalizations.of(context)!.adminRoutes)), ButtonSegment(value: 'trips', label: Text(AppLocalizations.of(context)!.adminTrips))], selected: {kind}, onSelectionChanged: (v) => load(v.first)))),
       IconButton(tooltip: AppLocalizations.of(context)!.adminAddRecord, onPressed: addRecord, icon: const Icon(Icons.add_circle_outline)),
       IconButton(tooltip: 'Manage cities and stations', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDataPage(api: widget.api))), icon: const Icon(Icons.location_city)),
     ])),
@@ -656,10 +656,10 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Add city reference'), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: id, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Canonical city ID'), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? 'Enter a positive numeric ID' : null),
-        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'City name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a city name' : null),
-        TextFormField(controller: region, decoration: const InputDecoration(labelText: 'Region (optional)')),
-        TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: const InputDecoration(labelText: 'Country code')),
+        TextFormField(controller: id, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Canonical city ID'), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? 'Enter a positive numeric ID' : null),
+        TextFormField(controller: name, decoration: InputDecoration(labelText: 'City name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a city name' : null),
+        TextFormField(controller: region, decoration: InputDecoration(labelText: 'Region (optional)')),
+        TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: 'Country code')),
       ]))),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: const Text('Save city'))]));
     if (accepted == true) {
@@ -674,9 +674,9 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.adminAddStation), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField<int>(initialValue: cityId, decoration: const InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
-        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Station name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a station name' : null),
-        TextFormField(controller: address, decoration: const InputDecoration(labelText: 'Address (optional)')),
+        DropdownButtonFormField<int>(initialValue: cityId, decoration: InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
+        TextFormField(controller: name, decoration: InputDecoration(labelText: 'Station name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a station name' : null),
+        TextFormField(controller: address, decoration: InputDecoration(labelText: 'Address (optional)')),
       ]))),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, cityId != null && formKey.currentState!.validate()), child: const Text('Save station'))])));
     if (accepted == true && cityId != null) {
@@ -747,7 +747,7 @@ class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
     if (status == 'resolved') {
       final controller = TextEditingController();
       final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-        title: const Text('Resolve incident'), content: TextField(controller: controller, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Resolution note (required)')),
+        title: const Text('Resolve incident'), content: TextField(controller: controller, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: 'Resolution note (required)')),
         actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim().isNotEmpty), child: const Text('Resolve'))]));
       if (accepted != true) { controller.dispose(); return; }
       note = controller.text.trim(); controller.dispose();
@@ -792,7 +792,7 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? 'Approve driver?' : 'Reject driver application?'),
-      content: TextField(controller: note, maxLines: 3, decoration: const InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
+      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
     if (confirmed != true) { note.dispose(); return; }
@@ -848,7 +848,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? 'Approve association?' : 'Reject application?'),
-      content: TextField(controller: note, maxLines: 3, decoration: const InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
+      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
     if (confirmed != true) { note.dispose(); return; }
@@ -961,9 +961,9 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('First issue the refund outside this app through the appropriate bank or payment provider. Only continue after the money has actually been returned.'),
           const SizedBox(height: 12),
-          TextField(controller: referenceController, decoration: const InputDecoration(labelText: 'Actual refund transaction/reference', border: OutlineInputBorder())),
+          TextField(controller: referenceController, decoration: InputDecoration(labelText: 'Actual refund transaction/reference', border: OutlineInputBorder())),
           const SizedBox(height: 8),
-          TextField(controller: noteController, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Admin note (optional)', border: OutlineInputBorder())),
+          TextField(controller: noteController, minLines: 2, maxLines: 3, decoration: InputDecoration(labelText: 'Admin note (optional)', border: OutlineInputBorder())),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Not yet')),
@@ -1103,7 +1103,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
             content: DropdownButtonFormField<String>(
               value: selectedSeat,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Available seat'),
+              decoration: InputDecoration(labelText: 'Available seat'),
               items: seats.map((seat) => DropdownMenuItem<String>(
                 value: seat['id'].toString(),
                 child: Text('${seat['seat_code']}${seat['retry_selected'] == true ? ' (retry existing booking)' : ''}'),
