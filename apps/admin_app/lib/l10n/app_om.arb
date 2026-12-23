@@ -52,5 +52,20 @@
   "adminNavSafety": "Nageenya",
   "adminNavApplications": "Iyyannoowwan",
   "adminNavDrivers": "Konkolaachisummaa",
-  "adminNavCallCenter": "Giddugala bilbilaa"
+  "adminNavCallCenter": "Giddugala bilbilaa",
+  "adminMetricTotalUsers": "Fayyadamtoota waliigalaa",
+  "adminMetricPendingUsers": "Fayyadamtoota eeyyama eegaa jiran",
+  "adminMetricPendingOperators": "Opareetaroota eeyyama eegaa jiran",
+  "adminMetricPendingVehicles": "Konkolaattota eeyyama eegaa jiran",
+  "adminMetricActiveTrips": "Imala hojii irra jiran",
+  "adminMetricConfirmedBookings": "Iddoo qabsiisni mirkanaa'e",
+  "adminMetricSuccessfulPayments": "Kaffaltii milkaa'an",
+  "adminMetricAcceptedScans": "Skaanii fudhataman",
+  "adminPhoneVerification": "Mirkaneessa bilbilaa",
+  "adminPhoneVerificationDescription": "Erga qorannoo walabaatiin booda lakkoofsa bilbilaa ilaali. SMS hin ergamu.",
+  "adminRefunds": "Haquu qabsiisa imalaa fi kaffaltii deebisuu",
+  "adminRefundsDescription": "Gaaffii imaltootaa ilaali; kaffaltiin alaa erga raawwatamee booda deebii galmeessi.",
+  "adminReviewAction": "Qoradhu",
+  "adminApproveActivate": "Mirkaneessi / hojii jalqabi",
+  "adminReject": "Didi"
 }
