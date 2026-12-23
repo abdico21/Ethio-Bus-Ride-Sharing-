@@ -115,5 +115,9 @@
   "adminAssociationApplications": "መመልከቲታት ማሕበራት መጓዓዝያ",
   "adminAssociationApplicationGuidance": "ዝጽበዩ መመልከቲታት ገምግም። ምጽዳቕ ትካል ኦፐሬተር ይፈጥርን ግደ ኦፐሬተር ይህብን።",
   "adminNoPendingAssociationApplications": "ዝጽበዩ መመልከቲታት የለዉን",
-  "adminPaymentReviewDescription": "ምርመራ ቦታ ምሓዝ ወይ ገንዘብ ምምላስ ዘድልዮም ዝተዓወቱ ክፍሊታት ገምግም።"
+  "adminPaymentReviewDescription": "ምርመራ ቦታ ምሓዝ ወይ ገንዘብ ምምላስ ዘድልዮም ዝተዓወቱ ክፍሊታት ገምግም።",
+  "adminPaymentReconciliationNotice": "እዚ ንኣመሓደርቲ ጥራይ ዝተዳለወ ዝርዝር ገምጋም እዩ። እዞም መዝገባት ብኢድ ምርመራ የድልዮም፤ እዚ ገጽ ገንዘብ ኣይመልስን ወይ ኩነታት ክፍሊት ኣይቅይርን።",
+  "adminNoPaymentReconciliationItems": "ክግምገም ዘለዎ መዝገብ ክፍሊት የለን።",
+  "adminRefundProcessingNotice": "ምጽዳቕ ገንዘብ ኣይሰድድን። ብባንክ ወይ ብኣቕራቢ ክፍሊት ብተፈላለየ መንገዲ ገንዘብ መልሱ፤ ድሕሪኡ ናይ ሓቂ መወከሲ ግብይት መዝግቡ።",
+  "adminNoCancellationRequests": "ሕቶ ምስራዝ የለን።"
 }
