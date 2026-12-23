@@ -392,6 +392,54 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
 }
 
+String passengerTripStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'scheduled': return l10n.scheduled;
+    case 'boarding': return l10n.tripBoarding;
+    case 'in_progress': return l10n.tripInProgress;
+    case 'completed': return l10n.tripCompleted;
+    case 'cancelled':
+    case 'canceled': return l10n.tripCancelled;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerIncidentStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'open': return l10n.incidentOpen;
+    case 'investigating': return l10n.incidentInvestigating;
+    case 'resolved': return l10n.incidentResolved;
+    case 'closed': return l10n.incidentClosed;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerRequestStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending':
+    case 'requested': return l10n.requestPending;
+    case 'in_progress':
+    case 'processing': return l10n.requestInProgress;
+    case 'completed':
+    case 'approved': return l10n.requestCompleted;
+    case 'rejected':
+    case 'cancelled':
+    case 'canceled': return l10n.requestRejected;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerBookingStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending': return l10n.bookingPending;
+    case 'confirmed': return l10n.bookingConfirmed;
+    case 'cancelled':
+    case 'canceled': return l10n.bookingCancelled;
+    case 'refunded': return l10n.bookingRefunded;
+    default: return raw?.toString() ?? '';
+  }
+}
+
 class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final ApiClient api; @override State<TripsPage> createState() => _TripsPageState(); }
 class _TripsPageState extends State<TripsPage> {
   late Future<List<dynamic>> cityFuture = widget.api.cities(); Future<List<dynamic>>? tripFuture;
@@ -571,7 +619,7 @@ class _BookingsPageState extends State<BookingsPage> {
           final expired = b['hold_expired'] == true;
           final pending = b['status'] == 'pending' && !expired;
           final rawStatus = b['status']?.toString() ?? '';
-          final statusLabel = rawStatus == 'pending' ? AppLocalizations.of(context)!.bookingPending : rawStatus == 'confirmed' ? AppLocalizations.of(context)!.bookingConfirmed : (rawStatus == 'cancelled' || rawStatus == 'canceled') ? AppLocalizations.of(context)!.bookingCancelled : rawStatus == 'refunded' ? AppLocalizations.of(context)!.bookingRefunded : rawStatus;
+          final statusLabel = passengerBookingStatusLabel(AppLocalizations.of(context)!, rawStatus);
           final amount = ((b['amount_minor'] as num) / 100).toStringAsFixed(2);
           final departure = b['departure_at'] == null ? AppLocalizations.of(context)!.departureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -910,7 +958,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('${data['origin_city']} → ${data['destination_city']}', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
+        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
           options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
@@ -923,7 +971,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
         const SizedBox(height: 12),
         if (!hasPoint) Text(AppLocalizations.of(context)!.driverGpsMissing),
         if (hasPoint) Text('${AppLocalizations.of(context)!.lastGpsUpdate}: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
-        Text('${AppLocalizations.of(context)!.tripStatus}: ${data['trip_status']}'),
+        Text('${AppLocalizations.of(context)!.tripStatus}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}'),
         if (data['arrival_estimate_at'] != null) Text('${AppLocalizations.of(context)!.scheduledArrivalEstimate}: ${data['arrival_estimate_at']}'),
         Text(AppLocalizations.of(context)!.trackingRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]);
@@ -1013,7 +1061,7 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
         final category = <String, String>{'medical': l10n.medicalEmergency, 'accident': l10n.accident, 'safety': l10n.safetyConcern, 'vehicle_breakdown': l10n.vehicleBreakdown, 'road_hazard': l10n.roadHazard, 'other': l10n.other}[item['category']?.toString()] ?? item['category']?.toString() ?? l10n.other;
         final severity = <String, String>{'low': l10n.low, 'medium': l10n.medium, 'high': l10n.high, 'critical': l10n.critical}[item['severity']?.toString()] ?? item['severity']?.toString() ?? '';
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
-          title: Text('$category • $severity'), subtitle: Text('${item['description']}\n${l10n.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+          title: Text('$category • $severity'), subtitle: Text('${item['description']}\n${l10n.incidentStatus}: ${passengerIncidentStatusLabel(l10n, item['status'])}\n${item['resolution_note'] ?? ''}')));
       });
     }),
   );
@@ -1266,7 +1314,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
             return Card(child: ListTile(
               leading: const Icon(Icons.support_agent),
               title: Text('${AppLocalizations.of(context)!.callCenterRequest} ${item['id'].toString().substring(0, 8)}'),
-              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${item['status']}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
+              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${passengerRequestStatusLabel(AppLocalizations.of(context)!, item['status'])}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
               isThreeLine: true,
             ));
           }).toList());
