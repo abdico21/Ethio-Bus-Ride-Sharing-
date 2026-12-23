@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "Show reported GPS coordinates"
+  "showReportedGpsCoordinates": "Show reported GPS coordinates",
+  "tripOperationsTitle": "Trip operations",
+  "passengerManifestTitle": "Passenger manifest",
+  "noVehiclesRegistered": "No vehicles registered yet",
+  "noTripsScheduledForVehicle": "No trips scheduled for this vehicle",
+  "boardingTicketScanTitle": "Boarding ticket scan",
+  "scanNextTicket": "Scan next",
+  "tryAgainLabel": "Try again",
+  "liveFleetLocationTitle": "Live fleet location"
 }
