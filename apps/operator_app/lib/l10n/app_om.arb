@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "Ka'umsa",
   "operatorDepartureUnavailable": "Yeroon ka'umsaa hin jiru",
   "operatorBookingStatusLabel": "Haala qabannaa",
-  "operatorReviewNoteLabel": "Yaadannoo qorannoo"
+  "operatorReviewNoteLabel": "Yaadannoo qorannoo",
+  "operatorBoardingSafetyNotice": "Hanga serveriin ACCEPTED jedhu mirkaneessutti imaltoota hin fe'in.",
+  "operatorFleetLocationLoadError": "Bakka konkolaattotaa fe'uun hin danda'amne: {error}",
+  "operatorTripStatusLabel": "Haala imalaa: {status}",
+  "operatorNoGpsYet": "GPS ammaaf hin jiru",
+  "operatorLiveLocation": "Bakka yeroo ammaa",
+  "operatorStaleLocation": "Bakki yeroo isaa darbe",
+  "operatorLastGpsUpdate": "Yeroo haaromsa dhumaa: {time}",
+  "operatorDriverGpsMissing": "Oofaan ramadame bakka GPS isaa hin qoodne.",
+  "operatorFleetMapRefreshNotice": "Kaartaan kun yeroo baname sekondii 20 keessatti haaromsa. GPS qooduuf appiin oofaa hojii irra turuu qaba.",
+  "operatorReviewFailed": "Mirkaneessuun hin milkoofne: {error}",
+  "operatorPrivateProofOpenFailed": "Suuraa ragaa dhuunfaa banuun hin danda'amne: {error}",
+  "operatorIncidentAcknowledged": "Taatee fudhatameera.",
+  "operatorIncidentAcknowledgeFailed": "Taatee fudhachuun hin danda'amne: {error}",
+  "operatorIncidentsLoadFailed": "Taateewwan konkolaattotaa fe'uun hin danda'amne: {error}",
+  "operatorNoFleetIncidents": "Konkolaattota keessaniif taateen hin gabaafamne.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
