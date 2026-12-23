@@ -893,7 +893,7 @@ class _OperatorCard extends StatelessWidget {
         title: Text(operator['display_name']?.toString() ?? 'Operator', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('Status: ${operator['status']} • ${vehicles.length} vehicles'),
         children: vehicles.isEmpty
-            ? [const ListTile(title: Text('No vehicles registered yet'))]
+            ? [ListTile(title: Text(AppLocalizations.of(context)!.noVehiclesRegistered))]
             : vehicles.map((vehicle) => _VehicleTile(vehicle: vehicle, onTripTap: onTripTap)).toList(),
       ),
     );
@@ -913,7 +913,7 @@ class _VehicleTile extends StatelessWidget {
       title: Text(vehicle['plate_number']?.toString() ?? 'Vehicle'),
       subtitle: Text('${vehicle['vehicle_type']} • ${vehicle['seat_capacity']} seats • ${vehicle['status']}'),
       children: trips.isEmpty
-          ? [const ListTile(title: Text('No trips scheduled for this vehicle'))]
+          ? [ListTile(title: Text(AppLocalizations.of(context)!.noTripsScheduledForVehicle))]
           : trips.map((trip) => ListTile(
               leading: const Icon(Icons.route, color: brandGreen),
               title: Text('${trip['origin_city'] ?? 'Origin'} → ${trip['destination_city'] ?? 'Destination'}'),
@@ -940,7 +940,7 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Trip operations'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.tripOperationsTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
         body: FutureBuilder<Map<String, dynamic>>(
           future: future,
           builder: (context, snapshot) {
@@ -974,7 +974,7 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
                 const SizedBox(height: 20),
                 OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OperatorTripMapPage(api: widget.api, tripId: widget.trip['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Open live fleet map')),
                 const SizedBox(height: 12),
-                Text('Passenger manifest', style: Theme.of(context).textTheme.titleLarge),
+                Text(AppLocalizations.of(context)!.passengerManifestTitle, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 if (passengers.isEmpty) const _EmptyPanel(
                   icon: Icons.people_outline, title: 'No confirmed passengers', detail: 'Confirmed bookings will appear here.',
@@ -1049,7 +1049,7 @@ class _OperatorScannerState extends State<OperatorScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Boarding ticket scan')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.boardingTicketScanTitle)),
         body: Column(children: [
           Expanded(child: MobileScanner(controller: controller, onDetect: detect)),
           Padding(padding: const EdgeInsets.all(20), child: Column(children: [
@@ -1060,7 +1060,7 @@ class _OperatorScannerState extends State<OperatorScanner> {
                 setState(() { message = 'Scan a passenger ticket QR.'; messageColor = Colors.black; });
                 await controller.start();
               },
-              icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan next'),
+              icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
             ),
             const SizedBox(height: 8),
             const Text('Do not board a passenger until the server returns ACCEPTED.', textAlign: TextAlign.center),
@@ -1114,7 +1114,7 @@ class _ErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
     const Icon(Icons.cloud_off, size: 44, color: Colors.redAccent), const SizedBox(height: 12),
     Text(message, textAlign: TextAlign.center), const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+    OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(AppLocalizations.of(context)!.tryAgainLabel)),
   ])));
 }
 
@@ -1139,7 +1139,7 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
   @override void dispose() { timer?.cancel(); super.dispose(); }
   Future<void> refresh() async { final next = widget.api.tripLocation(widget.tripId); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live fleet location'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveFleetLocationTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load fleet location: ${snapshot.error}')));
