@@ -279,5 +279,17 @@
     }
   },
   "seatCountLabel": "seats",
-  "bankNameLabel": "Bank name"
+  "bankNameLabel": "Bank name",
+  "tripBoarding": "Boarding",
+  "tripInProgress": "In progress",
+  "tripCompleted": "Completed",
+  "tripCancelled": "Cancelled",
+  "incidentOpen": "Open",
+  "incidentInvestigating": "Under investigation",
+  "incidentResolved": "Resolved",
+  "incidentClosed": "Closed",
+  "requestPending": "Pending",
+  "requestInProgress": "In progress",
+  "requestCompleted": "Completed",
+  "requestRejected": "Rejected"
 }
