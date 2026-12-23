@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "Rubte GPS koordineetih baxsa"
+  "showReportedGpsCoordinates": "Rubte GPS koordineetih baxsa",
+  "tripOperationsTitle": "Safar maamul",
+  "passengerManifestTitle": "Safar le numma",
+  "noVehiclesRegistered": "Taqabiilak gexsiyeh raaqe ma xiqne",
+  "noTripsScheduledForVehicle": "Tama taqabiilak safar qimbisak ma xiqne",
+  "boardingTicketScanTitle": "Abna tikit scan",
+  "scanNextTicket": "Kaxxa scan",
+  "tryAgainLabel": "Awel fanah yalli",
+  "liveFleetLocationTitle": "Taqabiilak inkih addah gexsi"
 }
