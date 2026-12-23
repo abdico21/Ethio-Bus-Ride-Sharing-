@@ -328,5 +328,10 @@
   "callCenterActionAssign": "Ramadi",
   "callCenterActionInProgress": "Hojii irra godhi",
   "callCenterActionComplete": "Xumuri",
-  "callCenterActionCancel": "Haqi"
+  "callCenterActionCancel": "Haqi",
+  "refundStatusRequested": "Gaafatame",
+  "refundStatusApproved": "Mirkanaa'e",
+  "refundStatusCompleted": "Xumurame",
+  "refundStatusRejected": "Didame",
+  "adminMinorUnits": "yuunitii maallaqaa xixiqqoo"
 }
