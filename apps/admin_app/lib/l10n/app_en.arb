@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "Passenger"
+  "adminPassenger": "Passenger",
+  "callCenterStatusRequested": "Requested",
+  "callCenterStatusAssigned": "Assigned",
+  "callCenterStatusInProgress": "In progress",
+  "callCenterStatusBookingInProgress": "Booking in progress",
+  "callCenterStatusCompleted": "Completed",
+  "callCenterStatusCancelled": "Cancelled",
+  "callCenterActionAssign": "Assign",
+  "callCenterActionInProgress": "Mark in progress",
+  "callCenterActionComplete": "Complete",
+  "callCenterActionCancel": "Cancel"
 }
