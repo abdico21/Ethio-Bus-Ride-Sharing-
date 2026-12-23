@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "Rakaab"
+  "adminPassenger": "Rakaab",
+  "callCenterStatusRequested": "Rubte",
+  "callCenterStatusAssigned": "Maqbale",
+  "callCenterStatusInProgress": "Taamih addat",
+  "callCenterStatusBookingInProgress": "Booking taamih addat",
+  "callCenterStatusCompleted": "Gaba",
+  "callCenterStatusCancelled": "Cancel",
+  "callCenterActionAssign": "Maqbala",
+  "callCenterActionInProgress": "Taamih addat ab",
+  "callCenterActionComplete": "Gaba",
+  "callCenterActionCancel": "Cancel"
 }
