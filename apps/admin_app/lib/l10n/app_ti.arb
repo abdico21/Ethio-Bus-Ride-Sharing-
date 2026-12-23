@@ -52,5 +52,20 @@
   "adminNavSafety": "ድሕነት",
   "adminNavApplications": "መመልከቲታት",
   "adminNavDrivers": "ሹፌራት",
-  "adminNavCallCenter": "ማእከል ጻውዒት"
+  "adminNavCallCenter": "ማእከል ጻውዒት",
+  "adminMetricTotalUsers": "ጠቕላላ ተጠቀምቲ",
+  "adminMetricPendingUsers": "ዝጽበዩ ተጠቀምቲ",
+  "adminMetricPendingOperators": "ዝጽበዩ ኦፐሬተራት",
+  "adminMetricPendingVehicles": "ዝጽበዩ ተሽከርከርቲ",
+  "adminMetricActiveTrips": "ንጡፋት ጉዕዞታት",
+  "adminMetricConfirmedBookings": "ዝተረጋገጹ ቦታ ምሕዛዛት",
+  "adminMetricSuccessfulPayments": "ዝተዓወቱ ክፍሊታት",
+  "adminMetricAcceptedScans": "ዝተቐበሉ ስካናት",
+  "adminPhoneVerification": "ምርግጋጽ ቁጽሪ ስልኪ",
+  "adminPhoneVerificationDescription": "ብናጻ መርመራ ድሕሪ ምግባር ቁጽሪ ስልኪ ገምግም። SMS ኣይለኣኽን።",
+  "adminRefunds": "ምስራዝ ቦታ ምሕዛዝን ገንዘብ ምምላስን",
+  "adminRefundsDescription": "ሕቶታት ተጓዓዝቲ ገምግም፤ ናይ ደገ ክፍሊት ድሕሪ ምፍጻሙ ምምላስ መዝግብ።",
+  "adminReviewAction": "ገምግም",
+  "adminApproveActivate": "ኣጽድቕ / ኣንቅሕ",
+  "adminReject": "ንጸግ"
 }
