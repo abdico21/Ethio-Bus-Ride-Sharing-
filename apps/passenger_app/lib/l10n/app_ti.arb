@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
   "authSignInSecurely": "ብውሑስ እቶ",
   "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
-  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ"
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "resendConfirmationEmail": "ናይ ምርግጋጽ ኢመይል እንደገና ስደድ",
+  "confirmationEmailRequested": "እዚ ኣድራሻ ዘይተረጋገጸ ጥራይ እንተሃልዩ፣ ሓድሽ ኢመይል ተሓቲቱ ኣሎ። ኢንቦክስካን ስፓምን ርአ።"
 }
