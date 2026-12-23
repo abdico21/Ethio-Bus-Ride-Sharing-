@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "Safarka lama kaydin",
   "scheduleTripLoadFailed": "Lama soo rari karin xulashooyinka jadwalka safarka.",
   "notificationUpdateFailed": "Lama cusboonaysiin kari waayay",
-  "notificationLoadFailed": "Ogeysiisyada lama soo dejin karin"
+  "notificationLoadFailed": "Ogeysiisyada lama soo dejin karin",
+  "reviewNoteRequired": "Qoraalka dib-u-eegista (waa khasab)",
+  "privatePaymentProof": "Caddeyn lacag-bixin gaar ah",
+  "closeLabel": "Xir",
+  "viewPrivateProofImage": "Eeg sawirka caddeynta gaarka ah",
+  "noReceiptImageAttached": "Sawir rasiid ah lama lifaaqin",
+  "rejectLabel": "Diid",
+  "verifyDeposit": "Xaqiiji lacag-dhigista",
+  "fleetSafetyIncidents": "Dhacdooyinka badbaadada gaadiidka",
+  "gpsCoordinates": "Isku-duwayaasha GPS: {latitude}, {longitude}",
+  "acknowledgeIncident": "Aqoonso dhacdada",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
