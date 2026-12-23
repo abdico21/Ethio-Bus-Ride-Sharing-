@@ -177,5 +177,53 @@
   "adminReporter": "Gabaasaa",
   "adminTrip": "Imala",
   "adminGps": "GPS",
-  "adminResolution": "Furmaata"
+  "adminResolution": "Furmaata",
+  "adminSmsCodeSentTo": "Koodiin SMS gara {phone} ergame galchi.",
+  "adminSmsVerificationCode": "Koodii mirkaneessa SMS",
+  "adminResendCode": "Koodii irra deebi'ii ergi",
+  "adminDriverApproveQuestion": "Oofaa kana raggaasiftaa?",
+  "adminDriverRejectQuestion": "Iyyata oofaa kana diddaa?",
+  "adminReviewNoteOptional": "Yaada gamaaggamaa (filannoo)",
+  "adminApproveLabel": "Raggaasi",
+  "adminDriverApproved": "Iyyanni oofaa ragga'eera.",
+  "adminDriverRejected": "Iyyanni oofaa didameera.",
+  "adminReviewFailed": "Gamaaggamni hin milkoofne: {error}",
+  "adminApplicant": "Iyyataa",
+  "adminLicence": "Hayyama konkolaachisummaa",
+  "adminLicenceClass": "Ramaddii",
+  "adminExpiry": "Guyyaa xumuraa",
+  "adminExperienceYears": "Waggaa muuxannoo: {years}",
+  "adminContact": "Quunnamtii",
+  "adminNotes": "Yaadannoo",
+  "adminApproveDriver": "Oofaa raggaasi",
+  "adminAssociationApproveQuestion": "Waldaa kana raggaasiftaa?",
+  "adminAssociationRejectQuestion": "Iyyata kana diddaa?",
+  "adminAssociationApproved": "Iyyanni waldaa ragga'eera.",
+  "adminAssociationRejected": "Iyyanni waldaa didameera.",
+  "adminAssociationLegalName": "Maqaa seeraa",
+  "adminRepresentative": "Bakka bu'aa",
+  "adminRegistration": "Galmee",
+  "adminPendingLabel": "Eegaa jira",
+  "adminNotProvided": "Hin kennamne",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
