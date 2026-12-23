@@ -528,11 +528,11 @@ class _DriverHomePageState extends State<DriverHomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My assigned trips'), actions: [
-          IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
-          IconButton(tooltip: 'Driver application', icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
-          IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
-          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: 'Sign out'),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
+          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
+          IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
+          IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
+          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: AppLocalizations.of(context)!.driverSignOut),
         ]),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: future,
@@ -544,9 +544,9 @@ class _DriverHomePageState extends State<DriverHomePage> {
               message: api.errorMessage(snapshot.error!), onRetry: refresh,
             );
             final items = snapshot.data ?? [];
-            if (items.isEmpty) return const Center(
-              child: Padding(padding: EdgeInsets.all(24), child: Text(
-                'No trips are assigned to your account yet.', textAlign: TextAlign.center,
+            if (items.isEmpty) return Center(
+              child: Padding(padding: const EdgeInsets.all(24), child: Text(
+                AppLocalizations.of(context)!.driverNoTrips, textAlign: TextAlign.center,
               )),
             );
             return RefreshIndicator(
