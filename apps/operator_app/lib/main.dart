@@ -890,8 +890,8 @@ class _OperatorCard extends StatelessWidget {
       child: ExpansionTile(
         initiallyExpanded: true,
         leading: const CircleAvatar(backgroundColor: Color(0xffE7F4EB), child: Icon(Icons.business, color: brandGreen)),
-        title: Text(operator['display_name']?.toString() ?? 'Operator', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('Status: ${operator['status']} • ${vehicles.length} vehicles'),
+        title: Text(operator['display_name']?.toString() ?? AppLocalizations.of(context)!.operatorLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${AppLocalizations.of(context)!.operatorStatus}: ${operator['status']} • ${vehicles.length} ${AppLocalizations.of(context)!.vehicleCount}'),
         children: vehicles.isEmpty
             ? [ListTile(title: Text(AppLocalizations.of(context)!.noVehiclesRegistered))]
             : vehicles.map((vehicle) => _VehicleTile(vehicle: vehicle, onTripTap: onTripTap)).toList(),
@@ -910,14 +910,14 @@ class _VehicleTile extends StatelessWidget {
     return ExpansionTile(
       tilePadding: const EdgeInsets.only(left: 24, right: 16),
       leading: const Icon(Icons.directions_bus_outlined),
-      title: Text(vehicle['plate_number']?.toString() ?? 'Vehicle'),
-      subtitle: Text('${vehicle['vehicle_type']} • ${vehicle['seat_capacity']} seats • ${vehicle['status']}'),
+      title: Text(vehicle['plate_number']?.toString() ?? AppLocalizations.of(context)!.vehicleLabel),
+      subtitle: Text('${vehicle['vehicle_type']} • ${vehicle['seat_capacity']} ${AppLocalizations.of(context)!.seatCountLabel} • ${vehicle['status']}'),
       children: trips.isEmpty
           ? [ListTile(title: Text(AppLocalizations.of(context)!.noTripsScheduledForVehicle))]
           : trips.map((trip) => ListTile(
               leading: const Icon(Icons.route, color: brandGreen),
-              title: Text('${trip['origin_city'] ?? 'Origin'} → ${trip['destination_city'] ?? 'Destination'}'),
-              subtitle: Text('${_date(trip['departure_at'])}\nDriver: ${trip['driver_name'] ?? 'Not assigned'}'),
+              title: Text('${trip['origin_city'] ?? AppLocalizations.of(context)!.originLabel} → ${trip['destination_city'] ?? AppLocalizations.of(context)!.destinationLabel}'),
+              subtitle: Text('${_date(trip['departure_at'])}\n${AppLocalizations.of(context)!.driverLabel}: ${trip['driver_name'] ?? AppLocalizations.of(context)!.notAssigned}'),
               isThreeLine: true,
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onTripTap({...trip, 'plate_number': vehicle['plate_number'], 'vehicle_type': vehicle['vehicle_type']}),
@@ -945,7 +945,7 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
           future: future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError) return _ErrorPanel(message: 'Unable to load trip manifest. ${snapshot.error}', onRetry: refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: '${AppLocalizations.of(context)!.tripManifestLoadFailed}: ${snapshot.error}', onRetry: refresh);
             final data = snapshot.data!;
             final trip = Map<String, dynamic>.from(data['trip'] as Map);
             final passengers = (data['passengers'] as List<dynamic>).cast<Map<String, dynamic>>();
@@ -965,22 +965,22 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
                 _InfoLine(icon: Icons.person_outline, text: 'Driver: ${trip['driver_name'] ?? 'Not assigned'}'),
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _MetricCard(label: 'Confirmed', value: '$total', icon: Icons.people_alt_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.confirmedLabel, value: '$total', icon: Icons.people_alt_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Boarded', value: '$boarded', icon: Icons.how_to_reg_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.boardedLabel, value: '$boarded', icon: Icons.how_to_reg_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Remaining', value: '${total - boarded}', icon: Icons.event_seat_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.remainingLabel, value: '${total - boarded}', icon: Icons.event_seat_outlined)),
                 ]),
                 const SizedBox(height: 20),
-                OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OperatorTripMapPage(api: widget.api, tripId: widget.trip['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Open live fleet map')),
+                OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OperatorTripMapPage(api: widget.api, tripId: widget.trip['id'].toString()))), icon: const Icon(Icons.map_outlined), label: Text(AppLocalizations.of(context)!.openLiveFleetMap)),
                 const SizedBox(height: 12),
                 Text(AppLocalizations.of(context)!.passengerManifestTitle, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                if (passengers.isEmpty) const _EmptyPanel(
-                  icon: Icons.people_outline, title: 'No confirmed passengers', detail: 'Confirmed bookings will appear here.',
+                if (passengers.isEmpty) _EmptyPanel(
+                  icon: Icons.people_outline, title: AppLocalizations.of(context)!.noConfirmedPassengers, detail: AppLocalizations.of(context)!.confirmedBookingsAppearHere,
                 ) else ...passengers.map((passenger) => _PassengerTile(passenger: passenger)),
                 const SizedBox(height: 12),
-                const Text('This is a read-only operator view. Boarding is recorded by server-verified ticket scans.', style: TextStyle(color: Colors.black54)),
+                Text(AppLocalizations.of(context)!.operatorReadOnlyBoardingNotice, style: const TextStyle(color: Colors.black54)),
               ],
             ));
           },
