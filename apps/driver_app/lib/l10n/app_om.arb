@@ -127,5 +127,8 @@
   "enterExperienceRange": "Lakkoofsa 0 hanga 60 galchi",
   "contactPhone": "Bilbila quunnamtii",
   "additionalInformationOptional": "Odeeffannoo dabalataa (dirqama miti)",
-  "submitForReview": "Gamaaggamaaf galchi"
+  "submitForReview": "Gamaaggamaaf galchi",
+  "driverChatSafetyNotice": "Mariin kana imala kana qindeessuuf qofa fayyadami. Jecha icciitii, koodii yeroo tokkoo ykn koodii kaffaltii hin gaafatin.",
+  "driverNoMessagesYet": "Ammaaf ergaan hin jiru.",
+  "driverWriteTripMessage": "Ergaa imalaa barreessi"
 }
