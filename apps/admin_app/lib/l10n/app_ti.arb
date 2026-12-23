@@ -328,5 +328,10 @@
   "callCenterActionAssign": "መድብ",
   "callCenterActionInProgress": "ብመስርሕ ላይ ግበር",
   "callCenterActionComplete": "ዛዝም",
-  "callCenterActionCancel": "ሰርዝ"
+  "callCenterActionCancel": "ሰርዝ",
+  "refundStatusRequested": "ተሓቲቱ",
+  "refundStatusApproved": "ጸዲቑ",
+  "refundStatusCompleted": "ተዛዚሙ",
+  "refundStatusRejected": "ተነጺጉ",
+  "adminMinorUnits": "ንኡሳን ኣሃዱታት ገንዘብ"
 }
