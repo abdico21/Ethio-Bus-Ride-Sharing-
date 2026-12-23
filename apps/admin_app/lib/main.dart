@@ -452,7 +452,7 @@ class _PhoneVerificationPageState extends State<PhoneVerificationPage> {
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text('${AppLocalizations.of(ctx)!.adminAccount}: ${user['full_name'] ?? AppLocalizations.of(ctx)!.adminUser}\n${AppLocalizations.of(ctx)!.adminPhone}: ${user['phone_e164']}'),
         const SizedBox(height: 12),
-        TextField(controller: note, minLines: 2, maxLines: 4, decoration: const InputDecoration(
+        TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(
           labelText: AppLocalizations.of(ctx)!.adminVerificationEvidence, hintText: AppLocalizations.of(ctx)!.adminIndependentCheckHint, border: OutlineInputBorder())),
       ]),
       actions: [
