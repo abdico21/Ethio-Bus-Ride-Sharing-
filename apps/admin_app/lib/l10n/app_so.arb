@@ -226,5 +226,96 @@
       }
     }
   },
-  "adminAssociation": "Urur"
+  "adminAssociation": "Urur",
+  "refundRecordTitle": "Diiwaangeli lacag-celin dhammaatay",
+  "refundManualWarning": "Marka hore lacag-celinta ku samee bangiga ama adeeg-bixiyaha lacagta ee ku habboon adigoo ka baxsan app-kan. Sii wad oo keliya marka lacagtu dhab ahaan soo noqoto.",
+  "refundTransactionReference": "Tixraaca macaamilka lacag-celinta",
+  "refundNotYet": "Weli maya",
+  "refundConfirmRecorded": "Xaqiiji in lacag-celinta la diiwaangeliyay",
+  "refundApproveCancellationQuestion": "Ma ansixinaysaa baajinta?",
+  "refundRejectCancellationQuestion": "Ma diidaysaa codsiga baajinta?",
+  "refundManualProcessingNotice": "Tani waxay oggolaanaysaa oo keliya in lacag-celinta gacanta lagu maareeyo. Lacag ma dirayso.",
+  "refundPassengerDeclinedNotice": "Rakaabka waxaa lagu wargelin doonaa in codsiga baajinta la diiday.",
+  "refundBack": "Dib u noqo",
+  "refundCompletionRecorded": "Dhammaadka lacag-celinta waa la diiwaangeliyay.",
+  "refundCancellationApproved": "Baajinta waxaa loo oggolaaday lacag-celin gacanta ah.",
+  "refundCancellationRejected": "Codsiga baajinta waa la diiday.",
+  "refundUpdateFailed": "Lama cusboonaysiin karin dib-u-eegista lacag-celinta: {error}",
+  "refundLoadFailed": "Lama soo rari karin codsiyada baajinta/lacag-celinta: {error}",
+  "refundRequested": "La codsaday",
+  "refundReason": "Sabab",
+  "refundAmount": "Qaddarka lacag-celinta",
+  "refundPayment": "Lacag-bixin",
+  "refundBooking": "Boos-qabasho",
+  "refundBookingId": "Aqoonsiga boos-qabsiga",
+  "refundReference": "Tixraaca lacag-celinta",
+  "refundApproveForRefund": "U oggolow lacag-celin",
+  "refundRecordCompleted": "Diiwaangeli lacag-celin dhammaatay",
+  "callCenterEnableAccessFailed": "Lama hawlgelin karin gelitaanka: {error}",
+  "callCenterNoSeats": "Safarkan kuraas bannaan ma jiraan.",
+  "callCenterChooseSeat": "Dooro kursi",
+  "callCenterAvailableSeat": "Kursi bannaan",
+  "callCenterCreateBookingHold": "Samee boos-qabasho ku-meel-gaar ah",
+  "callCenterBookingHoldCreated": "Boos-qabashada {bookingId} waa la sameeyay. Lacag-bixin ayaa weli loo baahan yahay.",
+  "callCenterCreateBookingFailed": "Lama samayn karin boos-qabashada caawinta: {error}",
+  "callCenterUpdateRequestFailed": "Lama cusboonaysiin karin codsiga: {error}",
+  "callCenterRequestsTitle": "Codsiyada xarunta wicitaanka",
+  "callCenterAccessRequired": "Waxaa loo baahan yahay gelitaanka shaqaalaha xarunta wicitaanka.",
+  "callCenterQueueLoadFailed": "Lama soo rari karin safka xarunta wicitaanka: {error}",
+  "callCenterEnabling": "Waa la hawlgelinayaa…",
+  "callCenterEnableAccess": "Hawl geli gelitaankayga",
+  "callCenterNoRequests": "Safkan codsiyo caawimaad kuma jiraan.",
+  "callCenterPhone": "Telefoon",
+  "callCenterStatus": "Xaalad",
+  "callCenterManageRequest": "Maamul codsiga",
+  "callCenterChooseSeatBook": "Dooro kursi oo qabso",
+  "@refundUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@refundLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterEnableAccessFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterCreateBookingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterUpdateRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterQueueLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterBookingHoldCreated": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      }
+    }
+  }
 }
