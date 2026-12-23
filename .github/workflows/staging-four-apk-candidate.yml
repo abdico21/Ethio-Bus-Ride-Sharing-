@@ -55,6 +55,10 @@ jobs:
         shell: bash
         env:
           REF: ${{ github.ref }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           test "$REF" = "refs/heads/feat/six-language-auth-core-all-apps"
@@ -67,12 +71,6 @@ jobs:
               exit 1
             fi
           done
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
       - name: Validate staging Supabase anon key
         shell: bash
         run: |
@@ -136,7 +134,7 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\\s*=?\\s*)"et\\.ethiobus\\.staging\\.ethio_bus_operator"', r'\\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
           if count != 1:
               raise SystemExit('Could not safely set the expected Operator staging applicationId')
           path.write_text(source)
