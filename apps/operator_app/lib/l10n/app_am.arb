@@ -79,5 +79,7 @@
   "scheduleTripSeatCountInvalid": "የሚያስፈልጉትን ቁጥር ያላቸውን ልዩ የመቀመጫ ኮዶች ያስገቡ። እያንዳንዱ ኮድ ከ1–20 ቁምፊዎች መሆን አለበት።",
   "scheduleTripSaved": "ጉዞው በተሳካ ሁኔታ ተቀምጧል።",
   "scheduleTripSaveFailed": "ጉዞው አልተቀመጠም",
-  "scheduleTripLoadFailed": "የጉዞ መርሐ ግብር አማራጮችን መጫን አልተቻለም።"
+  "scheduleTripLoadFailed": "የጉዞ መርሐ ግብር አማራጮችን መጫን አልተቻለም።",
+  "notificationUpdateFailed": "ማሳወቂያውን ማዘመን አልተቻለም",
+  "notificationLoadFailed": "ማሳወቂያዎችን መጫን አልተቻለም"
 }
