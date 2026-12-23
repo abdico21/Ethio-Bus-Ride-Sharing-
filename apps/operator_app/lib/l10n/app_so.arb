@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "Baadhitaanka tigidhka fuulista",
   "scanNextTicket": "Kan xiga baadh",
   "tryAgainLabel": "Mar kale isku day",
-  "liveFleetLocationTitle": "Goobta gaadiidka tooska ah"
+  "liveFleetLocationTitle": "Goobta gaadiidka tooska ah",
+  "associationRegistrationTitle": "Diiwaangelinta ururka",
+  "registerTransportAssociation": "Diiwaangeli ururkaaga gaadiidka",
+  "emailAccount": "Akoonka iimaylka",
+  "phoneAccount": "Akoonka telefoonka",
+  "accountPassword": "Furaha akoonka",
+  "smsVerificationCode": "Koodhka xaqiijinta SMS",
+  "resendCode": "Dib u dir koodhka"
 }
