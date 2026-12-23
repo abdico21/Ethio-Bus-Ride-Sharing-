@@ -333,5 +333,14 @@
   "refundStatusApproved": "Mirkanaa'e",
   "refundStatusCompleted": "Xumurame",
   "refundStatusRejected": "Didame",
-  "adminMinorUnits": "yuunitii maallaqaa xixiqqoo"
+  "adminMinorUnits": "yuunitii maallaqaa xixiqqoo",
+  "adminTripStatusScheduled": "Saganteeffame",
+  "adminTripStatusBoarding": "Imaltoonni fe'amaa jiru",
+  "adminTripStatusInProgress": "Adeemsa irra",
+  "adminTripStatusCompleted": "Xumurame",
+  "adminTripStatusCancelled": "Haqame",
+  "adminChangeTripStatus": "Haala imala jijjiiri",
+  "adminIncidentStatusOpen": "Banaadha",
+  "adminIncidentStatusAcknowledged": "Fudhatame",
+  "adminIncidentStatusResolved": "Furame"
 }
