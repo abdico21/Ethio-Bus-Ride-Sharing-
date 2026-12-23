@@ -177,5 +177,53 @@
   "adminReporter": "ሓበሬታ ዝሃበ",
   "adminTrip": "ጉዕዞ",
   "adminGps": "GPS",
-  "adminResolution": "ፍታሕ"
+  "adminResolution": "ፍታሕ",
+  "adminSmsCodeSentTo": "ናብ {phone} ዝተላእከ ኮድ SMS ኣእትዉ።",
+  "adminSmsVerificationCode": "ናይ SMS ምርግጋጽ ኮድ",
+  "adminResendCode": "ኮድ ደጊምካ ስደድ",
+  "adminDriverApproveQuestion": "ነዚ መራሒ መኪና ተጽድቑ?",
+  "adminDriverRejectQuestion": "ነዚ ምልክታ መራሒ መኪና ትነጽጉ?",
+  "adminReviewNoteOptional": "መዘኻኸሪ ገምጋም (ኣማራጺ)",
+  "adminApproveLabel": "ኣጽድቕ",
+  "adminDriverApproved": "ምልክታ መራሒ መኪና ጸዲቑ።",
+  "adminDriverRejected": "ምልክታ መራሒ መኪና ተነጺጉ።",
+  "adminReviewFailed": "ገምጋም ኣይተዓወተን፦ {error}",
+  "adminApplicant": "ኣመልካቲ",
+  "adminLicence": "ፍቓድ መራሒ",
+  "adminLicenceClass": "ዓይነት",
+  "adminExpiry": "ዕለት ምውዳእ",
+  "adminExperienceYears": "ዓመታት ተመኩሮ፦ {years}",
+  "adminContact": "ርክብ",
+  "adminNotes": "መዘኻኸሪ",
+  "adminApproveDriver": "መራሒ መኪና ኣጽድቕ",
+  "adminAssociationApproveQuestion": "ነዚ ማሕበር ተጽድቑ?",
+  "adminAssociationRejectQuestion": "ነዚ ምልክታ ትነጽጉ?",
+  "adminAssociationApproved": "ምልክታ ማሕበር ጸዲቑ።",
+  "adminAssociationRejected": "ምልክታ ማሕበር ተነጺጉ።",
+  "adminAssociationLegalName": "ሕጋዊ ስም",
+  "adminRepresentative": "ወኪል",
+  "adminRegistration": "ምዝገባ",
+  "adminPendingLabel": "ኣብ ትጽቢት",
+  "adminNotProvided": "ኣይተዋህበን",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
