@@ -101,5 +101,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "showReportedGpsCoordinates": "Rubte GPS koordineetih baxsa"
 }
