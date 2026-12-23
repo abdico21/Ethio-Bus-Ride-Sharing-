@@ -1179,7 +1179,7 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
         ? ListView(padding: const EdgeInsets.all(20), children: [
             const Icon(Icons.assignment_turned_in_outlined, size: 52, color: Color(0xff0F6F3A)),
             const SizedBox(height: 12),
-            Text('Application status: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
+            Text('${AppLocalizations.of(context)!.applicationStatus}: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
             Text('${AppLocalizations.of(context)!.drivingLicence}: ${existing!['license_number']} • ${AppLocalizations.of(context)!.licenceClass} ${existing!['license_class']}'),
             Text('${AppLocalizations.of(context)!.drivingExperience}: ${existing!['experience_years']} ${AppLocalizations.of(context)!.yearsLabel}'),
             if (existing!['review_note'] != null) Text('${AppLocalizations.of(context)!.administratorNote}: ${existing!['review_note']}'),
