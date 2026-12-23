@@ -593,16 +593,16 @@ class _DriverAppNotificationsPageState extends State<DriverAppNotificationsPage>
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverNotifications), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.notificationLoadFailed}: ${snapshot.error}')));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotificationsYet));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
         padding: const EdgeInsets.all(12), itemCount: items.length, separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final item = Map<String,dynamic>.from(items[index] as Map);
           final unread = item['read_at'] == null;
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
-            title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+            title: Text(item['title']?.toString() ?? AppLocalizations.of(context)!.ethioBusUpdate, style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
             trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markNotificationRead)) : const Icon(Icons.check, size: 18),
           );
@@ -1180,34 +1180,34 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
             const Icon(Icons.assignment_turned_in_outlined, size: 52, color: Color(0xff0F6F3A)),
             const SizedBox(height: 12),
             Text('Application status: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
-            Text('Licence: ${existing!['license_number']} • Class ${existing!['license_class']}'),
-            Text('Experience: ${existing!['experience_years']} years'),
-            if (existing!['review_note'] != null) Text('Administrator note: ${existing!['review_note']}'),
+            Text('${AppLocalizations.of(context)!.drivingLicence}: ${existing!['license_number']} • ${AppLocalizations.of(context)!.licenceClass} ${existing!['license_class']}'),
+            Text('${AppLocalizations.of(context)!.drivingExperience}: ${existing!['experience_years']} ${AppLocalizations.of(context)!.yearsLabel}'),
+            if (existing!['review_note'] != null) Text('${AppLocalizations.of(context)!.administratorNote}: ${existing!['review_note']}'),
             const SizedBox(height: 12),
-            const Text('Your application is already on file. Contact support if your details need correction.'),
+            Text(AppLocalizations.of(context)!.driverApplicationAlreadyFiled),
           ])
         : Form(
             key: formKey,
             child: ListView(padding: const EdgeInsets.all(20), children: [
               Text(AppLocalizations.of(context)!.applyToDriveWithEthioBus, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
-              const Text('Use your own verified account. An administrator must review and approve your application before driver features are enabled.'),
+              Text(AppLocalizations.of(context)!.driverApplicationReviewNotice),
               const SizedBox(height: 18),
-              _field(licenseNumber, 'Driving licence number'),
-              _field(licenseClass, 'Licence class (e.g. B, C, D)'),
+              _field(licenseNumber, AppLocalizations.of(context)!.drivingLicenceNumber),
+              _field(licenseClass, AppLocalizations.of(context)!.licenceClassExample),
               OutlinedButton.icon(
                 onPressed: _chooseExpiry,
                 icon: const Icon(Icons.calendar_month),
-                label: Text('Licence expiry: ${expiryDate.toIso8601String().substring(0, 10)}'),
+                label: Text('${AppLocalizations.of(context)!.licenceExpiry}: ${expiryDate.toIso8601String().substring(0, 10)}'),
               ),
               const SizedBox(height: 12),
-              _field(experience, 'Driving experience (years)', type: TextInputType.number,
+              _field(experience, AppLocalizations.of(context)!.drivingExperienceYears, type: TextInputType.number,
                 validator: (value) {
                   final n = int.tryParse(value ?? '');
-                  return n == null || n < 0 || n > 60 ? 'Enter a number from 0 to 60' : null;
+                  return n == null || n < 0 || n > 60 ? AppLocalizations.of(context)!.enterExperienceRange : null;
                 }),
-              _field(phone, 'Contact phone', type: TextInputType.phone),
-              _field(notes, 'Additional information (optional)', lines: 3,
+              _field(phone, AppLocalizations.of(context)!.contactPhone,  type: TextInputType.phone),
+              _field(notes, AppLocalizations.of(context)!.additionalInformationOptional, lines: 3,
                 validator: (_) => null),
               if (error != null) Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -1216,7 +1216,7 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
               FilledButton.icon(
                 onPressed: busy ? null : _submit,
                 icon: const Icon(Icons.send),
-                label: Text(busy ? AppLocalizations.of(context)!.incidentSubmitting : 'Submit for review'),
+                label: Text(busy ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitForReview),
               ),
               if (message != null) Padding(
                 padding: const EdgeInsets.only(top: 12),
