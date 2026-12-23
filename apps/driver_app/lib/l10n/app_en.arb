@@ -101,5 +101,12 @@
   "emergencyNotice": "If anyone is in immediate danger, contact local emergency services directly. This app report is not an emergency dispatch service.",
   "myIncidentReports": "My incident reports",
   "noIncidentReports": "You have not submitted any incident reports.",
-  "statusLabel": "Status"
+  "statusLabel": "Status",
+  "markNotificationRead": "Mark read",
+  "messagePassenger": "Message passenger",
+  "passengerMessages": "Passenger messages",
+  "tryAgain": "Try again",
+  "ticketVerification": "Ticket verification",
+  "scanNextTicket": "Scan next ticket",
+  "applyToDriveWithEthioBus": "Apply to drive with Ethio Bus"
 }
