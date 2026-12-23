@@ -278,5 +278,6 @@
       }
     }
   },
-  "seatCountLabel": "kursiitte"
+  "seatCountLabel": "kursiitte",
+  "bankNameLabel": "Banki magac"
 }
