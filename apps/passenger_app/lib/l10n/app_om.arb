@@ -258,5 +258,24 @@
   "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
   "authAlreadyRegistered": "Dura galmooftee? Seeni",
   "resendConfirmationEmail": "Imeelii mirkaneessaa irra deebi'ii ergi",
-  "confirmationEmailRequested": "Teessoo kanaaf mirkaneessi eegamaa jiraate, imeeliin haaraan gaafatameera. Saanduqa imeelii fi spam ilaali."
+  "confirmationEmailRequested": "Teessoo kanaaf mirkaneessi eegamaa jiraate, imeeliin haaraan gaafatameera. Saanduqa imeelii fi spam ilaali.",
+  "seatReservedMessage": "Teessoon qabameera. Lakkoofsi qabannaa {bookingId} haalli isaa {status} dha. Kun qabannaa yeroo daqiiqaa 10 qofaaf turu dha; kaffaltiin ammaaf hin banamne, kanaaf tikitiin imalaa hin kennamne.",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "Teessoo kana qabachuun hin danda'amne: {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
