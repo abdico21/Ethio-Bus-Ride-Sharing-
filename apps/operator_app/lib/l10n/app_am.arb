@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "የመሳፈሪያ ትኬት ስካን",
   "scanNextTicket": "ቀጣዩን ስካን ያድርጉ",
   "tryAgainLabel": "እንደገና ይሞክሩ",
-  "liveFleetLocationTitle": "የተሽከርካሪዎች ቀጥታ አካባቢ"
+  "liveFleetLocationTitle": "የተሽከርካሪዎች ቀጥታ አካባቢ",
+  "associationRegistrationTitle": "የማህበር ምዝገባ",
+  "registerTransportAssociation": "የትራንስፖርት ማህበርዎን ይመዝግቡ",
+  "emailAccount": "የኢሜይል መለያ",
+  "phoneAccount": "የስልክ መለያ",
+  "accountPassword": "የመለያ የይለፍ ቃል",
+  "smsVerificationCode": "የSMS ማረጋገጫ ኮድ",
+  "resendCode": "ኮዱን እንደገና ላክ"
 }
