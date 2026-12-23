@@ -52,5 +52,20 @@
   "adminNavSafety": "Badbaadada",
   "adminNavApplications": "Codsiyada",
   "adminNavDrivers": "Darawallada",
-  "adminNavCallCenter": "Xarunta wicitaanka"
+  "adminNavCallCenter": "Xarunta wicitaanka",
+  "adminMetricTotalUsers": "Wadarta isticmaalayaasha",
+  "adminMetricPendingUsers": "Isticmaalayaasha sugaya",
+  "adminMetricPendingOperators": "Hawlwadeennada sugaya",
+  "adminMetricPendingVehicles": "Gaadiidka sugaya",
+  "adminMetricActiveTrips": "Safarrada socda",
+  "adminMetricConfirmedBookings": "Boos celin la xaqiijiyey",
+  "adminMetricSuccessfulPayments": "Lacag-bixinnada guulaystay",
+  "adminMetricAcceptedScans": "Sawirrada QR ee la aqbalay",
+  "adminPhoneVerification": "Xaqiijinta telefoonka",
+  "adminPhoneVerificationDescription": "Dib u eeg lambarrada telefoonka kaddib hubin madax-bannaan. SMS lama diro.",
+  "adminRefunds": "Joojinta boos celinta iyo lacag celinta",
+  "adminRefundsDescription": "Dib u eeg codsiyada rakaabka; diiwaangeli lacag celinta kaddib bixinta dibadda.",
+  "adminReviewAction": "Dib u eeg",
+  "adminApproveActivate": "Ansixi / hawlgeli",
+  "adminReject": "Diid"
 }
