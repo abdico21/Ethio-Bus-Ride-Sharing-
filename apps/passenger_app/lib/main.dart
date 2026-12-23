@@ -1008,8 +1008,11 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
       if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.myReportsEmpty));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
+        final l10n = AppLocalizations.of(context)!;
+        final category = <String, String>{'medical': l10n.medicalEmergency, 'accident': l10n.accident, 'safety': l10n.safetyConcern, 'vehicle_breakdown': l10n.vehicleBreakdown, 'road_hazard': l10n.roadHazard, 'other': l10n.other}[item['category']?.toString()] ?? item['category']?.toString() ?? l10n.other;
+        final severity = <String, String>{'low': l10n.low, 'medium': l10n.medium, 'high': l10n.high, 'critical': l10n.critical}[item['severity']?.toString()] ?? item['severity']?.toString() ?? '';
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
-          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\n${AppLocalizations.of(context)!.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+          title: Text('$category • $severity'), subtitle: Text('${item['description']}\n${l10n.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
       });
     }),
   );
