@@ -147,5 +147,20 @@
   "registrationNumber": "Registration lakqo",
   "representativeContactPhone": "Wakilih qimbis telefoon",
   "additionalInformationOptional": "Dabalih macluumaad (ikhtiyaari)",
-  "submitAssociationApplication": "Iyyata dir"
+  "submitAssociationApplication": "Iyyata dir",
+  "operatorVerifyTransferBankStatement": "Dabarsah inkih bank statement rasmih addat xaqiiji. Screenshot kee passenger message qasrih settlement xaqiijak mali.",
+  "operatorCouldNotLoadTransferQueue": "Transfer queue load abaanam duude wayte",
+  "operatorNoTransfersAwaitingReview": "Review sugte bank transfer mali.",
+  "operatorPassengerLabel": "Passenger",
+  "operatorSeatLabel": "Seat",
+  "operatorSendingBankLabel": "Sending bank",
+  "operatorUnknownLegacyBank": "Maqan (app duudih version)",
+  "operatorTransferReferenceLabel": "Transfer reference",
+  "operatorSenderLabel": "Sender",
+  "operatorAccountEndingLabel": "account elle xabba",
+  "operatorSubmittedLabel": "Submit abte",
+  "operatorDepartureLabel": "Departure",
+  "operatorDepartureUnavailable": "Departure waqdi mali",
+  "operatorBookingStatusLabel": "Booking status",
+  "operatorReviewNoteLabel": "Review note"
 }
