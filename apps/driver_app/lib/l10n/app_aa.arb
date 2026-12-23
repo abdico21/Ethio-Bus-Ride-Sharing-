@@ -101,5 +101,12 @@
   "emergencyNotice": "Qof balaa degdeg abbaak, gita degdeg adeeg fanah toos gex. Tama app waris degdeg dispatch ma.",
   "myIncidentReports": "Yi maqnisso warisitte",
   "noIncidentReports": "Maqnisso waris rubem mali.",
-  "statusLabel": "Caddo"
+  "statusLabel": "Caddo",
+  "markNotificationRead": "Akah yemeqemteh asta",
+  "messagePassenger": "Geytih farmo rub",
+  "passengerMessages": "Geytih farmoyta",
+  "tryAgain": "Takkayih fanah elle",
+  "ticketVerification": "Ticketi xaqiijiyya",
+  "scanNextTicket": "Duma ticket scan",
+  "applyToDriveWithEthioBus": "Ethio Busih wadiriyya abtah abey"
 }
