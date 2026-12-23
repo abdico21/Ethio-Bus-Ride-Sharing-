@@ -101,5 +101,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "showReportedGpsCoordinates": "Muuji isku-duwayaasha GPS ee la soo sheegay"
 }
