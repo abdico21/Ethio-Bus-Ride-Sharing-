@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
   "authSignInSecurely": "Nageenyaan seeni",
   "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
-  "authAlreadyRegistered": "Dura galmooftee? Seeni"
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "resendConfirmationEmail": "Imeelii mirkaneessaa irra deebi'ii ergi",
+  "confirmationEmailRequested": "Teessoo kanaaf mirkaneessi eegamaa jiraate, imeeliin haaraan gaafatameera. Saanduqa imeelii fi spam ilaali."
 }
