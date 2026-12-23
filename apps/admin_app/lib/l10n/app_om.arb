@@ -67,5 +67,9 @@
   "adminRefundsDescription": "Gaaffii imaltootaa ilaali; kaffaltiin alaa erga raawwatamee booda deebii galmeessi.",
   "adminReviewAction": "Qoradhu",
   "adminApproveActivate": "Mirkaneessi / hojii jalqabi",
-  "adminReject": "Didi"
+  "adminReject": "Didi",
+  "adminRegisteredAccounts": "Herrega galmaa'an",
+  "adminUnnamed": "Maqaan hin kennamne",
+  "adminPhoneNotProvided": "Lakkoofsi bilbilaa hin kennamne",
+  "adminCouldNotUpdateNotification": "Beeksisa haaromsuun hin danda'amne"
 }
