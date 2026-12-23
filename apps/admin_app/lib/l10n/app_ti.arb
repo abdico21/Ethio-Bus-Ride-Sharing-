@@ -43,5 +43,14 @@
   "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
   "authSignInSecurely": "ብውሑስ እቶ",
   "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
-  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ"
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "adminNavOverview": "ሓፈሻዊ ርእይቶ",
+  "adminNavUsers": "ተጠቀምቲ",
+  "adminNavFleet": "ተሽከርከርቲ",
+  "adminNavTrips": "ጉዕዞታት",
+  "adminNavActivity": "ንጥፈታት",
+  "adminNavSafety": "ድሕነት",
+  "adminNavApplications": "መመልከቲታት",
+  "adminNavDrivers": "ሹፌራት",
+  "adminNavCallCenter": "ማእከል ጻውዒት"
 }
