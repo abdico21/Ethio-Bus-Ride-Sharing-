@@ -127,5 +127,8 @@
   "enterExperienceRange": "ካብ 0 ክሳብ 60 ዘሎ ቁጽሪ ኣእቱ",
   "contactPhone": "ስልኪ ርክብ",
   "additionalInformationOptional": "ተወሳኺ ሓበሬታ (ኣማራጺ)",
-  "submitForReview": "ንግምገማ ኣቕርብ"
+  "submitForReview": "ንግምገማ ኣቕርብ",
+  "driverChatSafetyNotice": "ነዚ ዕላል እዚ ነዚ ጉዕዞ ንምውህሃድ ጥራይ ተጠቐመሉ። መሕለፊ ቃል፣ ናይ ሓደ ግዜ ኮድ ወይ ናይ ክፍሊት ኮድ ፈጺምካ ኣይትሕተት።",
+  "driverNoMessagesYet": "ገና መልእኽቲ የለን።",
+  "driverWriteTripMessage": "መልእኽቲ ጉዕዞ ጸሓፍ"
 }
