@@ -1063,7 +1063,7 @@ class _OperatorScannerState extends State<OperatorScanner> {
               icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
             ),
             const SizedBox(height: 8),
-            const Text('Do not board a passenger until the server returns ACCEPTED.', textAlign: TextAlign.center),
+            Text(AppLocalizations.of(context)!.operatorBoardingSafetyNotice, textAlign: TextAlign.center),
           ])),
         ]),
       );
@@ -1142,13 +1142,13 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveFleetLocationTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load fleet location: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorFleetLocationLoadError(snapshot.error.toString()))));
       final data = snapshot.data!;
       final lat = (data['latitude'] as num?)?.toDouble(); final lon = (data['longitude'] as num?)?.toDouble();
       final hasPoint = lat != null && lon != null; final point = hasPoint ? LatLng(lat, lon) : const LatLng(9.03, 38.74);
       final fresh = data['location_is_fresh'] == true;
       return ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, children: [Chip(label: Text('Trip ${data['trip_status']}')), Chip(label: Text(!hasPoint ? 'No GPS yet' : fresh ? 'Live location' : 'Stale location'))]),
+        Wrap(spacing: 8, children: [Chip(label: Text(AppLocalizations.of(context)!.operatorTripStatusLabel(data['trip_status']?.toString() ?? ''))), Chip(label: Text(!hasPoint ? AppLocalizations.of(context)!.operatorNoGpsYet : fresh ? AppLocalizations.of(context)!.operatorLiveLocation : AppLocalizations.of(context)!.operatorStaleLocation))]),
         const SizedBox(height: 12),
         SizedBox(height: 420, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6), children: [
           TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'org.ethiobus.operator'),
@@ -1156,8 +1156,8 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
           RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
         ]))),
         const SizedBox(height: 12),
-        Text(hasPoint ? 'Last update: ${data['recorded_at'] ?? data['captured_at'] ?? 'Unknown'}' : 'The assigned driver has not shared a GPS position yet.'),
-        const Text('This map refreshes every 20 seconds while open. GPS sharing requires the driver app to remain active.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(hasPoint ? AppLocalizations.of(context)!.operatorLastGpsUpdate((data['recorded_at'] ?? data['captured_at'] ?? 'Unknown').toString()) : AppLocalizations.of(context)!.operatorDriverGpsMissing),
+        Text(AppLocalizations.of(context)!.operatorFleetMapRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)),
       ]);
     }),
   );
@@ -1206,7 +1206,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
         : 'Transfer rejected. Booking was not confirmed.')));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorReviewFailed(e.toString()))));
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> viewProof(String objectPath) async {
@@ -1236,7 +1236,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open private proof image: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.operatorPrivateProofOpenFailed(e.toString()))),
       );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -1315,19 +1315,19 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
     setState(() => busy = true);
     try {
       await widget.api.acknowledgeIncident(id);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident acknowledged.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorIncidentAcknowledged)));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not acknowledge incident: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorIncidentAcknowledgeFailed(e.toString()))));
     } finally { if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.fleetSafetyIncidents), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load fleet incidents: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.operatorIncidentsLoadFailed(snapshot.error.toString()))));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No incidents reported for your fleet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.operatorNoFleetIncidents));
       return RefreshIndicator(onRefresh: refresh, child: ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         final open = item['status'] == 'open';
