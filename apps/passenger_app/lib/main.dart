@@ -367,13 +367,13 @@ class _PassengerHomeState extends State<PassengerHome> {
             content: DropdownButtonFormField<String>(
               value: Localizations.localeOf(context).languageCode,
               decoration: InputDecoration(labelText: AppLocalizations.of(context)!.chooseLanguage),
-              items: const [
-                DropdownMenuItem(value: 'en', child: Text('English')),
-                DropdownMenuItem(value: 'am', child: Text('አማርኛ')),
-                DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
-                DropdownMenuItem(value: 'ti', child: Text('ትግርኛ')),
-                DropdownMenuItem(value: 'so', child: Text('Soomaali')),
-                DropdownMenuItem(value: 'aa', child: Text('Qafar af')),
+              items: [
+                DropdownMenuItem(value: 'en', child: Text(AppLocalizations.of(context)!.english)),
+                DropdownMenuItem(value: 'am', child: Text(AppLocalizations.of(context)!.amharic)),
+                DropdownMenuItem(value: 'om', child: Text(AppLocalizations.of(context)!.afaanOromo)),
+                DropdownMenuItem(value: 'ti', child: Text(AppLocalizations.of(context)!.tigrinya)),
+                DropdownMenuItem(value: 'so', child: Text(AppLocalizations.of(context)!.somali)),
+                DropdownMenuItem(value: 'aa', child: Text(AppLocalizations.of(context)!.afar)),
               ],
               onChanged: (code) {
                 if (code != null) passengerLocaleSetter?.call(code);
