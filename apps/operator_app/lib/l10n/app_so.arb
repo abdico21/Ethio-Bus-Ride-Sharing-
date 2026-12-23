@@ -117,5 +117,22 @@
   "phoneAccount": "Akoonka telefoonka",
   "accountPassword": "Furaha akoonka",
   "smsVerificationCode": "Koodhka xaqiijinta SMS",
-  "resendCode": "Dib u dir koodhka"
+  "resendCode": "Dib u dir koodhka",
+  "operatorLabel": "Hawl-wadeen",
+  "operatorStatus": "Xaalad",
+  "vehicleCount": "gaadiid",
+  "vehicleLabel": "Gaadiid",
+  "seatCountLabel": "kuraas",
+  "originLabel": "Meesha laga baxo",
+  "destinationLabel": "Meesha loo socdo",
+  "driverLabel": "Darawal",
+  "notAssigned": "Lama qoondeyn",
+  "tripManifestLoadFailed": "Lama soo rari karin liiska safarka",
+  "confirmedLabel": "La xaqiijiyey",
+  "boardedLabel": "Raacay",
+  "remainingLabel": "Haray",
+  "openLiveFleetMap": "Fur khariidadda gaadiidka tooska ah",
+  "noConfirmedPassengers": "Ma jiraan rakaab la xaqiijiyey",
+  "confirmedBookingsAppearHere": "Boosaska la xaqiijiyey halkan ayay ka muuqan doonaan.",
+  "operatorReadOnlyBoardingNotice": "Tani waa muuqaal akhris-keliya ah oo hawl-wadeenka ah. Raacidda rakaabka waxaa diiwaangeliya iskaanka tigidhka ee server-ku xaqiijiyo."
 }
