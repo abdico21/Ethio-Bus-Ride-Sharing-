@@ -177,5 +177,53 @@
   "adminReporter": "Qofka soo sheegay",
   "adminTrip": "Safar",
   "adminGps": "GPS",
-  "adminResolution": "Xallin"
+  "adminResolution": "Xallin",
+  "adminSmsCodeSentTo": "Geli koodhka SMS ee loo diray {phone}.",
+  "adminSmsVerificationCode": "Koodhka xaqiijinta SMS",
+  "adminResendCode": "Dib u dir koodhka",
+  "adminDriverApproveQuestion": "Ma ansixinaysaa darawalkan?",
+  "adminDriverRejectQuestion": "Ma diidaysaa codsiga darawalkan?",
+  "adminReviewNoteOptional": "Qoraal dib-u-eegis (ikhtiyaari)",
+  "adminApproveLabel": "Ansixi",
+  "adminDriverApproved": "Codsiga darawalka waa la ansixiyay.",
+  "adminDriverRejected": "Codsiga darawalka waa la diiday.",
+  "adminReviewFailed": "Dib-u-eegistu way fashilantay: {error}",
+  "adminApplicant": "Codsade",
+  "adminLicence": "Liisanka darawalnimada",
+  "adminLicenceClass": "Fasalka",
+  "adminExpiry": "Dhacitaanka",
+  "adminExperienceYears": "Khibrad: {years} sano",
+  "adminContact": "Xiriir",
+  "adminNotes": "Qoraallo",
+  "adminApproveDriver": "Ansixi darawalka",
+  "adminAssociationApproveQuestion": "Ma ansixinaysaa ururkan?",
+  "adminAssociationRejectQuestion": "Ma diidaysaa codsigan?",
+  "adminAssociationApproved": "Codsiga ururka waa la ansixiyay.",
+  "adminAssociationRejected": "Codsiga ururka waa la diiday.",
+  "adminAssociationLegalName": "Magaca sharciga",
+  "adminRepresentative": "Wakiil",
+  "adminRegistration": "Diiwaangelin",
+  "adminPendingLabel": "Sugaya",
+  "adminNotProvided": "Lama bixin",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
