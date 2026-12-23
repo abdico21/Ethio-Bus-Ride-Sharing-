@@ -587,10 +587,10 @@ class _DriverAppNotificationsPageState extends State<DriverAppNotificationsPage>
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   Future<void> markRead(String id) async {
     try { await widget.api.markNotificationRead(id); await refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.errorLabel}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverNotifications), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
@@ -604,7 +604,7 @@ class _DriverAppNotificationsPageState extends State<DriverAppNotificationsPage>
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
             title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
-            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: const Text('Mark read')) : const Icon(Icons.check, size: 18),
+            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markNotificationRead)) : const Icon(Icons.check, size: 18),
           );
         },
       ));
@@ -807,7 +807,7 @@ class _PassengerTile extends StatelessWidget {
         title: Text('${passenger['passenger_name'] ?? 'Passenger'}'),
         subtitle: Text(subtitle),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(tooltip: 'Message passenger', icon: const Icon(Icons.chat_bubble_outline),
+          IconButton(tooltip: AppLocalizations.of(context)!.messagePassenger, icon: const Icon(Icons.chat_bubble_outline),
             onPressed: passenger['booking_id'] == null ? null : () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => DriverBookingChatPage(api: api, bookingId: '${passenger['booking_id']}')))),
           Icon(boarded ? Icons.check_circle : Icons.confirmation_number_outlined,
@@ -852,7 +852,7 @@ class _DriverBookingChatPageState extends State<DriverBookingChatPage> {
     } finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Passenger messages')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.passengerMessages)),
     body: Column(children: [
       const Padding(padding: EdgeInsets.all(10), child: Text('Use chat only for coordinating this trip. Never request passwords, OTPs or payment codes.', style: TextStyle(fontSize: 12))),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
@@ -907,7 +907,7 @@ class _ErrorView extends StatelessWidget {
       const SizedBox(height: 12),
       Text(message, textAlign: TextAlign.center),
       const SizedBox(height: 12),
-      OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+      OutlinedButton(onPressed: onRetry, child: Text(AppLocalizations.of(context)!.tryAgain)),
     ]),
   ));
 }
@@ -962,7 +962,7 @@ class _TicketScannerState extends State<TicketScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ticket verification')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.ticketVerification)),
     body: Column(children: [
       Expanded(child: MobileScanner(controller: controller, onDetect: handle)),
       Padding(
@@ -976,7 +976,7 @@ class _TicketScannerState extends State<TicketScanner> {
               setState(() { verified = false; message = 'Align the passenger ticket QR inside the frame.'; resultColor = Colors.black; });
               await controller.start();
             },
-            icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan next ticket'),
+            icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
           ),
           const Text('Offline scans are never accepted. Server confirmation is required for boarding.', textAlign: TextAlign.center),
         ]),
@@ -1172,7 +1172,7 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Driver application')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverApplication)),
     body: loading
       ? const Center(child: CircularProgressIndicator())
       : existing != null
@@ -1189,7 +1189,7 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
         : Form(
             key: formKey,
             child: ListView(padding: const EdgeInsets.all(20), children: [
-              Text('Apply to drive with Ethio Bus', style: Theme.of(context).textTheme.headlineSmall),
+              Text(AppLocalizations.of(context)!.applyToDriveWithEthioBus, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
               const Text('Use your own verified account. An administrator must review and approve your application before driver features are enabled.'),
               const SizedBox(height: 18),
