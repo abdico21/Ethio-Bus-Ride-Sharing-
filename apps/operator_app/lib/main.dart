@@ -817,7 +817,6 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
           vehicleId = compatibleVehicles().first['id'].toString();
         }
         driverId ??= drivers.first['id'].toString();
-        final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
         return ListView(padding: const EdgeInsets.all(16), children: [
           Text(AppLocalizations.of(context)!.scheduleTripIntro),
           const SizedBox(height: 16),
