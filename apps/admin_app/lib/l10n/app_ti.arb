@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "ተጓዓዛይ"
+  "adminPassenger": "ተጓዓዛይ",
+  "callCenterStatusRequested": "ተሓቲቱ",
+  "callCenterStatusAssigned": "ተመዲቡ",
+  "callCenterStatusInProgress": "ብመስርሕ ላይ",
+  "callCenterStatusBookingInProgress": "ምዝገባ ብመስርሕ ላይ",
+  "callCenterStatusCompleted": "ተዛዚሙ",
+  "callCenterStatusCancelled": "ተሰሪዙ",
+  "callCenterActionAssign": "መድብ",
+  "callCenterActionInProgress": "ብመስርሕ ላይ ግበር",
+  "callCenterActionComplete": "ዛዝም",
+  "callCenterActionCancel": "ሰርዝ"
 }
