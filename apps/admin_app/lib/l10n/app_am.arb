@@ -333,5 +333,14 @@
   "refundStatusApproved": "ጸድቋል",
   "refundStatusCompleted": "ተጠናቋል",
   "refundStatusRejected": "ውድቅ ተደርጓል",
-  "adminMinorUnits": "ትንንሽ የገንዘብ ክፍሎች"
+  "adminMinorUnits": "ትንንሽ የገንዘብ ክፍሎች",
+  "adminTripStatusScheduled": "የተያዘ",
+  "adminTripStatusBoarding": "መሳፈር በሂደት ላይ",
+  "adminTripStatusInProgress": "በሂደት ላይ",
+  "adminTripStatusCompleted": "ተጠናቋል",
+  "adminTripStatusCancelled": "ተሰርዟል",
+  "adminChangeTripStatus": "የጉዞ ሁኔታን ቀይር",
+  "adminIncidentStatusOpen": "ክፍት",
+  "adminIncidentStatusAcknowledged": "ተቀባይነት አግኝቷል",
+  "adminIncidentStatusResolved": "ተፈትቷል"
 }
