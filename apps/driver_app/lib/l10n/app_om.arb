@@ -101,5 +101,12 @@
   "emergencyNotice": "Namni balaa hatattamaa keessa jiru yoo jiraate, tajaajila balaa naannoo kallattiin qunnami. Gabaasni appii kun tajaajila ergaa balaa miti.",
   "myIncidentReports": "Gabaasa rakkoo koo",
   "noIncidentReports": "Gabaasa rakkoo hin dhiyeessine.",
-  "statusLabel": "Haala"
+  "statusLabel": "Haala",
+  "markNotificationRead": "Akka dubbifameetti mallatteessi",
+  "messagePassenger": "Imaltootaaf ergaa ergi",
+  "passengerMessages": "Ergaawwan imaltootaa",
+  "tryAgain": "Irra deebi'ii yaali",
+  "ticketVerification": "Mirkaneessa tikitii",
+  "scanNextTicket": "Tikitii itti aanu sakani",
+  "applyToDriveWithEthioBus": "Ethio Bus waliin konkolaachisuuf iyyadhu"
 }
