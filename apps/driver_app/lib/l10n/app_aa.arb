@@ -127,5 +127,8 @@
   "enterExperienceRange": "0 ilaa 60 lakqo gex",
   "contactPhone": "Qimbis telefoon",
   "additionalInformationOptional": "Dabalih macluumaad (ikhtiyaari)",
-  "submitForReview": "Gamaaggama fanah dir"
+  "submitForReview": "Gamaaggama fanah dir",
+  "driverChatSafetyNotice": "Chat taama safarih qindeessak taama. Password, one-time code kee payment code hinnay essera.",
+  "driverNoMessagesYet": "Elle xayyowte message mali.",
+  "driverWriteTripMessage": "Safar message cul"
 }
