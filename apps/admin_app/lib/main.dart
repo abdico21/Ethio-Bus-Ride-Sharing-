@@ -518,10 +518,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminRegisterOperator),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: owner, decoration: const InputDecoration(labelText: 'Active operator user'), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
-            TextField(controller: legal, decoration: const InputDecoration(labelText: 'Legal name')),
-            TextField(controller: display, decoration: const InputDecoration(labelText: 'Display name')),
-            TextField(controller: reg, decoration: const InputDecoration(labelText: 'Registration number (optional)')),
+            DropdownButtonFormField<String>(initialValue: owner, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveOperatorUser), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
+            TextField(controller: legal, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminLegalName)),
+            TextField(controller: display, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDisplayName)),
+            TextField(controller: reg, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminRegistrationNumberOptional)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, owner != null && legal.text.trim().length >= 2 && display.text.trim().length >= 2), child: const Text('Create'))])));
         if (ok == true && owner != null) { await widget.api.createOperator(ownerUserId: owner!, legalName: legal.text.trim(), displayName: display.text.trim(), registrationNumber: reg.text.trim().isEmpty ? null : reg.text.trim()); message('Operator registered.'); }
@@ -535,10 +535,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminRegisterVehicle),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: operatorId, decoration: const InputDecoration(labelText: 'Operator'), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
-            TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Plate number')),
-            TextField(controller: type, decoration: const InputDecoration(labelText: 'Vehicle type')),
-            TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Seat capacity')),
+            DropdownButtonFormField<String>(initialValue: operatorId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOperator), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminPlateNumber)),
+            TextField(controller: type, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminVehicleType)),
+            TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCapacity)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, operatorId != null && plate.text.trim().length >= 3 && type.text.trim().length >= 2 && (int.tryParse(seats.text) ?? 0) > 0), child: const Text('Create'))])));
         if (ok == true && operatorId != null) { await widget.api.createVehicle(operatorId: operatorId!, plateNumber: plate.text.trim().toUpperCase(), vehicleType: type.text.trim(), seatCapacity: int.parse(seats.text)); message('Vehicle registered as pending verification.'); }
@@ -554,10 +554,10 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminCreateRoute),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: origin, decoration: const InputDecoration(labelText: 'Origin station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
-            DropdownButtonFormField<String>(initialValue: destination, decoration: const InputDecoration(labelText: 'Destination station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
-            DropdownButtonFormField<String?>(initialValue: operatorId, decoration: const InputDecoration(labelText: 'Operator (optional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Open route')), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
-            TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Distance in km (optional)')),
+            DropdownButtonFormField<String>(initialValue: origin, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOriginStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
+            DropdownButtonFormField<String>(initialValue: destination, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDestinationStation), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
+            DropdownButtonFormField<String?>(initialValue: operatorId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminOptionalOperator), items: [const DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.adminOpenRoute)), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
+            TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDistanceKmOptional)),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
         if (ok == true && origin != null && destination != null) { await widget.api.createRoute(originStationId: origin!, destinationStationId: destination!, operatorId: operatorId, distanceKm: distance.text.trim().isEmpty ? null : double.parse(distance.text)); message('Route created.'); }
@@ -590,14 +590,14 @@ class _FleetPageState extends State<FleetPage> {
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.adminScheduleTrip),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
-            DropdownButtonFormField<String>(key: ValueKey(routeId), initialValue: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
-            DropdownButtonFormField<String>(initialValue: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
-            TextField(controller: departure, decoration: const InputDecoration(labelText: 'Departure ISO 8601 (include timezone)', hintText: '2027-01-15T08:00:00+03:00')),
-            TextField(controller: arrival, decoration: const InputDecoration(labelText: 'Arrival estimate ISO 8601 (optional)')),
-            TextField(controller: fare, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Fare in ETB (e.g. 250.00)')),
-            TextField(controller: seats, maxLines: 3, decoration: const InputDecoration(labelText: 'Actual seat codes, comma-separated', hintText: '1A, 1B, 2A, 2B')),
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text('Enter one real seat code for every seat in the selected vehicle.', style: TextStyle(fontSize: 12))),
+            DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
+            DropdownButtonFormField<String>(key: ValueKey(routeId), initialValue: vehicleId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
+            DropdownButtonFormField<String>(initialValue: driverId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name'].toString()))).toList(), onChanged: (v) => setD(() => driverId = v)),
+            TextField(controller: departure, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminDepartureTimezone, hintText: '2027-01-15T08:00:00+03:00')),
+            TextField(controller: arrival, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminArrivalEstimateOptional)),
+            TextField(controller: fare, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminFareEtb)),
+            TextField(controller: seats, maxLines: 3, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCodes, hintText: '1A, 1B, 2A, 2B')),
+            const Padding(padding: EdgeInsets.only(top: 8), child: Text('${AppLocalizations.of(context)!.adminSeatCodeGuidance}', style: TextStyle(fontSize: 12))),
           ])),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () {
             final dep = DateTime.tryParse(departure.text.trim());
@@ -608,7 +608,7 @@ class _FleetPageState extends State<FleetPage> {
             final cap = vehicles.firstWhere((v) => v['id'].toString() == vehicleId)['seat_capacity'] as int;
             final hasZone = (String value) => value.endsWith('Z') || RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(value);
             Navigator.pop(ctx, routeId != null && vehicleId != null && driverId != null && dep != null && hasZone(departure.text.trim()) && (arrText.isEmpty || (arr != null && hasZone(arrText) && arr.isAfter(dep))) && fareValue != null && fareValue >= 0 && codes.length == cap && codes.toSet().length == codes.length && codes.every((c) => c.length <= 20));
-          }, child: const Text('Schedule'))])));
+          }, child: Text(AppLocalizations.of(context)!.adminSchedule))])));
         if (ok == true && routeId != null && vehicleId != null && driverId != null) {
           final codes = seats.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
           final fareMinor = (double.parse(fare.text.trim()) * 100).round();
@@ -622,8 +622,8 @@ class _FleetPageState extends State<FleetPage> {
   }
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [
-      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text('Operators')), ButtonSegment(value: 'vehicles', label: Text('Vehicles')), ButtonSegment(value: 'routes', label: Text('Routes')), ButtonSegment(value: 'trips', label: Text('Trips'))], selected: {kind}, onSelectionChanged: (v) => load(v.first)))),
-      IconButton(tooltip: 'Add record', onPressed: addRecord, icon: const Icon(Icons.add_circle_outline)),
+      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'operators', label: Text(AppLocalizations.of(context)!.adminOperators)), ButtonSegment(value: 'vehicles', label: Text(AppLocalizations.of(context)!.adminVehicles)), ButtonSegment(value: 'routes', label: Text(AppLocalizations.of(context)!.adminRoutes)), ButtonSegment(value: 'trips', label: Text(AppLocalizations.of(context)!.adminTrips))], selected: {kind}, onSelectionChanged: (v) => load(v.first)))),
+      IconButton(tooltip: AppLocalizations.of(context)!.adminAddRecord, onPressed: addRecord, icon: const Icon(Icons.add_circle_outline)),
       IconButton(tooltip: 'Manage cities and stations', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDataPage(api: widget.api))), icon: const Icon(Icons.location_city)),
     ])),
     Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
