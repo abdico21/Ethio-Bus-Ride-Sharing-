@@ -134,5 +134,18 @@
   "openLiveFleetMap": "Basitteh live map elle",
   "noConfirmedPassengers": "Xaqiijimte qaxaali mali",
   "confirmedBookingsAppearHere": "Xaqiijimte boox qimbissem tama fanah yuble.",
-  "operatorReadOnlyBoardingNotice": "Tama operatorih qaddo-kaxxa wagitta. Qaxaali gufaanam serverih ticket scan xaqiijiteh lakal qaddimte."
+  "operatorReadOnlyBoardingNotice": "Tama operatorih qaddo-kaxxa wagitta. Qaxaali gufaanam serverih ticket scan xaqiijiteh lakal qaddimte.",
+  "operatorRepresentativeAccountNotice": "Ku wakil account abteh ama elle gex. Iyyata admin elle wagta fanah sugte.",
+  "representativePhone": "Wakilih telefoon",
+  "representativeEmail": "Wakilih email",
+  "passwordMinimumLength": "8 xarafih lakqo isticmaal",
+  "createRepresentativeAccount": "Wakilih account ab",
+  "enterSmsCodeSentTo": "Tama fanah dirimte SMS xaqiijinte koodh gal:",
+  "associationPendingReviewNotice": "Association iyyata admin elle wagta fanah sugte.",
+  "associationLegalName": "Associationih sharci magac",
+  "associationDisplayName": "Associationih yuble magac",
+  "registrationNumber": "Registration lakqo",
+  "representativeContactPhone": "Wakilih qimbis telefoon",
+  "additionalInformationOptional": "Dabalih macluumaad (ikhtiyaari)",
+  "submitAssociationApplication": "Iyyata dir"
 }
