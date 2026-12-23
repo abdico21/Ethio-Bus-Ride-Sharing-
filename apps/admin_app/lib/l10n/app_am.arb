@@ -43,5 +43,14 @@
   "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
   "authSignInSecurely": "በደህና ይግቡ",
   "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
-  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ"
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "adminNavOverview": "አጠቃላይ እይታ",
+  "adminNavUsers": "ተጠቃሚዎች",
+  "adminNavFleet": "ተሽከርካሪዎች",
+  "adminNavTrips": "ጉዞዎች",
+  "adminNavActivity": "እንቅስቃሴ",
+  "adminNavSafety": "ደህንነት",
+  "adminNavApplications": "ማመልከቻዎች",
+  "adminNavDrivers": "አሽከርካሪዎች",
+  "adminNavCallCenter": "የጥሪ ማዕከል"
 }
