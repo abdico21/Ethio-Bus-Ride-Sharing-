@@ -333,5 +333,14 @@
   "refundStatusApproved": "ጸዲቑ",
   "refundStatusCompleted": "ተዛዚሙ",
   "refundStatusRejected": "ተነጺጉ",
-  "adminMinorUnits": "ንኡሳን ኣሃዱታት ገንዘብ"
+  "adminMinorUnits": "ንኡሳን ኣሃዱታት ገንዘብ",
+  "adminTripStatusScheduled": "ተመዲቡ",
+  "adminTripStatusBoarding": "ተጓዓዝቲ ይሳፈሩ ኣለዉ",
+  "adminTripStatusInProgress": "ኣብ ምንቅስቓስ",
+  "adminTripStatusCompleted": "ተዛዚሙ",
+  "adminTripStatusCancelled": "ተሰሪዙ",
+  "adminChangeTripStatus": "ኩነታት ጉዕዞ ቀይር",
+  "adminIncidentStatusOpen": "ክፉት",
+  "adminIncidentStatusAcknowledged": "ተቐባልነት ረኺቡ",
+  "adminIncidentStatusResolved": "ተፈቲሑ"
 }
