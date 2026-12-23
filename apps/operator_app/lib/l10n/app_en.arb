@@ -134,5 +134,18 @@
   "openLiveFleetMap": "Open live fleet map",
   "noConfirmedPassengers": "No confirmed passengers",
   "confirmedBookingsAppearHere": "Confirmed bookings will appear here.",
-  "operatorReadOnlyBoardingNotice": "This is a read-only operator view. Boarding is recorded by server-verified ticket scans."
+  "operatorReadOnlyBoardingNotice": "This is a read-only operator view. Boarding is recorded by server-verified ticket scans.",
+  "operatorRepresentativeAccountNotice": "Create or sign in to your representative account. Applications remain pending until an administrator reviews them.",
+  "representativePhone": "Representative phone",
+  "representativeEmail": "Representative email",
+  "passwordMinimumLength": "Use at least 8 characters",
+  "createRepresentativeAccount": "Create representative account",
+  "enterSmsCodeSentTo": "Enter the SMS verification code sent to",
+  "associationPendingReviewNotice": "Association applications remain pending until an administrator reviews them.",
+  "associationLegalName": "Association legal name",
+  "associationDisplayName": "Association display name",
+  "registrationNumber": "Registration number",
+  "representativeContactPhone": "Representative contact phone",
+  "additionalInformationOptional": "Additional information (optional)",
+  "submitAssociationApplication": "Submit application"
 }
