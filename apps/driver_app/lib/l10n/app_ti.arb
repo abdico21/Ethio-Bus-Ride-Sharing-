@@ -101,5 +101,12 @@
   "emergencyNotice": "ሓደ ሰብ ኣብ ቅልጡፍ ሓደጋ እንተሃልዩ፣ ናይ ከባቢ ህጹጽ ኣገልግሎት ብቐጥታ ርኸብ። እዚ ኣፕ ናይ ህጹጽ ምልኣኽ ኣገልግሎት ኣይኮነን።",
   "myIncidentReports": "ጸብጻባተይ ፍጻመ",
   "noIncidentReports": "ምንም ጸብጻብ ፍጻመ ኣየቕረብካን።",
-  "statusLabel": "ኩነታት"
+  "statusLabel": "ኩነታት",
+  "markNotificationRead": "ከም ዝተነበበ ምልክት ግበር",
+  "messagePassenger": "ንተጓዓዛይ መልእኽቲ ስደድ",
+  "passengerMessages": "መልእኽትታት ተጓዓዝቲ",
+  "tryAgain": "እንደገና ፈትን",
+  "ticketVerification": "ምርግጋጽ ቲኬት",
+  "scanNextTicket": "ቀጻሊ ቲኬት ስካን ግበር",
+  "applyToDriveWithEthioBus": "ምስ ኢትዮ ባስ ንምዝዋር ኣመልክት"
 }
