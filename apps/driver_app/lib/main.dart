@@ -1070,7 +1070,7 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text(AppLocalizations.of(context)!.noIncidentReports));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noIncidentReports));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
