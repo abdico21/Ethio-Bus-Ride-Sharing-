@@ -529,13 +529,13 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Association registration')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.associationRegistrationTitle)),
     body: Form(
       key: formKey,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('Register your transport association', style: Theme.of(context).textTheme.headlineSmall),
+          Text(AppLocalizations.of(context)!.registerTransportAssociation, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
           const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
           const SizedBox(height: 18),
@@ -543,7 +543,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
             if (!awaitingPhoneOtp) ...[
               Wrap(spacing: 8, children: [
                 ChoiceChip(
-                  label: const Text('Email account'),
+                  label: Text(AppLocalizations.of(context)!.emailAccount),
                   selected: !usePhoneAccount,
                   onSelected: creating ? null : (_) => setState(() {
                     usePhoneAccount = false;
@@ -552,7 +552,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
                   }),
                 ),
                 ChoiceChip(
-                  label: const Text('Phone account'),
+                  label: Text(AppLocalizations.of(context)!.phoneAccount),
                   selected: usePhoneAccount,
                   onSelected: creating ? null : (_) => setState(() {
                     usePhoneAccount = true;
@@ -571,7 +571,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
                 child: TextFormField(
                   controller: password,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Account password', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: AppLocalizations.of(context)!.accountPassword, border: const OutlineInputBorder()),
                   validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters' : null,
                 ),
               ),
@@ -586,13 +586,13 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
               TextFormField(
                 controller: otp,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: const OutlineInputBorder()),
               ),
               FilledButton(
                 onPressed: creating ? null : verifyPhoneOtp,
                 child: Text(creating ? 'Verifying…' : 'Verify phone'),
               ),
-              TextButton(onPressed: creating ? null : resendPhoneOtp, child: const Text('Resend code')),
+              TextButton(onPressed: creating ? null : resendPhoneOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
             ],
             const SizedBox(height: 8),
             const Text('Association applications remain pending until an administrator reviews them.'),
