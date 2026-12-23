@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
   "authSignInSecurely": "Nageenyaan seeni",
   "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
-  "authAlreadyRegistered": "Dura galmooftee? Seeni"
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "operatorAssociationRegistration": "Galmee waldaa",
+  "operatorSafetyIncidents": "Taateewwan nageenyaa",
+  "operatorBankTransferReview": "Sakatta'iinsa dabarsa baankii",
+  "operatorScheduleTrip": "Imala saganteessi",
+  "operatorRefreshFleet": "Konkolaattota haaromsi",
+  "operatorSignOut": "Ba'i",
+  "operatorScanTicket": "Tikeetii sakatta'i",
+  "operatorScheduleNewTrip": "Imala haaraa saganteessi",
+  "operatorOrganizations": "Dhaabbilee",
+  "operatorVehicles": "Konkolaattota",
+  "operatorTrips": "Imalawwan",
+  "operatorNoOrganization": "Dhaabbanni opereetaraa hin walqabanne",
+  "operatorAskAdminLink": "Bulchaa gaafadhu herrega opereetaraa kee dhaabbata waliin akka walqabsiisu."
 }
