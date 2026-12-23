@@ -79,5 +79,7 @@
   "scheduleTripSeatCountInvalid": "Faxximta tirak gexxa kursi kooditte galchi. Koodih inkih 1–20 xaraf takkem faxximta.",
   "scheduleTripSaved": "Safar amok geytime.",
   "scheduleTripSaveFailed": "Safar ma geytimne",
-  "scheduleTripLoadFailed": "Safar maaqatta dooritte ma load able."
+  "scheduleTripLoadFailed": "Safar maaqatta dooritte ma load able.",
+  "notificationUpdateFailed": "Oysiisih xayyosaanam duudumte",
+  "notificationLoadFailed": "Oysiisitte gexaanam duudumte"
 }
