@@ -115,5 +115,9 @@
   "adminAssociationApplications": "የትራንስፖርት ማህበር ማመልከቻዎች",
   "adminAssociationApplicationGuidance": "በመጠባበቅ ላይ ያሉ ማመልከቻዎችን ይገምግሙ። ማጽደቅ የኦፕሬተር ድርጅትን ይፈጥራል እና የኦፕሬተር ሚናን ይሰጣል።",
   "adminNoPendingAssociationApplications": "በመጠባበቅ ላይ ያሉ ማመልከቻዎች የሉም",
-  "adminPaymentReviewDescription": "የቦታ ማስያዣ ወይም ተመላሽ ምርመራ የሚፈልጉ የተሳኩ ክፍያዎችን ይገምግሙ።"
+  "adminPaymentReviewDescription": "የቦታ ማስያዣ ወይም ተመላሽ ምርመራ የሚፈልጉ የተሳኩ ክፍያዎችን ይገምግሙ።",
+  "adminPaymentReconciliationNotice": "ይህ ለአስተዳዳሪዎች ብቻ የሚታይ የግምገማ ዝርዝር ነው። መዝገቦቹ በእጅ ምርመራ ይፈልጋሉ፤ ይህ ገጽ ተመላሽ ክፍያ አይፈጽምም ወይም የክፍያ ሁኔታን አይቀይርም።",
+  "adminNoPaymentReconciliationItems": "ለማስታረቅ የሚጠብቅ የክፍያ መዝገብ የለም።",
+  "adminRefundProcessingNotice": "ማጽደቅ ገንዘብ አያስተላልፍም። በባንክ ወይም በክፍያ አቅራቢው በተለይ ተመላሽ ክፍያውን ያከናውኑ፤ ከዚያ እውነተኛውን የግብይት ማጣቀሻ ይመዝግቡ።",
+  "adminNoCancellationRequests": "የስረዛ ጥያቄዎች የሉም።"
 }
