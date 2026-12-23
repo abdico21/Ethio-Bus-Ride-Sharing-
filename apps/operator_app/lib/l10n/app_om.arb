@@ -134,5 +134,18 @@
   "openLiveFleetMap": "Kaartaa konkolaattotaa kallattii bani",
   "noConfirmedPassengers": "Imaltoonni mirkanaa'an hin jiran",
   "confirmedBookingsAppearHere": "Qabsiisni mirkanaa'e asitti mul'ata.",
-  "operatorReadOnlyBoardingNotice": "Kun ilaalcha dubbisuu qofa opareetaraati. Seensi imaltootaa sakatta'iinsa tikitii sarvariin mirkanaa'een galmaa'a."
+  "operatorReadOnlyBoardingNotice": "Kun ilaalcha dubbisuu qofa opareetaraati. Seensi imaltootaa sakatta'iinsa tikitii sarvariin mirkanaa'een galmaa'a.",
+  "operatorRepresentativeAccountNotice": "Herrega bakka bu'aa kee uumi ykn seeni. Iyyatni hanga bulchaan qoratutti eeggataa hafa.",
+  "representativePhone": "Bilbila bakka bu'aa",
+  "representativeEmail": "Imeelii bakka bu'aa",
+  "passwordMinimumLength": "Yoo xiqqaate arfiilee 8 fayyadami",
+  "createRepresentativeAccount": "Herrega bakka bu'aa uumi",
+  "enterSmsCodeSentTo": "Koodii mirkaneessa SMS gara kanaatti ergame galchi:",
+  "associationPendingReviewNotice": "Iyyanni waldaa hanga bulchaan qoratutti eeggataa hafa.",
+  "associationLegalName": "Maqaa seeraa waldaa",
+  "associationDisplayName": "Maqaa waldaa kan mul'atu",
+  "registrationNumber": "Lakkoofsa galmee",
+  "representativeContactPhone": "Bilbila quunnamtii bakka bu'aa",
+  "additionalInformationOptional": "Odeeffannoo dabalataa (dirqama miti)",
+  "submitAssociationApplication": "Iyyata galchi"
 }
