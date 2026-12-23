@@ -279,5 +279,17 @@
     }
   },
   "seatCountLabel": "መቀመጫዎች",
-  "bankNameLabel": "የባንክ ስም"
+  "bankNameLabel": "የባንክ ስም",
+  "tripBoarding": "መሳፈር በመካሄድ ላይ",
+  "tripInProgress": "በሂደት ላይ",
+  "tripCompleted": "ተጠናቋል",
+  "tripCancelled": "ተሰርዟል",
+  "incidentOpen": "ክፍት",
+  "incidentInvestigating": "በምርመራ ላይ",
+  "incidentResolved": "መፍትሄ ተሰጥቶታል",
+  "incidentClosed": "ተዘግቷል",
+  "requestPending": "በመጠባበቅ ላይ",
+  "requestInProgress": "በሂደት ላይ",
+  "requestCompleted": "ተጠናቋል",
+  "requestRejected": "ውድቅ ተደርጓል"
 }
