@@ -132,7 +132,6 @@ void main() {
       );
     }
   });
-
 }
 
 class _FakeOperatorApi extends OperatorApi {
