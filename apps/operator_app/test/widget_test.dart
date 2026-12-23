@@ -179,3 +179,4 @@ class _FakeOperatorApi extends OperatorApi {
     submittedSeatCodes = List<String>.from(seatCodes);
     return {'id': 'trip-1'};
   }
+}
