@@ -1023,6 +1023,7 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
           final id = item['request_id'].toString();
           final amount = '${item['currency']} ${item['refund_amount_minor']} minor units';
           final status = item['status'].toString();
+              final localizedStatus = statusLabel(status);
           return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [Expanded(child: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger, style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(status))]),
             Text('${AppLocalizations.of(context)!.refundRequested}: ${item['requested_at'] == null ? '-' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['requested_at']).toLocal())}'),
@@ -1058,6 +1059,23 @@ class CallCenterQueuePage extends StatefulWidget {
 }
 
 class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
+  String statusLabel(String value) => switch (value) {
+    'requested' => AppLocalizations.of(context)!.callCenterStatusRequested,
+    'assigned' => AppLocalizations.of(context)!.callCenterStatusAssigned,
+    'in_progress' => AppLocalizations.of(context)!.callCenterStatusInProgress,
+    'booking_in_progress' => AppLocalizations.of(context)!.callCenterStatusBookingInProgress,
+    'completed' => AppLocalizations.of(context)!.callCenterStatusCompleted,
+    'cancelled' => AppLocalizations.of(context)!.callCenterStatusCancelled,
+    _ => value.replaceAll('_', ' '),
+  };
+
+  String actionLabel(String value) => switch (value) {
+    'assigned' => AppLocalizations.of(context)!.callCenterActionAssign,
+    'in_progress' => AppLocalizations.of(context)!.callCenterActionInProgress,
+    'completed' => AppLocalizations.of(context)!.callCenterActionComplete,
+    'cancelled' => AppLocalizations.of(context)!.callCenterActionCancel,
+    _ => value.replaceAll('_', ' '),
+  };
   late Future<List<dynamic>> future = widget.api.callCenterRequests();
   bool enabling = false;
 
@@ -1192,7 +1210,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.support_agent)),
                   title: Text(item['passenger_name']?.toString() ?? AppLocalizations.of(context)!.adminPassenger),
-                  subtitle: Text('${item['request_note']}\\n${AppLocalizations.of(context)!.callCenterPhone}: ${item['phone_e164'] ?? AppLocalizations.of(context)!.adminNotProvided}\\n${AppLocalizations.of(context)!.callCenterStatus}: $status${item['booking_id'] == null ? '' : '\\n${AppLocalizations.of(context)!.refundBooking}: ${item['booking_id']}'}'),
+                  subtitle: Text('${item['request_note']}\\n${AppLocalizations.of(context)!.callCenterPhone}: ${item['phone_e164'] ?? AppLocalizations.of(context)!.adminNotProvided}\\n${AppLocalizations.of(context)!.callCenterStatus}: $localizedStatus${item['booking_id'] == null ? '' : '\\n${AppLocalizations.of(context)!.refundBooking}: ${item['booking_id']}'}'),
                   isThreeLine: true,
                   trailing: PopupMenuButton<String>(
                     tooltip: AppLocalizations.of(context)!.callCenterManageRequest,
@@ -1205,7 +1223,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
                     },
                     itemBuilder: (context) => [
                       if (canBook) PopupMenuItem(value: 'book', child: Text(AppLocalizations.of(context)!.callCenterChooseSeatBook)),
-                      ...actions.map((value) => PopupMenuItem(value: value, child: Text(value.replaceAll('_', ' ')))),
+                      ...actions.map((value) => PopupMenuItem(value: value, child: Text(actionLabel(value)))),
                     ],
                   ),
                 ),
