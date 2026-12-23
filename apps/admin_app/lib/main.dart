@@ -379,7 +379,7 @@ class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
     catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotUpdateNotification}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.notificationsTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
@@ -413,10 +413,10 @@ class _DashboardPageState extends State<DashboardPage> {
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AppLocalizations.of(context)!.adminOverview, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard(AppLocalizations.of(context)!.adminMetricTotalUsers, metrics['total_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingUsers, metrics['pending_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingOperators, metrics['pending_operators']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingVehicles, metrics['pending_vehicles']), MetricCard(AppLocalizations.of(context)!.adminMetricActiveTrips, metrics['active_trips']), MetricCard(AppLocalizations.of(context)!.adminMetricConfirmedBookings, metrics['confirmed_bookings']), MetricCard(AppLocalizations.of(context)!.adminMetricSuccessfulPayments, metrics['successful_payments']), MetricCard(AppLocalizations.of(context)!.adminMetricAcceptedScans, metrics['accepted_scans'])]),
       Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminPhoneVerification), subtitle: Text(AppLocalizations.of(context)!.adminPhoneVerificationDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneVerificationPage(api: widget.api))))),
-      Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: const Text('Review successful payments needing booking or refund investigation.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
+      Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: Text(AppLocalizations.of(context)!.adminPaymentReviewDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminRefunds), subtitle: Text(AppLocalizations.of(context)!.adminRefundsDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
       const SizedBox(height: 22), Text(AppLocalizations.of(context)!.pendingApprovals, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
-      if (pending.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending approvals.'))),
+      if (pending.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.noPendingApprovals))),
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
     ]));
   });
@@ -516,7 +516,7 @@ class _FleetPageState extends State<FleetPage> {
         final legal = TextEditingController(), display = TextEditingController(), reg = TextEditingController();
         String? owner = eligible.first['id'].toString();
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-          title: const Text('Register operator'),
+          title: Text(AppLocalizations.of(context)!.adminRegisterOperator),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String>(initialValue: owner, decoration: const InputDecoration(labelText: 'Active operator user'), items: eligible.map((u) => DropdownMenuItem(value: u['id'].toString(), child: Text('${u['full_name']}'))).toList(), onChanged: (v) => setD(() => owner = v)),
             TextField(controller: legal, decoration: const InputDecoration(labelText: 'Legal name')),
@@ -533,7 +533,7 @@ class _FleetPageState extends State<FleetPage> {
         final plate = TextEditingController(), type = TextEditingController(), seats = TextEditingController();
         String? operatorId = operators.first['id'].toString();
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-          title: const Text('Register vehicle'),
+          title: Text(AppLocalizations.of(context)!.adminRegisterVehicle),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String>(initialValue: operatorId, decoration: const InputDecoration(labelText: 'Operator'), items: operators.map((o) => DropdownMenuItem(value: o['id'].toString(), child: Text(o['display_name'].toString()))).toList(), onChanged: (v) => setD(() => operatorId = v)),
             TextField(controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Plate number')),
@@ -552,7 +552,7 @@ class _FleetPageState extends State<FleetPage> {
         String? origin = stations.first['id'].toString(), destination = stations[1]['id'].toString();
         String? operatorId;
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-          title: const Text('Create route'),
+          title: Text(AppLocalizations.of(context)!.adminCreateRoute),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String>(initialValue: origin, decoration: const InputDecoration(labelText: 'Origin station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => origin = v)),
             DropdownButtonFormField<String>(initialValue: destination, decoration: const InputDecoration(labelText: 'Destination station'), items: stations.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} • ${s['city_name']}'))).toList(), onChanged: (v) => setD(() => destination = v)),
@@ -588,7 +588,7 @@ class _FleetPageState extends State<FleetPage> {
         String? vehicleId = compatibleVehicles().first['id'].toString();
         String? driverId = drivers.first['id'].toString();
         final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-          title: const Text('Schedule trip'),
+          title: Text(AppLocalizations.of(context)!.adminScheduleTrip),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String>(initialValue: routeId, decoration: const InputDecoration(labelText: 'Active route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_station']} → ${r['destination_station']}'))).toList(), onChanged: (v) => setD(() { routeId = v; vehicleId = compatibleVehicles().first['id'].toString(); })),
             DropdownButtonFormField<String>(key: ValueKey(routeId), initialValue: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setD(() => vehicleId = v)),
@@ -630,7 +630,7 @@ class _FleetPageState extends State<FleetPage> {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () => load(kind));
       final rows = snap.data ?? [];
-      return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) const ListTile(title: Text('No records found')), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : kind == 'routes' ? '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}' : 'Departure: ${m['departure_at']} • Fare: ${m['fare_minor']} ${m['currency']}\\n${m['status']} • ${m['plate_number']} • Driver: ${m['driver_name']}';
+      return RefreshIndicator(onRefresh: () async => load(kind), child: ListView(padding: const EdgeInsets.all(10), children: [if (rows.isEmpty) ListTile(title: Text(AppLocalizations.of(context)!.adminNoRecordsFound)), ...rows.map((raw) { final m = Map<String,dynamic>.from(raw); final title = kind == 'operators' ? (m['display_name'] ?? '') : kind == 'vehicles' ? (m['plate_number'] ?? '') : '${m['origin_station'] ?? ''} → ${m['destination_station'] ?? ''}'; final subtitle = kind == 'operators' ? 'Owner: ${m['owner_name'] ?? '—'} • Vehicles: ${m['vehicle_count'] ?? 0}\\n${m['status']}' : kind == 'vehicles' ? '${m['vehicle_type']} • ${m['seat_capacity']} seats • ${m['operator_name'] ?? 'Independent'}\\n${m['status']}' : kind == 'routes' ? '${m['operator_name'] ?? 'Open route'} • ${m['distance_km'] ?? '—'} km • ${m['active'] == true ? 'Active' : 'Inactive'}' : 'Departure: ${m['departure_at']} • Fare: ${m['fare_minor']} ${m['currency']}\\n${m['status']} • ${m['plate_number']} • Driver: ${m['driver_name']}';
         return Card(child: ListTile(leading: Icon(kind == 'operators' ? Icons.business : kind == 'vehicles' ? Icons.directions_bus : kind == 'routes' ? Icons.route : Icons.event), title: Text('$title'), subtitle: Text(subtitle), isThreeLine: true, trailing: kind == 'routes' ? Switch(value: m['active'] == true, onChanged: (v) async { try { await widget.api.setRouteActive(m['id'], v); await load(kind); } catch (e) { message('Update failed: $e'); } }) : null));
       })]));
     })),
@@ -673,7 +673,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final name = TextEditingController(); final address = TextEditingController(); int? cityId = int.tryParse(cities.first['id'].toString());
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-      title: const Text('Add station'), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      title: Text(AppLocalizations.of(context)!.adminAddStation), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<int>(initialValue: cityId, decoration: const InputDecoration(labelText: 'City'), items: cities.map((c) => DropdownMenuItem<int>(value: int.parse(c['id'].toString()), child: Text('${c['name']}'))).toList(), onChanged: (v) => setDialogState(() => cityId = v)),
         TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Station name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter a station name' : null),
         TextFormField(controller: address, decoration: const InputDecoration(labelText: 'Address (optional)')),
@@ -686,9 +686,9 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     name.dispose(); address.dispose();
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Cities and stations'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.adminCitiesAndStations), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
-      Row(children: [Expanded(child: Text('City reference data', style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: const Text('Add city'))]),
+      Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminCityReferenceData, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddCity))]),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
         if (snap.hasError) return Text('Could not load cities: ${snap.error}');
@@ -702,7 +702,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
         if (snap.hasError) return Text('Could not load stations: ${snap.error}');
         final items = snap.data ?? [];
-        if (items.isEmpty) return const Card(child: ListTile(title: Text('No stations yet'), subtitle: Text('Stations must belong to a city.')));
+        if (items.isEmpty) return Card(child: ListTile(title: Text(AppLocalizations.of(context)!.adminNoStations), subtitle: Text(AppLocalizations.of(context)!.adminStationsMustBelongCity)));
         return Column(children: items.map((raw) { final s = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.pin_drop_outlined), title: Text(s['name'].toString()), subtitle: Text('${s['city_name']} • ${s['address'] ?? 'Address not provided'}'))); }).toList());
       }),
     ])),
@@ -717,7 +717,7 @@ class _TripsPageState extends State<TripsPage> {
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [Text('Trip oversight', style: Theme.of(context).textTheme.titleLarge), ...(snap.data ?? []).map((raw) { final t = Map<String,dynamic>.from(raw); final departure = DateTime.parse(t['departure_at']).toLocal(); final arrivalRaw = t['arrival_estimate_at']; final arrival = arrivalRaw == null ? null : DateTime.parse(arrivalRaw).toLocal(); final overnight = arrival != null && DateUtils.dateOnly(arrival).isAfter(DateUtils.dateOnly(departure)); final arrivalLabel = arrival == null ? 'Arrival estimate unavailable' : 'Arrival: ${DateFormat.yMMMd().add_jm().format(arrival)}${overnight ? ' • Overnight' : ''}'; return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.directions_bus_filled), title: Text('${t['origin_station']} → ${t['destination_station']}'), subtitle: Text('Departure: ${DateFormat.yMMMd().add_jm().format(departure)}\n$arrivalLabel • ${t['status']}\n${t['operator_name'] ?? 'Operator'} • ${t['plate_number']} • Driver: ${t['driver_name']}\nConfirmed passengers: ${t['confirmed_passengers']}'), trailing: PopupMenuButton<String>(tooltip: 'Change trip status', onSelected: (v) => change(t, v), itemBuilder: (_) => const [PopupMenuItem(value: 'scheduled', child: Text('Scheduled')), PopupMenuItem(value: 'boarding', child: Text('Boarding')), PopupMenuItem(value: 'in_progress', child: Text('In progress')), PopupMenuItem(value: 'completed', child: Text('Completed')), PopupMenuItem(value: 'cancelled', child: Text('Cancel trip'))]))); })]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [Text(AppLocalizations.of(context)!.adminTripOversight, style: Theme.of(context).textTheme.titleLarge), ...(snap.data ?? []).map((raw) { final t = Map<String,dynamic>.from(raw); final departure = DateTime.parse(t['departure_at']).toLocal(); final arrivalRaw = t['arrival_estimate_at']; final arrival = arrivalRaw == null ? null : DateTime.parse(arrivalRaw).toLocal(); final overnight = arrival != null && DateUtils.dateOnly(arrival).isAfter(DateUtils.dateOnly(departure)); final arrivalLabel = arrival == null ? 'Arrival estimate unavailable' : 'Arrival: ${DateFormat.yMMMd().add_jm().format(arrival)}${overnight ? ' • Overnight' : ''}'; return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.directions_bus_filled), title: Text('${t['origin_station']} → ${t['destination_station']}'), subtitle: Text('Departure: ${DateFormat.yMMMd().add_jm().format(departure)}\n$arrivalLabel • ${t['status']}\n${t['operator_name'] ?? 'Operator'} • ${t['plate_number']} • Driver: ${t['driver_name']}\nConfirmed passengers: ${t['confirmed_passengers']}'), trailing: PopupMenuButton<String>(tooltip: 'Change trip status', onSelected: (v) => change(t, v), itemBuilder: (_) => const [PopupMenuItem(value: 'scheduled', child: Text('Scheduled')), PopupMenuItem(value: 'boarding', child: Text('Boarding')), PopupMenuItem(value: 'in_progress', child: Text('In progress')), PopupMenuItem(value: 'completed', child: Text('Completed')), PopupMenuItem(value: 'cancelled', child: Text('Cancel trip'))]))); })]));
   });
 }
 
@@ -727,7 +727,7 @@ class _ActivityPageState extends State<ActivityPage> {
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: () async { final next = widget.api.activity(); setState(() => future = next); await next; });
-    return RefreshIndicator(onRefresh: () async { final next = widget.api.activity(); setState(() => future = next); await next; }, child: ListView(padding: const EdgeInsets.all(12), children: [Text('Audit activity', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final a = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.history), title: Text(a['action'] ?? ''), subtitle: Text('${a['resource_type']} • ${a['resource_id'] ?? ''}\n${DateFormat.yMMMd().add_jm().format(DateTime.parse(a['created_at']).toLocal())}'), isThreeLine: true)); })]));
+    return RefreshIndicator(onRefresh: () async { final next = widget.api.activity(); setState(() => future = next); await next; }, child: ListView(padding: const EdgeInsets.all(12), children: [Text(AppLocalizations.of(context)!.adminAuditActivity, style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final a = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.history), title: Text(a['action'] ?? ''), subtitle: Text('${a['resource_type']} • ${a['resource_id'] ?? ''}\n${DateFormat.yMMMd().add_jm().format(DateTime.parse(a['created_at']).toLocal())}'), isThreeLine: true)); })]));
   });
 }
 
@@ -759,7 +759,7 @@ class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
     if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snapshot.hasError) return ErrorPanel(error: 'Could not load incidents: ${snapshot.error}', retry: refresh);
     final items = snapshot.data ?? [];
-    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: const [SizedBox(height: 180), Center(child: Text('No safety incidents reported.'))]));
+    if (items.isEmpty) return RefreshIndicator(onRefresh: refresh, child: ListView(children: [const SizedBox(height: 180), Center(child: Text(AppLocalizations.of(context)!.adminNoSafetyIncidents))]));
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
       final item = Map<String,dynamic>.from(raw);
       return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -810,10 +810,10 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     final items = snap.data ?? [];
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
-      Row(children: [Expanded(child: Text('Driver applications', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
-      const Text('Check licence details and expiry before approval. Approval grants the driver role; it does not assign trips or vehicles.'),
+      Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminDriverApplications, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+      Text(AppLocalizations.of(context)!.adminDriverApplicationGuidance),
       const SizedBox(height: 12),
-      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending driver applications.'))),
+      if (items.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.adminNoPendingDriverApplications))),
       ...items.map((raw) {
         final item = Map<String,dynamic>.from(raw as Map);
         return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -866,10 +866,10 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     final items = snap.data ?? [];
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
-      Row(children: [Expanded(child: Text('Transport association applications', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
-      const Text('Review pending applications. Approval creates the operator organization and grants the operator role.'),
+      Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminAssociationApplications, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+      Text(AppLocalizations.of(context)!.adminAssociationApplicationGuidance),
       const SizedBox(height: 12),
-      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending applications.'))),
+      if (items.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.adminNoPendingAssociationApplications))),
       ...items.map((raw) {
         final item = Map<String,dynamic>.from(raw as Map);
         return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
