@@ -115,5 +115,9 @@
   "adminAssociationApplications": "Gaadiid ururih codsitte",
   "adminAssociationApplicationGuidance": "Sugta codsitte wagitta. Aqbalaam operator urur abba kee operator rol bissa.",
   "adminNoPendingAssociationApplications": "Sugta ururih codsi ma jiraan",
-  "adminPaymentReviewDescription": "Boox kee maali celti wagitta faxximta kaffaltiitte wagitta."
+  "adminPaymentReviewDescription": "Boox kee maali celti wagitta faxximta kaffaltiitte wagitta.",
+  "adminPaymentReconciliationNotice": "Mablaala kee maali wagitta qaddo. Qaddooyik taamoomi faxximta; tamaa maali celta hinnay, maali xaalat hinnay baddala.",
+  "adminNoPaymentReconciliationItems": "Maalih wagitta qaddo maaneh.",
+  "adminRefundProcessingNotice": "Aqbali maali dirta maaha. Banki hinnay maali adeegti elle maali celta; lakal taamoomih reference qaddo.",
+  "adminNoCancellationRequests": "Bayisiyya codsi maaneh."
 }
