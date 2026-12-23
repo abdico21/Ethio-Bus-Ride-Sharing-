@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "ተሳፋሪ"
+  "adminPassenger": "ተሳፋሪ",
+  "callCenterStatusRequested": "ተጠይቋል",
+  "callCenterStatusAssigned": "ተመድቧል",
+  "callCenterStatusInProgress": "በሂደት ላይ",
+  "callCenterStatusBookingInProgress": "ቦታ ማስያዝ በሂደት ላይ",
+  "callCenterStatusCompleted": "ተጠናቋል",
+  "callCenterStatusCancelled": "ተሰርዟል",
+  "callCenterActionAssign": "መድብ",
+  "callCenterActionInProgress": "በሂደት ላይ አድርግ",
+  "callCenterActionComplete": "አጠናቅቅ",
+  "callCenterActionCancel": "ሰርዝ"
 }
