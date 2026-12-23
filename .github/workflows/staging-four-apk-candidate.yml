@@ -1,0 +1,184 @@
+name: Staging candidate — build four APK test artifacts (no release)
+
+on:
+  push:
+    branches:
+      - feat/six-language-auth-core-all-apps
+    paths:
+      - 'apps/**'
+      - '.github/scripts/**'
+      - '.github/workflows/staging-four-apk-candidate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethio-bus-four-apk-localization-candidate
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }} staging test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - app: passenger
+            label: Passenger
+            path: apps/passenger_app
+            project: ethio_bus_passenger_v2
+            artifact: ethio-bus-passenger-localization-candidate
+          - app: driver
+            label: Driver
+            path: apps/driver_app
+            project: ethio_bus_driver_v2
+            artifact: ethio-bus-driver-localization-candidate
+          - app: operator
+            label: Operator
+            path: apps/operator_app
+            project: ethio_bus_operator
+            artifact: ethio-bus-operator-localization-candidate
+          - app: admin
+            label: Admin
+            path: apps/admin_app
+            project: ethio_bus_admin_v3
+            artifact: ethio-bus-admin-localization-candidate
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Enforce branch and staging target
+        shell: bash
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          test "$REF" = "refs/heads/feat/six-language-auth-core-all-apps"
+          test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
+          test -n "$SUPABASE_ANON_KEY"
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required repository Actions secret: ${name}"
+              exit 1
+            fi
+          done
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Validate staging Supabase anon key
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, sys
+          parts = os.environ["SUPABASE_ANON_KEY"].split(".")
+          if len(parts) != 3:
+              sys.exit("Expected the staging anon JWT.")
+          payload = parts[1] + "=" * (-len(parts[1]) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+          if claims.get("role") != "anon" or claims.get("ref") != "dsfgquxloatkaewcrobl":
+              sys.exit("Refusing to build with a non-staging Supabase key.")
+          print("Confirmed staging project anon key.")
+          PY
+
+      - name: Check out exact candidate commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Set up Java 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate isolated staging Android project
+        working-directory: ${{ matrix.path }}
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
+
+      - name: Configure Passenger auth callback
+        if: matrix.app == 'passenger'
+        run: python3 .github/scripts/patch_passenger_auth.py
+
+      - name: Configure Driver auth callback
+        if: matrix.app == 'driver'
+        run: python3 .github/scripts/patch_driver_auth.py
+
+      - name: Configure Operator auth callback
+        if: matrix.app == 'operator'
+        run: python3 .github/scripts/patch_operator_auth.py
+
+      - name: Assign collision-free Operator package ID
+        if: matrix.app == 'operator'
+        working-directory: ${{ matrix.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
+          if len(files) != 1:
+              raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
+          path = files[0]
+          source = path.read_text()
+          source, count = re.subn(r'(applicationId\\s*=?\\s*)"et\\.ethiobus\\.staging\\.ethio_bus_operator"', r'\\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
+          if count != 1:
+              raise SystemExit('Could not safely set the expected Operator staging applicationId')
+          path.write_text(source)
+          PY
+
+      - name: Apply Android release lint compatibility patch
+        run: python3 .github/scripts/disable_android_release_lint.py "${{ matrix.path }}/android/app"
+
+      - name: Analyze and test app
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze --no-pub --no-fatal-infos
+          flutter test --no-pub
+
+      - name: Build staging release APK
+        working-directory: ${{ matrix.path }}
+        env:
+          CI: true
+        run: |
+          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+
+      - name: Sign and verify staging APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh "${{ matrix.path }}/build/app/outputs/flutter-apk/app-release.apk"
+
+      - name: Upload test-only APK artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Record test-only status
+        if: success()
+        run: echo "Signed staging APK uploaded as a temporary test artifact. No GitHub Release or tag is created."
