@@ -44,5 +44,11 @@
   "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
   "authSignInSecurely": "በደህና ይግቡ",
   "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
-  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ"
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "driverAssignedTrips": "የተመደቡልኝ ጉዞዎች",
+  "driverNotifications": "ማሳወቂያዎች",
+  "driverApplication": "የአሽከርካሪ ማመልከቻ",
+  "driverRefresh": "አድስ",
+  "driverSignOut": "ውጣ",
+  "driverNoTrips": "እስካሁን ለመለያዎ ምንም ጉዞ አልተመደበም።"
 }
