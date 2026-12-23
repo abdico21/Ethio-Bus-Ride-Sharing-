@@ -147,5 +147,20 @@
   "registrationNumber": "Registration number",
   "representativeContactPhone": "Representative contact phone",
   "additionalInformationOptional": "Additional information (optional)",
-  "submitAssociationApplication": "Submit application"
+  "submitAssociationApplication": "Submit application",
+  "operatorVerifyTransferBankStatement": "Verify each transfer against your official bank statement. A screenshot or passenger message alone does not prove settlement.",
+  "operatorCouldNotLoadTransferQueue": "Could not load transfer queue",
+  "operatorNoTransfersAwaitingReview": "No bank transfers are awaiting review.",
+  "operatorPassengerLabel": "Passenger",
+  "operatorSeatLabel": "Seat",
+  "operatorSendingBankLabel": "Sending bank",
+  "operatorUnknownLegacyBank": "Unknown (older app version)",
+  "operatorTransferReferenceLabel": "Transfer reference",
+  "operatorSenderLabel": "Sender",
+  "operatorAccountEndingLabel": "account ending",
+  "operatorSubmittedLabel": "Submitted",
+  "operatorDepartureLabel": "Departure",
+  "operatorDepartureUnavailable": "Departure unavailable",
+  "operatorBookingStatusLabel": "Booking status",
+  "operatorReviewNoteLabel": "Review note"
 }
