@@ -134,5 +134,18 @@
   "openLiveFleetMap": "ናይ ቀጥታ ካርታ መኪናታት ክፈት",
   "noConfirmedPassengers": "ዝተረጋገጹ ተጓዓዝቲ የለዉን",
   "confirmedBookingsAppearHere": "ዝተረጋገጹ ቦታ ምሓዝ ኣብዚ ይረኣዩ።",
-  "operatorReadOnlyBoardingNotice": "እዚ ናይ ኦፕሬተር ንምንባብ ጥራይ ዝተዳለወ እዩ። ምእታው ተጓዓዛይ ብሰርቨር ዝተረጋገጸ ስካን ቲኬት ይምዝገብ።"
+  "operatorReadOnlyBoardingNotice": "እዚ ናይ ኦፕሬተር ንምንባብ ጥራይ ዝተዳለወ እዩ። ምእታው ተጓዓዛይ ብሰርቨር ዝተረጋገጸ ስካን ቲኬት ይምዝገብ።",
+  "operatorRepresentativeAccountNotice": "ሕሳብ ወኪልካ ፍጠር ወይ እቶ። ኣስተዳዳሪ ክሳብ ዝግምግሞ መመልከቲ ኣብ ትጽቢት ይጸንሕ።",
+  "representativePhone": "ስልኪ ወኪል",
+  "representativeEmail": "ኢመይል ወኪል",
+  "passwordMinimumLength": "እንተወሓደ 8 ፊደላት ተጠቐም",
+  "createRepresentativeAccount": "ሕሳብ ወኪል ፍጠር",
+  "enterSmsCodeSentTo": "ናብዚ ዝተላእከ ኮድ ምርግጋጽ SMS ኣእቱ:",
+  "associationPendingReviewNotice": "መመልከቲ ማሕበር ኣስተዳዳሪ ክሳብ ዝግምግሞ ኣብ ትጽቢት ይጸንሕ።",
+  "associationLegalName": "ሕጋዊ ስም ማሕበር",
+  "associationDisplayName": "ዝረአ ስም ማሕበር",
+  "registrationNumber": "ቁጽሪ ምዝገባ",
+  "representativeContactPhone": "ስልኪ ርክብ ወኪል",
+  "additionalInformationOptional": "ተወሳኺ ሓበሬታ (ኣማራጺ)",
+  "submitAssociationApplication": "መመልከቲ ኣቕርብ"
 }
