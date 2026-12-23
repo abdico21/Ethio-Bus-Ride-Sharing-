@@ -50,5 +50,12 @@
   "driverApplication": "የአሽከርካሪ ማመልከቻ",
   "driverRefresh": "አድስ",
   "driverSignOut": "ውጣ",
-  "driverNoTrips": "እስካሁን ለመለያዎ ምንም ጉዞ አልተመደበም።"
+  "driverNoTrips": "እስካሁን ለመለያዎ ምንም ጉዞ አልተመደበም።",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
 }
