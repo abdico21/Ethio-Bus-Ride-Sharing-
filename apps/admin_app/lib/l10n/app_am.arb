@@ -67,5 +67,9 @@
   "adminRefundsDescription": "የተሳፋሪዎችን ጥያቄዎች ይመርምሩ፤ ውጫዊ ክፍያ ከተፈጸመ በኋላ ተመላሽ ክፍያዎችን ይመዝግቡ።",
   "adminReviewAction": "ገምግም",
   "adminApproveActivate": "አጽድቅ / አንቃ",
-  "adminReject": "ውድቅ አድርግ"
+  "adminReject": "ውድቅ አድርግ",
+  "adminRegisteredAccounts": "የተመዘገቡ መለያዎች",
+  "adminUnnamed": "ስም ያልተሰጠ",
+  "adminPhoneNotProvided": "የስልክ ቁጥር አልተሰጠም",
+  "adminCouldNotUpdateNotification": "ማሳወቂያውን ማዘመን አልተቻለም"
 }
