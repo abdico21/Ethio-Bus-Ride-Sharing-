@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "Lambarka telefoonka lama xaqiijin. Furaha sirta si ammaan ah u hay.",
   "authSignInSecurely": "Si ammaan ah u gal",
   "authNeedPhoneAccount": "Ma u baahan tahay akoon telefoon? Samee",
-  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal"
+  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal",
+  "resendConfirmationEmail": "Dib u dir iimaylka xaqiijinta",
+  "confirmationEmailRequested": "Haddii cinwaankani sugayo xaqiijin, iimayl cusub ayaa la codsaday. Hubi sanduuqaaga iyo spam-ka."
 }
