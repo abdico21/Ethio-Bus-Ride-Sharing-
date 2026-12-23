@@ -147,5 +147,20 @@
   "registrationNumber": "Lakkoofsa galmee",
   "representativeContactPhone": "Bilbila quunnamtii bakka bu'aa",
   "additionalInformationOptional": "Odeeffannoo dabalataa (dirqama miti)",
-  "submitAssociationApplication": "Iyyata galchi"
+  "submitAssociationApplication": "Iyyata galchi",
+  "operatorVerifyTransferBankStatement": "Dabarsa hundaa ibsa baankii keessan isa mootummaa waliin mirkaneessaa. Suuraan iskiriinii ykn ergaan imaltootaa qofti kaffaltiin raawwatamuu hin mirkaneessu.",
+  "operatorCouldNotLoadTransferQueue": "Tarree dabarsaa fe'uun hin danda'amne",
+  "operatorNoTransfersAwaitingReview": "Dabarsi baankii qorannoo eeggatu hin jiru.",
+  "operatorPassengerLabel": "Imaltuu",
+  "operatorSeatLabel": "Teessoo",
+  "operatorSendingBankLabel": "Baankii ergaa",
+  "operatorUnknownLegacyBank": "Hin beekamne (app durii)",
+  "operatorTransferReferenceLabel": "Wabii dabarsaa",
+  "operatorSenderLabel": "Ergaa",
+  "operatorAccountEndingLabel": "xumura herregaa",
+  "operatorSubmittedLabel": "Kan dhiyaate",
+  "operatorDepartureLabel": "Ka'umsa",
+  "operatorDepartureUnavailable": "Yeroon ka'umsaa hin jiru",
+  "operatorBookingStatusLabel": "Haala qabannaa",
+  "operatorReviewNoteLabel": "Yaadannoo qorannoo"
 }
