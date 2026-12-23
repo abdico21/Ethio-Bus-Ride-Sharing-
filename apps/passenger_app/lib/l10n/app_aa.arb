@@ -279,5 +279,17 @@
     }
   },
   "seatCountLabel": "kursiitte",
-  "bankNameLabel": "Banki magac"
+  "bankNameLabel": "Banki magac",
+  "tripBoarding": "Maqaaneh",
+  "tripInProgress": "Gexsih addat",
+  "tripCompleted": "Gexsime",
+  "tripCancelled": "Gexsimeh",
+  "incidentOpen": "Fante",
+  "incidentInvestigating": "Taamoomih addat",
+  "incidentResolved": "Xaloot geyte",
+  "incidentClosed": "Cufte",
+  "requestPending": "Gexxam faxximta",
+  "requestInProgress": "Gexsih addat",
+  "requestCompleted": "Gexsime",
+  "requestRejected": "Oggoote"
 }
