@@ -50,5 +50,12 @@
   "driverApplication": "መመልከቲ ሹፌር",
   "driverRefresh": "ኣሐድስ",
   "driverSignOut": "ውጻእ",
-  "driverNoTrips": "ክሳብ ሕጂ ንሕሳብካ ዝተመደበ ጉዕዞ የለን።"
+  "driverNoTrips": "ክሳብ ሕጂ ንሕሳብካ ዝተመደበ ጉዕዞ የለን።",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
 }
