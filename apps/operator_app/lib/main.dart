@@ -360,9 +360,9 @@ class _OperatorSignInState extends State<OperatorSignIn> {
         ]),
         const SizedBox(height: 12),
         if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
-        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authEmail, border: OutlineInputBorder())),
+        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authEmail, border: OutlineInputBorder())),
         const SizedBox(height: 12),
-        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
+        TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
