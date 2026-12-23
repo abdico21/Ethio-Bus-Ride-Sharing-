@@ -67,5 +67,9 @@
   "adminRefundsDescription": "Dib u eeg codsiyada rakaabka; diiwaangeli lacag celinta kaddib bixinta dibadda.",
   "adminReviewAction": "Dib u eeg",
   "adminApproveActivate": "Ansixi / hawlgeli",
-  "adminReject": "Diid"
+  "adminReject": "Diid",
+  "adminRegisteredAccounts": "Akoonnada diiwaangashan",
+  "adminUnnamed": "Magac lama sheegin",
+  "adminPhoneNotProvided": "Telefoon lama bixin",
+  "adminCouldNotUpdateNotification": "Lama cusboonaysiin ogeysiiska"
 }
