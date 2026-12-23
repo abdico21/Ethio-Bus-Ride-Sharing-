@@ -130,5 +130,10 @@
   "submitForReview": "Gamaaggama fanah dir",
   "driverChatSafetyNotice": "Chat taama safarih qindeessak taama. Password, one-time code kee payment code hinnay essera.",
   "driverNoMessagesYet": "Elle xayyowte message mali.",
-  "driverWriteTripMessage": "Safar message cul"
+  "driverWriteTripMessage": "Safar message cul",
+  "driverTripStatusUpdated": "Safar xaalat {status} fanah doorime",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "Offline scan maaqat hinnay. Rakaakay yabbixak naharsi server xaqiijine faxximta.",
+  "driverReportsLoadError": "Reportitte luk ma duddube: {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
