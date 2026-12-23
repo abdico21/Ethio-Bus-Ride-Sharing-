@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
   "authSignInSecurely": "በደህና ይግቡ",
   "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
-  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ"
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "resendConfirmationEmail": "አዲስ የማረጋገጫ ኢሜይል እንደገና ይላኩ",
+  "confirmationEmailRequested": "ለዚህ አድራሻ የማረጋገጫ ጥያቄ ካለ፣ አዲስ ኢሜይል ተጠይቋል። የገቢ መልዕክት ሳጥንዎን እና የአይፈለጌ መልዕክት ክፍልን ይመልከቱ።"
 }
