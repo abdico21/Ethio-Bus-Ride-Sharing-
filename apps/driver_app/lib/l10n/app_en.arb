@@ -130,5 +130,10 @@
   "submitForReview": "Submit for review",
   "driverChatSafetyNotice": "Use chat only to coordinate this trip. Never request passwords, one-time codes, or payment codes.",
   "driverNoMessagesYet": "No messages yet.",
-  "driverWriteTripMessage": "Write a trip message"
+  "driverWriteTripMessage": "Write a trip message",
+  "driverTripStatusUpdated": "Trip status updated to {status}",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "Offline scans are never accepted. Server confirmation is required for boarding.",
+  "driverReportsLoadError": "Could not load reports: {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
