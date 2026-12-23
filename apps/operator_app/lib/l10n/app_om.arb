@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "Imalli hin olkaa'amne",
   "scheduleTripLoadFailed": "Filannoowwan sagantaa imalaa fe'uun hin danda'amne.",
   "notificationUpdateFailed": "Beeksisa haaromsuu hin dandeenye",
-  "notificationLoadFailed": "Beeksisoota fe'uu hin dandeenye"
+  "notificationLoadFailed": "Beeksisoota fe'uu hin dandeenye",
+  "reviewNoteRequired": "Yaadannoo qorannoo (dirqama)",
+  "privatePaymentProof": "Ragaa kaffaltii dhuunfaa",
+  "closeLabel": "Cufi",
+  "viewPrivateProofImage": "Suuraa ragaa dhuunfaa ilaali",
+  "noReceiptImageAttached": "Suuraan nagahee hin maxxanfamne",
+  "rejectLabel": "Didi",
+  "verifyDeposit": "Kuusaa mirkaneessi",
+  "fleetSafetyIncidents": "Rakkoolee nageenyaa konkolaataa",
+  "gpsCoordinates": "Koordineetii GPS: {latitude}, {longitude}",
+  "acknowledgeIncident": "Rakkoo kana mirkaneessi",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
