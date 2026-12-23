@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "Boarding ticket scan",
   "scanNextTicket": "Scan next",
   "tryAgainLabel": "Try again",
-  "liveFleetLocationTitle": "Live fleet location"
+  "liveFleetLocationTitle": "Live fleet location",
+  "associationRegistrationTitle": "Association registration",
+  "registerTransportAssociation": "Register your transport association",
+  "emailAccount": "Email account",
+  "phoneAccount": "Phone account",
+  "accountPassword": "Account password",
+  "smsVerificationCode": "SMS verification code",
+  "resendCode": "Resend code"
 }
