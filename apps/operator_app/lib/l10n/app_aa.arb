@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "Telefoonih lakqo xaqiijine ma. Sirri kalima nabad ku hay.",
   "authSignInSecurely": "Nabad gex",
   "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
-  "authAlreadyRegistered": "Hore diiwaangashan? Gex"
+  "authAlreadyRegistered": "Hore diiwaangashan? Gex",
+  "operatorAssociationRegistration": "Ururih diwaangalsiis",
+  "operatorSafetyIncidents": "Amnih waqdi",
+  "operatorBankTransferReview": "Bank transferih baaris",
+  "operatorScheduleTrip": "Safar qimbis",
+  "operatorRefreshFleet": "Basitte qaddo",
+  "operatorSignOut": "Gex",
+  "operatorScanTicket": "Tikeet scan ab",
+  "operatorScheduleNewTrip": "Kaxxa safar qimbis",
+  "operatorOrganizations": "Ururritte",
+  "operatorVehicles": "Basitte",
+  "operatorTrips": "Safaritte",
+  "operatorNoOrganization": "Operator urur xiriir mali",
+  "operatorAskAdminLink": "Adminuk operator akawunti urur luk xiriir abuh essero."
 }
