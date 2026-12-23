@@ -765,11 +765,11 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
     final amount = double.tryParse(fare.text.trim());
     final codes = seats.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (!routeExists || vehicle == null || !driverExists || departure == null || amount == null || amount < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripCompleteRequired)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripCompleteRequired)));
       return;
     }
     if (arrival != null && !arrival!.isAfter(departure!)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripArrivalAfterDeparture)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripArrivalAfterDeparture)));
       return;
     }
     if (codes.length != (vehicle['seat_capacity'] as num).toInt() || codes.toSet().length != codes.length || codes.any((e) => e.isEmpty || e.length > 20)) {
@@ -784,7 +784,7 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         arrivalEstimateAt: arrival, fareMinor: (amount * 100).round(), seatCodes: codes,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSaved)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSaved)));
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.scheduleTripSaveFailed}: $e')));
@@ -794,7 +794,7 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(AppLocalizations.of(context)!.scheduleTripTitle)),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.scheduleTripTitle)),
     body: FutureBuilder<Map<String, dynamic>>(
       future: options,
       builder: (context, snapshot) {
@@ -819,18 +819,18 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         driverId ??= drivers.first['id'].toString();
         final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
         return ListView(padding: const EdgeInsets.all(16), children: [
-          const Text(AppLocalizations.of(context)!.scheduleTripIntro),
+          Text(AppLocalizations.of(context)!.scheduleTripIntro),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
+          DropdownButtonFormField<String>(value: routeId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
+          DropdownButtonFormField<String>(value: vehicleId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
+          DropdownButtonFormField<String>(value: driverId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
           const SizedBox(height: 12),
           OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? AppLocalizations.of(context)!.scheduleTripChooseDeparture : '${AppLocalizations.of(context)!.scheduleTripDeparture}: ${departure!.toLocal()}')),
           OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? AppLocalizations.of(context)!.scheduleTripOptionalArrival : '${AppLocalizations.of(context)!.scheduleTripArrival}: ${arrival!.toLocal()}')),
           const SizedBox(height: 12),
-          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripFare, hintText: '250.00')),
+          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripFare, hintText: '250.00')),
           const SizedBox(height: 12),
           TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripSeatCodes, hintText: AppLocalizations.of(context)!.scheduleTripSeatCodesHint, helperText: AppLocalizations.of(context)!.scheduleTripSeatCodesHelper)),
           const SizedBox(height: 20),
