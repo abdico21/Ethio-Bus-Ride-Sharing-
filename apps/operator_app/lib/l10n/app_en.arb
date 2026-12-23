@@ -117,5 +117,22 @@
   "phoneAccount": "Phone account",
   "accountPassword": "Account password",
   "smsVerificationCode": "SMS verification code",
-  "resendCode": "Resend code"
+  "resendCode": "Resend code",
+  "operatorLabel": "Operator",
+  "operatorStatus": "Status",
+  "vehicleCount": "vehicles",
+  "vehicleLabel": "Vehicle",
+  "seatCountLabel": "seats",
+  "originLabel": "Origin",
+  "destinationLabel": "Destination",
+  "driverLabel": "Driver",
+  "notAssigned": "Not assigned",
+  "tripManifestLoadFailed": "Unable to load trip manifest",
+  "confirmedLabel": "Confirmed",
+  "boardedLabel": "Boarded",
+  "remainingLabel": "Remaining",
+  "openLiveFleetMap": "Open live fleet map",
+  "noConfirmedPassengers": "No confirmed passengers",
+  "confirmedBookingsAppearHere": "Confirmed bookings will appear here.",
+  "operatorReadOnlyBoardingNotice": "This is a read-only operator view. Boarding is recorded by server-verified ticket scans."
 }
