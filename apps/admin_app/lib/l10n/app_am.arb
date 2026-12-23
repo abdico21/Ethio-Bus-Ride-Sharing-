@@ -225,5 +225,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "adminAssociation": "ማህበር"
 }
