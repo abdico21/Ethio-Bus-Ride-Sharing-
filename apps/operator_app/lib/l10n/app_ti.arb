@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "እቶም ዝተላእኩ ኮርዲኔት GPS ኣርኢ"
+  "showReportedGpsCoordinates": "እቶም ዝተላእኩ ኮርዲኔት GPS ኣርኢ",
+  "tripOperationsTitle": "ምሕደራ ጉዕዞ",
+  "passengerManifestTitle": "ዝርዝር ተጓዓዝቲ",
+  "noVehiclesRegistered": "ገና ዝተመዝገቡ ተሽከርከርቲ የለዉን",
+  "noTripsScheduledForVehicle": "ንዚ ተሽከርካሪ ዝተመደቡ ጉዕዞታት የለዉን",
+  "boardingTicketScanTitle": "ስካን ትኬት መሳፈሪ",
+  "scanNextTicket": "ቀጻሊ ስካን ግበር",
+  "tryAgainLabel": "እንደገና ፈትን",
+  "liveFleetLocationTitle": "ቀጥታዊ ቦታ መርከብ"
 }
