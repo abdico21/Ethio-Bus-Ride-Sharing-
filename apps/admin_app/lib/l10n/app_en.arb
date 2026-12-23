@@ -333,5 +333,14 @@
   "refundStatusApproved": "Approved",
   "refundStatusCompleted": "Completed",
   "refundStatusRejected": "Rejected",
-  "adminMinorUnits": "minor units"
+  "adminMinorUnits": "minor units",
+  "adminTripStatusScheduled": "Scheduled",
+  "adminTripStatusBoarding": "Boarding",
+  "adminTripStatusInProgress": "In progress",
+  "adminTripStatusCompleted": "Completed",
+  "adminTripStatusCancelled": "Cancelled",
+  "adminChangeTripStatus": "Change trip status",
+  "adminIncidentStatusOpen": "Open",
+  "adminIncidentStatusAcknowledged": "Acknowledged",
+  "adminIncidentStatusResolved": "Resolved"
 }
