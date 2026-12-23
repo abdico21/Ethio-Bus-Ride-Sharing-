@@ -147,5 +147,20 @@
   "registrationNumber": "Lambarka diiwaangelinta",
   "representativeContactPhone": "Telefoonka xiriirka wakiilka",
   "additionalInformationOptional": "Macluumaad dheeraad ah (ikhtiyaari)",
-  "submitAssociationApplication": "Gudbi codsiga"
+  "submitAssociationApplication": "Gudbi codsiga",
+  "operatorVerifyTransferBankStatement": "Wareejin kasta ku xaqiiji bayaanka rasmiga ah ee bangigaaga. Sawir shaashad ama farriin rakaab keliya ma caddaynayso in lacagtu dhacday.",
+  "operatorCouldNotLoadTransferQueue": "Liiska wareejinta lama soo dejin karin",
+  "operatorNoTransfersAwaitingReview": "Ma jiraan wareejinno bangi oo sugaya dib-u-eegis.",
+  "operatorPassengerLabel": "Rakaab",
+  "operatorSeatLabel": "Kursi",
+  "operatorSendingBankLabel": "Bangiga diraya",
+  "operatorUnknownLegacyBank": "Lama yaqaan (nooc app hore)",
+  "operatorTransferReferenceLabel": "Tixraaca wareejinta",
+  "operatorSenderLabel": "Diraha",
+  "operatorAccountEndingLabel": "akoonka ku dhammaanaya",
+  "operatorSubmittedLabel": "La gudbiyey",
+  "operatorDepartureLabel": "Bixitaan",
+  "operatorDepartureUnavailable": "Waqtiga bixitaanka lama hayo",
+  "operatorBookingStatusLabel": "Xaaladda boos-qabsiga",
+  "operatorReviewNoteLabel": "Qoraalka dib-u-eegista"
 }
