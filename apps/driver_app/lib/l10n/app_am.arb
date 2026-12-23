@@ -130,5 +130,10 @@
   "submitForReview": "ለግምገማ አስገባ",
   "driverChatSafetyNotice": "ውይይቱን ለዚህ ጉዞ ማስተባበር ብቻ ይጠቀሙ። የይለፍ ቃል፣ የአንድ ጊዜ ኮድ ወይም የክፍያ ኮድ ፈጽሞ አይጠይቁ።",
   "driverNoMessagesYet": "እስካሁን መልዕክቶች የሉም።",
-  "driverWriteTripMessage": "የጉዞ መልዕክት ይጻፉ"
+  "driverWriteTripMessage": "የጉዞ መልዕክት ይጻፉ",
+  "driverTripStatusUpdated": "የጉዞ ሁኔታ ወደ {status} ተቀይሯል",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "ከመስመር ውጭ የሚደረጉ ስካኖች አይቀበሉም። ተሳፋሪ ከመሳፈሩ በፊት የሰርቨር ማረጋገጫ ያስፈልጋል።",
+  "driverReportsLoadError": "ሪፖርቶችን መጫን አልተቻለም፦ {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
