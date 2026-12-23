@@ -127,5 +127,8 @@
   "enterExperienceRange": "Enter a number from 0 to 60",
   "contactPhone": "Contact phone",
   "additionalInformationOptional": "Additional information (optional)",
-  "submitForReview": "Submit for review"
+  "submitForReview": "Submit for review",
+  "driverChatSafetyNotice": "Use chat only to coordinate this trip. Never request passwords, one-time codes, or payment codes.",
+  "driverNoMessagesYet": "No messages yet.",
+  "driverWriteTripMessage": "Write a trip message"
 }
