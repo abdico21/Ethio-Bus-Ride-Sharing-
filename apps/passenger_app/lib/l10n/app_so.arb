@@ -277,5 +277,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "seatCountLabel": "kuraas"
 }
