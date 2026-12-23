@@ -307,17 +307,17 @@ class _AdminLoginState extends State<AdminLogin> {
   }
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); otp.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('Restricted staff access. Admin role is verified by the server.', textAlign: TextAlign.center), const SizedBox(height: 24),
+    const Icon(Icons.admin_panel_settings, color: green, size: 72), Text('Ethio Bus Admin', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: green, fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text(AppLocalizations.of(context)!.authRestrictedStaff, textAlign: TextAlign.center), const SizedBox(height: 24),
     if (!awaitingOtp) ...[
       Wrap(spacing: 8, children: [
-        if (!createAccount) ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
-        ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
+        if (!createAccount) ChoiceChip(label: Text(AppLocalizations.of(context)!.authEmail), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
+        ChoiceChip(label: Text(AppLocalizations.of(context)!.authPhoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
       ]),
       const SizedBox(height: 12),
-      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
-      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Admin email', border: OutlineInputBorder())),
+      if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
+      else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authAdminEmail, border: OutlineInputBorder())),
       const SizedBox(height: 12),
-      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
+      TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder())),
     ] else ...[
       Text('Enter the SMS code sent to $normalizedPhone.'),
       TextField(controller: otp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
@@ -326,8 +326,8 @@ class _AdminLoginState extends State<AdminLogin> {
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: green))),
     const SizedBox(height: 16),
-    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? 'Please wait…' : awaitingOtp ? 'Verify phone' : createAccount ? 'Create account' : 'Sign in securely')),
-    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; if (createAccount) usePhone = true; error = null; info = null; }), child: Text(createAccount ? 'Already registered? Sign in' : 'Need a phone account? Create one')),
+    FilledButton(onPressed: busy ? null : awaitingOtp ? verifyOtp : submit, child: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : awaitingOtp ? AppLocalizations.of(context)!.authVerifyPhone : createAccount ? AppLocalizations.of(context)!.authCreateAccount : AppLocalizations.of(context)!.authSignInSecurely)),
+    if (!awaitingOtp) TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; if (createAccount) usePhone = true; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.authAlreadyRegistered : AppLocalizations.of(context)!.authNeedPhoneAccount)),
   ])))));
 }
 
