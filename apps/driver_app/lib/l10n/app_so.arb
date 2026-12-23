@@ -127,5 +127,8 @@
   "enterExperienceRange": "Geli tiro u dhexaysa 0 ilaa 60",
   "contactPhone": "Telefoonka xiriirka",
   "additionalInformationOptional": "Macluumaad dheeraad ah (ikhtiyaari)",
-  "submitForReview": "U gudbi dib-u-eegis"
+  "submitForReview": "U gudbi dib-u-eegis",
+  "driverChatSafetyNotice": "Wadahadalka u isticmaal oo keliya isku-dubbaridka safarkan. Ha weydiin furaha sirta ah, koodh hal-mar ah ama koodh lacag-bixin.",
+  "driverNoMessagesYet": "Weli farriimo ma jiraan.",
+  "driverWriteTripMessage": "Qor farriin safar"
 }
