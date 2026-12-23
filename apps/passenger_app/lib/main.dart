@@ -285,7 +285,7 @@ class _AuthPageState extends State<AuthPage> {
         email: address,
         emailRedirectTo: passengerAuthRedirectUrl,
       );
-      if (mounted) setState(() => info = 'If this address has a pending confirmation, a new email has been requested. Check your inbox and spam folder.');
+      if (mounted) setState(() => info = AppLocalizations.of(context)!.confirmationEmailRequested);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -334,7 +334,7 @@ class _AuthPageState extends State<AuthPage> {
     const SizedBox(height: 18),
     FilledButton(onPressed: busy ? null : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
     if (!usePhone)
-      TextButton(onPressed: busy ? null : resendConfirmation, child: const Text('Resend confirmation email')),
+      TextButton(onPressed: busy ? null : resendConfirmation, child: Text(AppLocalizations.of(context)!.resendConfirmationEmail)),
     TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
