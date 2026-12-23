@@ -79,5 +79,7 @@
   "scheduleTripSeatCountInvalid": "Lakkoofsa barbaachisu koodii teessoo adda addaa galchi. Tokkoon tokkoon koodii qubee 1–20 qabaachuu qaba.",
   "scheduleTripSaved": "Imalli milkaa'inaan olkaa'ameera.",
   "scheduleTripSaveFailed": "Imalli hin olkaa'amne",
-  "scheduleTripLoadFailed": "Filannoowwan sagantaa imalaa fe'uun hin danda'amne."
+  "scheduleTripLoadFailed": "Filannoowwan sagantaa imalaa fe'uun hin danda'amne.",
+  "notificationUpdateFailed": "Beeksisa haaromsuu hin dandeenye",
+  "notificationLoadFailed": "Beeksisoota fe'uu hin dandeenye"
 }
