@@ -226,5 +226,96 @@
       }
     }
   },
-  "adminAssociation": "Urur"
+  "adminAssociation": "Urur",
+  "refundRecordTitle": "Gideh lakal caddo lacag celis diiwaangeli",
+  "refundManualWarning": "Qimbisih fanah baankii kinnih akkuk payment provider qaddo elle appih baxsa celta. Lacag celimte kinnih kinniihak lakal kee gaba.",
+  "refundTransactionReference": "Lacag celis transaction/reference",
+  "refundNotYet": "Maqa",
+  "refundConfirmRecorded": "Lacag celis diiwaangeltam xaqiiji",
+  "refundApproveCancellationQuestion": "Cancel aqbaltam?",
+  "refundRejectCancellationQuestion": "Cancel codsi diditam?",
+  "refundManualProcessingNotice": "Tama qaddo manual lacag celis processing fanah aqbala. Lacag ma rubta.",
+  "refundPassengerDeclinedNotice": "Rakaab cancel codsi didimteemih xayyoosimta.",
+  "refundBack": "Gaba",
+  "refundCompletionRecorded": "Lacag celis gaba diiwaangale.",
+  "refundCancellationApproved": "Cancel manual lacag celis fanah aqbale.",
+  "refundCancellationRejected": "Cancel codsi didime.",
+  "refundUpdateFailed": "Lacag celis wagittam cusboonaysiimta duudumte: {error}",
+  "refundLoadFailed": "Cancel/lacag celis codsi xayyoosiyya duudumte: {error}",
+  "refundRequested": "Rubte",
+  "refundReason": "Sabab",
+  "refundAmount": "Lacag celis qadar",
+  "refundPayment": "Payment",
+  "refundBooking": "Booking",
+  "refundBookingId": "Booking ID",
+  "refundReference": "Lacag celis reference",
+  "refundApproveForRefund": "Lacag celis fanah aqbala",
+  "refundRecordCompleted": "Gideh lakal caddo lacag celis diiwaangeli",
+  "callCenterEnableAccessFailed": "Gexsi abnam duudumte: {error}",
+  "callCenterNoSeats": "Tama safar fanah kursi ma geytimta.",
+  "callCenterChooseSeat": "Kursi doori",
+  "callCenterAvailableSeat": "Geytimta kursi",
+  "callCenterCreateBookingHold": "Wakti booking ab",
+  "callCenterBookingHoldCreated": "Booking hold {bookingId} abte. Payment fanah faxximta.",
+  "callCenterCreateBookingFailed": "Gargaarsih booking abnam duudumte: {error}",
+  "callCenterUpdateRequestFailed": "Codsi cusboonaysiimta duudumte: {error}",
+  "callCenterRequestsTitle": "Call-center codsih",
+  "callCenterAccessRequired": "Call-center taamih abba gexsi faxximta.",
+  "callCenterQueueLoadFailed": "Call-center queue xayyoosiyya duudumte: {error}",
+  "callCenterEnabling": "Abnam…",
+  "callCenterEnableAccess": "Yi gexsi ab",
+  "callCenterNoRequests": "Queue addat gargaarsih codsi ma geytimta.",
+  "callCenterPhone": "Telefoon",
+  "callCenterStatus": "Xaalat",
+  "callCenterManageRequest": "Codsi maamul",
+  "callCenterChooseSeatBook": "Kursi doori kee booking ab",
+  "@refundUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@refundLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterEnableAccessFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterCreateBookingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterUpdateRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterQueueLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterBookingHoldCreated": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      }
+    }
+  }
 }
