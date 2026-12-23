@@ -50,5 +50,12 @@
   "driverApplication": "Iyyata konkolaachisaa",
   "driverRefresh": "Haaromsi",
   "driverSignOut": "Ba'i",
-  "driverNoTrips": "Ammaaf herrega keessaniif imalli hin ramadamne."
+  "driverNoTrips": "Ammaaf herrega keessaniif imalli hin ramadamne.",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  }
 }
