@@ -523,7 +523,7 @@ class _FleetPageState extends State<FleetPage> {
             TextField(controller: display, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDisplayName)),
             TextField(controller: reg, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegistrationNumberOptional)),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, owner != null && legal.text.trim().length >= 2 && display.text.trim().length >= 2), child: const Text('Create'))])));
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancel)), FilledButton(onPressed: () => Navigator.pop(ctx, owner != null && legal.text.trim().length >= 2 && display.text.trim().length >= 2), child: const Text('Create'))])));
         if (ok == true && owner != null) { await widget.api.createOperator(ownerUserId: owner!, legalName: legal.text.trim(), displayName: display.text.trim(), registrationNumber: reg.text.trim().isEmpty ? null : reg.text.trim()); message('Operator registered.'); }
         legal.dispose(); display.dispose(); reg.dispose();
       } else if (kind == 'vehicles') {
@@ -827,7 +827,7 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
           const SizedBox(height: 8),
           if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
             FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: Text(AppLocalizations.of(context)!.adminApproveDriver)),
-            OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text('Reject')),
+            OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: Text(AppLocalizations.of(context)!.adminReject)),
           ]),
         ])));
       }),
@@ -848,7 +848,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproveQuestion : AppLocalizations.of(context)!.adminAssociationRejectQuestion),
-      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
+      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminReviewNoteOptional, border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
     if (confirmed != true) { note.dispose(); return; }
@@ -858,7 +858,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproved : AppLocalizations.of(context)!.adminAssociationRejected)));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.adminReviewFailed(e.toString()))));
     } finally { note.dispose(); if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
@@ -882,7 +882,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
           if ((item['notes'] ?? '').toString().isNotEmpty) Text('${AppLocalizations.of(context)!.adminNotes}: ${item['notes']}'),
           const SizedBox(height: 8),
           if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
-            FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: const Text('Approve')),
+            FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: Text(AppLocalizations.of(context)!.adminApproveLabel)),
             OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text('Reject')),
           ]),
         ])));
