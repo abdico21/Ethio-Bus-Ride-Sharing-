@@ -117,5 +117,22 @@
   "phoneAccount": "የስልክ መለያ",
   "accountPassword": "የመለያ የይለፍ ቃል",
   "smsVerificationCode": "የSMS ማረጋገጫ ኮድ",
-  "resendCode": "ኮዱን እንደገና ላክ"
+  "resendCode": "ኮዱን እንደገና ላክ",
+  "operatorLabel": "ኦፕሬተር",
+  "operatorStatus": "ሁኔታ",
+  "vehicleCount": "ተሽከርካሪዎች",
+  "vehicleLabel": "ተሽከርካሪ",
+  "seatCountLabel": "መቀመጫዎች",
+  "originLabel": "መነሻ",
+  "destinationLabel": "መድረሻ",
+  "driverLabel": "አሽከርካሪ",
+  "notAssigned": "አልተመደበም",
+  "tripManifestLoadFailed": "የጉዞ ዝርዝርን መጫን አልተቻለም",
+  "confirmedLabel": "የተረጋገጡ",
+  "boardedLabel": "የገቡ",
+  "remainingLabel": "የቀሩ",
+  "openLiveFleetMap": "የቀጥታ የተሽከርካሪ ካርታን ክፈት",
+  "noConfirmedPassengers": "የተረጋገጡ ተሳፋሪዎች የሉም",
+  "confirmedBookingsAppearHere": "የተረጋገጡ ቦታ ማስያዣዎች እዚህ ይታያሉ።",
+  "operatorReadOnlyBoardingNotice": "ይህ ለኦፕሬተር ብቻ የማየት መዳረሻ ነው። ተሳፋሪ መግባቱ በሰርቨሩ በተረጋገጠ የቲኬት ስካን ይመዘገባል።"
 }
