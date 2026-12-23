@@ -44,5 +44,11 @@
   "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
   "authSignInSecurely": "ብውሑስ እቶ",
   "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
-  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ"
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "driverAssignedTrips": "እተመደቡለይ ጉዕዞታት",
+  "driverNotifications": "ምልክታታት",
+  "driverApplication": "መመልከቲ ሹፌር",
+  "driverRefresh": "ኣሐድስ",
+  "driverSignOut": "ውጻእ",
+  "driverNoTrips": "ክሳብ ሕጂ ንሕሳብካ ዝተመደበ ጉዕዞ የለን።"
 }
