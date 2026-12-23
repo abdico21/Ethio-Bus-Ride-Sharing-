@@ -432,8 +432,8 @@ class _SeatSelectionPageState extends State<SeatSelectionPage> {
       if (message != null) Padding(padding: const EdgeInsets.all(8), child: Text(message!, textAlign: TextAlign.center, style: const TextStyle(color: brandGreen))),
       Padding(padding: const EdgeInsets.all(16), child: SizedBox(width: double.infinity, child: FilledButton(onPressed: selected == null || busy ? null : () async {
         setState(() { busy = true; message = null; });
-        try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); if (!mounted) return; setState(() => message = 'Seat reserved. Booking ${result['id']} is ${result['status']}. This is a temporary 10-minute hold; payment is not yet enabled, so no travel ticket has been issued.'); }
-        catch (e) { if (mounted) setState(() => message = 'Could not reserve this seat: $e'); }
+        try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); if (!mounted) return; setState(() => message = AppLocalizations.of(context)!.seatReservedMessage('${result['id']}', '${result['status']}')); }
+        catch (e) { if (mounted) setState(() => message = AppLocalizations.of(context)!.seatReserveFailed(e.toString())); }
         finally { if (mounted) setState(() { busy = false; if (message != null && message!.startsWith('Seat reserved.')) { selected = null; bookingKey = null; } future = widget.api.seats(widget.trip['id']); }); }
       }, child: Text(busy ? AppLocalizations.of(context)!.reserving : AppLocalizations.of(context)!.reserveSelectedSeat)))),
       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text(AppLocalizations.of(context)!.seatAvailabilityNotice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
