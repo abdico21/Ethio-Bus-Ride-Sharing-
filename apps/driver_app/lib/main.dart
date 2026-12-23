@@ -854,12 +854,12 @@ class _DriverBookingChatPageState extends State<DriverBookingChatPage> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.passengerMessages)),
     body: Column(children: [
-      const Padding(padding: EdgeInsets.all(10), child: Text('Use chat only for coordinating this trip. Never request passwords, OTPs or payment codes.', style: TextStyle(fontSize: 12))),
+      Padding(padding: const EdgeInsets.all(10), child: Text(AppLocalizations.of(context)!.driverChatSafetyNotice, style: const TextStyle(fontSize: 12))),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _ErrorView(message: widget.api.errorMessage(snapshot.error!), onRetry: refresh);
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No messages yet.'));
+        if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.driverNoMessagesYet));
         return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
           final message = Map<String, dynamic>.from(raw); final mine = message['sender_user_id'] == currentUserId;
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
@@ -869,7 +869,7 @@ class _DriverBookingChatPageState extends State<DriverBookingChatPage> {
           ));
         }).toList()));
       })),
-      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
+      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: AppLocalizations.of(context)!.driverWriteTripMessage, border: const OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
     ]),
   );
 }
