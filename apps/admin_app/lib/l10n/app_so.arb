@@ -328,5 +328,10 @@
   "callCenterActionAssign": "Qoondee",
   "callCenterActionInProgress": "Ka dhig mid socda",
   "callCenterActionComplete": "Dhammaystir",
-  "callCenterActionCancel": "Jooji"
+  "callCenterActionCancel": "Jooji",
+  "refundStatusRequested": "La codsaday",
+  "refundStatusApproved": "La ansixiyay",
+  "refundStatusCompleted": "La dhammeeyay",
+  "refundStatusRejected": "La diiday",
+  "adminMinorUnits": "cutubyo lacag oo yaryar"
 }
