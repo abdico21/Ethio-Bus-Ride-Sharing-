@@ -909,10 +909,10 @@ class _PaymentReconciliationPageState extends State<PaymentReconciliationPage> {
       return RefreshIndicator(
         onRefresh: refresh,
         child: ListView(padding: const EdgeInsets.all(12), children: [
-          Row(children: [Expanded(child: Text('Payment reconciliation', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
-          const Text('Administrator-only review queue. These records need manual investigation; this screen does not issue refunds or change payment states.'),
+          Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.paymentReconciliation, style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+          Text(AppLocalizations.of(context)!.adminPaymentReconciliationNotice),
           const SizedBox(height: 12),
-          if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No payment reconciliation items.'))),
+          if (items.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.adminNoPaymentReconciliationItems))),
           ...items.map((raw) {
             final item = Map<String,dynamic>.from(raw as Map);
             final received = item['received_at'] == null ? 'Time unavailable' : DateFormat.yMMMd().add_jm().format(DateTime.parse(item['received_at']).toLocal());
@@ -1014,10 +1014,10 @@ class _RefundReviewPageState extends State<RefundReviewPage> {
       if (snapshot.hasError) return ErrorPanel(error: 'Could not load cancellation/refund requests: ${snapshot.error}', retry: refresh);
       final items = snapshot.data ?? [];
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
-        Row(children: [Expanded(child: Text('Booking cancellations & refunds', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
-        const Text('Approval does not issue money. Use the bank/provider separately, then record the real transaction reference to close the booking and payment as refunded.'),
+        Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminRefunds, style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+        Text(AppLocalizations.of(context)!.adminRefundProcessingNotice),
         const SizedBox(height: 12),
-        if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No cancellation requests.'))),
+        if (items.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.adminNoCancellationRequests))),
         ...items.map((raw) {
           final item = Map<String, dynamic>.from(raw as Map);
           final id = item['request_id'].toString();
