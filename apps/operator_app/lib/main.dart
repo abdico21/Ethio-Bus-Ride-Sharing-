@@ -1187,7 +1187,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
           : 'Explain why this transfer could not be verified. The booking will not be confirmed.'),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, maxLength: 1000,
-          decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.reviewNoteRequired, border: OutlineInputBorder())),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.reviewNoteRequired, border: const OutlineInputBorder())),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
