@@ -52,5 +52,20 @@
   "adminNavSafety": "Safety",
   "adminNavApplications": "Applications",
   "adminNavDrivers": "Drivers",
-  "adminNavCallCenter": "Call center"
+  "adminNavCallCenter": "Call center",
+  "adminMetricTotalUsers": "Total users",
+  "adminMetricPendingUsers": "Pending users",
+  "adminMetricPendingOperators": "Pending operators",
+  "adminMetricPendingVehicles": "Pending vehicles",
+  "adminMetricActiveTrips": "Active trips",
+  "adminMetricConfirmedBookings": "Confirmed bookings",
+  "adminMetricSuccessfulPayments": "Successful payments",
+  "adminMetricAcceptedScans": "Accepted scans",
+  "adminPhoneVerification": "Phone verification",
+  "adminPhoneVerificationDescription": "Review phone numbers after independent checks. No SMS is sent.",
+  "adminRefunds": "Booking cancellations & refunds",
+  "adminRefundsDescription": "Review passenger requests and record refunds after external payout.",
+  "adminReviewAction": "Review",
+  "adminApproveActivate": "Approve / activate",
+  "adminReject": "Reject"
 }
