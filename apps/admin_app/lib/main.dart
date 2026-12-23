@@ -417,7 +417,7 @@ class _DashboardPageState extends State<DashboardPage> {
       Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminRefunds), subtitle: Text(AppLocalizations.of(context)!.adminRefundsDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
       const SizedBox(height: 22), Text(AppLocalizations.of(context)!.pendingApprovals, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
       if (pending.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No pending approvals.'))),
-      ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
+      ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
     ]));
   });
 }
@@ -482,7 +482,7 @@ class _PhoneVerificationPageState extends State<PhoneVerificationPage> {
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminPhoneChecks, style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
       Text(AppLocalizations.of(context)!.adminPhoneVerificationWarning),
       const SizedBox(height: 10),
-      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text(AppLocalizations.of(context)!.adminNoPhonesToReview))),
+      if (items.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(18), child: Text(AppLocalizations.of(context)!.adminNoPhonesToReview))),
       ...items.map((raw) {
         final user = Map<String, dynamic>.from(raw as Map);
         final verified = user['phone_verified'] == true;
