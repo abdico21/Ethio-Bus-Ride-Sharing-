@@ -44,5 +44,11 @@
   "authPhoneUnverifiedNotice": "Telefoonih lakqo xaqiijine ma. Sirri kalima nabad ku hay.",
   "authSignInSecurely": "Nabad gex",
   "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
-  "authAlreadyRegistered": "Hore diiwaangashan? Gex"
+  "authAlreadyRegistered": "Hore diiwaangashan? Gex",
+  "driverAssignedTrips": "Yi ramadim safaritte",
+  "driverNotifications": "Taysiisitte",
+  "driverApplication": "Kaxxa gexsi codsi",
+  "driverRefresh": "Qaddo",
+  "driverSignOut": "Gex",
+  "driverNoTrips": "Tama wakti akawuntiik safar ramadim mali."
 }
