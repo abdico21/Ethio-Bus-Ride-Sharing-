@@ -452,7 +452,7 @@ class _SignInPageState extends State<SignInPage> {
                 SizedBox(width: double.infinity,
                   child: FilledButton(
                     onPressed: busy ? null : awaitingPhoneOtp ? verifyPhone : submit,
-                    child: Text(busy ? 'Please wait…' : awaitingPhoneOtp ? 'Verify phone' : createAccount ? 'Create driver account' : 'Sign in'),
+                    child: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : awaitingPhoneOtp ? AppLocalizations.of(context)!.authVerifyPhone : createAccount ? AppLocalizations.of(context)!.authNewDriverAccount : AppLocalizations.of(context)!.authSignIn),
                   ),
                 ),
                 if (!awaitingPhoneOtp) TextButton(
@@ -461,13 +461,13 @@ class _SignInPageState extends State<SignInPage> {
                     error = null;
                     info = null;
                   }),
-                  child: Text(createAccount ? 'Already have an account? Sign in' : 'New driver? Create an account'),
+                  child: Text(createAccount ? AppLocalizations.of(context)!.authAlreadyHaveAccount : AppLocalizations.of(context)!.authNewDriverAccount),
                 ),
                 if (createAccount && !awaitingPhoneOtp)
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
-                      'Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.',
+                      AppLocalizations.of(context)!.authDriverApprovalNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -475,7 +475,7 @@ class _SignInPageState extends State<SignInPage> {
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
-                      'Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.',
+                      AppLocalizations.of(context)!.authPhoneUnverifiedNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -528,7 +528,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My assigned trips'), actions: [
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
           IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: 'Driver application', icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
