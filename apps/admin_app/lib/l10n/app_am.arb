@@ -177,5 +177,53 @@
   "adminReporter": "ሪፖርት አቅራቢ",
   "adminTrip": "ጉዞ",
   "adminGps": "GPS",
-  "adminResolution": "መፍትሄ"
+  "adminResolution": "መፍትሄ",
+  "adminSmsCodeSentTo": "ወደ {phone} የተላከውን የSMS ኮድ ያስገቡ።",
+  "adminSmsVerificationCode": "የSMS ማረጋገጫ ኮድ",
+  "adminResendCode": "ኮዱን እንደገና ላክ",
+  "adminDriverApproveQuestion": "ይህን አሽከርካሪ ያጽድቁ?",
+  "adminDriverRejectQuestion": "የአሽከርካሪውን ማመልከቻ ውድቅ ያድርጉ?",
+  "adminReviewNoteOptional": "የግምገማ ማስታወሻ (አማራጭ)",
+  "adminApproveLabel": "አጽድቅ",
+  "adminDriverApproved": "የአሽከርካሪ ማመልከቻ ጸድቋል።",
+  "adminDriverRejected": "የአሽከርካሪ ማመልከቻ ውድቅ ተደርጓል።",
+  "adminReviewFailed": "ግምገማው አልተሳካም፦ {error}",
+  "adminApplicant": "አመልካች",
+  "adminLicence": "የመንጃ ፈቃድ",
+  "adminLicenceClass": "ክፍል",
+  "adminExpiry": "የሚያበቃበት ቀን",
+  "adminExperienceYears": "የልምድ ዓመታት፦ {years}",
+  "adminContact": "የመገኛ መረጃ",
+  "adminNotes": "ማስታወሻዎች",
+  "adminApproveDriver": "አሽከርካሪን አጽድቅ",
+  "adminAssociationApproveQuestion": "ይህን ማህበር ያጽድቁ?",
+  "adminAssociationRejectQuestion": "ይህን ማመልከቻ ውድቅ ያድርጉ?",
+  "adminAssociationApproved": "የማህበሩ ማመልከቻ ጸድቋል።",
+  "adminAssociationRejected": "የማህበሩ ማመልከቻ ውድቅ ተደርጓል።",
+  "adminAssociationLegalName": "ሕጋዊ ስም",
+  "adminRepresentative": "ተወካይ",
+  "adminRegistration": "ምዝገባ",
+  "adminPendingLabel": "በመጠባበቅ ላይ",
+  "adminNotProvided": "አልተሰጠም",
+  "@adminSmsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@adminExperienceYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  }
 }
