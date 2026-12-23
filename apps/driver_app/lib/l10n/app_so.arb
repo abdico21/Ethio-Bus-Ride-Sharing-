@@ -44,5 +44,11 @@
   "authPhoneUnverifiedNotice": "Lambarka telefoonka lama xaqiijin. Furaha sirta si ammaan ah u hay.",
   "authSignInSecurely": "Si ammaan ah u gal",
   "authNeedPhoneAccount": "Ma u baahan tahay akoon telefoon? Samee",
-  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal"
+  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal",
+  "driverAssignedTrips": "Safarrada la ii qoondeeyay",
+  "driverNotifications": "Ogeysiisyada",
+  "driverApplication": "Codsiga darawalka",
+  "driverRefresh": "Cusboonaysii",
+  "driverSignOut": "Ka bax",
+  "driverNoTrips": "Weli akoonkaaga looma qoondeyn safarro."
 }
