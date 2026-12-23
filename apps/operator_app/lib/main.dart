@@ -851,13 +851,13 @@ class _OperatorAppNotificationsPageState extends State<OperatorAppNotificationsP
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   Future<void> markRead(String id) async {
     try { await widget.api.markNotificationRead(id); await refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.notificationUpdateFailed}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.notificationsTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.notificationLoadFailed}: ${snapshot.error}')));
       final items = snapshot.data ?? [];
       if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotifications));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
@@ -866,7 +866,7 @@ class _OperatorAppNotificationsPageState extends State<OperatorAppNotificationsP
           final item = Map<String,dynamic>.from(items[index] as Map);
           final unread = item['read_at'] == null;
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
-            title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+            title: Text(item['title']?.toString() ?? AppLocalizations.of(context)!.appTitle, style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
             trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markRead)) : const Icon(Icons.check, size: 18),
           );
