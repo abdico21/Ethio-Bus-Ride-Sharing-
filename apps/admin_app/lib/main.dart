@@ -448,16 +448,16 @@ class _PhoneVerificationPageState extends State<PhoneVerificationPage> {
   Future<void> review(Map<String, dynamic> user, bool verified) async {
     final note = TextEditingController();
     final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(verified ? 'Verify phone number' : 'Revoke phone verification'),
+      title: Text(verified ? AppLocalizations.of(ctx)!.adminVerifyPhone : AppLocalizations.of(ctx)!.adminRevokePhone),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Account: ${user['full_name'] ?? 'User'}\nPhone: ${user['phone_e164']}'),
+        Text('${AppLocalizations.of(ctx)!.adminAccount}: ${user['full_name'] ?? AppLocalizations.of(ctx)!.adminUser}\n${AppLocalizations.of(ctx)!.adminPhone}: ${user['phone_e164']}'),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, decoration: const InputDecoration(
-          labelText: 'Verification evidence / reason (required)', hintText: 'Describe the independent check performed', border: OutlineInputBorder())),
+          labelText: AppLocalizations.of(ctx)!.adminVerificationEvidence, hintText: AppLocalizations.of(ctx)!.adminIndependentCheckHint, border: OutlineInputBorder())),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, note.text.trim().length >= 8), child: Text(verified ? 'Confirm verification' : 'Confirm revocation')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(ctx)!.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, note.text.trim().length >= 8), child: Text(verified ? AppLocalizations.of(ctx)!.adminConfirmVerification : AppLocalizations.of(ctx)!.adminConfirmRevocation)),
       ],
     ));
     final reason = note.text.trim();
@@ -467,33 +467,33 @@ class _PhoneVerificationPageState extends State<PhoneVerificationPage> {
     try {
       await widget.api.setPhoneVerified(user['id'].toString(), verified, reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(verified ? 'Phone verification recorded.' : 'Phone verification revoked.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(verified ? AppLocalizations.of(context)!.adminPhoneVerificationRecorded : AppLocalizations.of(context)!.adminPhoneVerificationRevoked)));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update phone verification: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotUpdatePhoneVerification}: $e')));
     } finally { if (mounted) setState(() => busy = false); }
   }
 
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-    if (snap.hasError) return ErrorPanel(error: 'Could not load phone verification queue: ${snap.error}', retry: refresh);
+    if (snap.hasError) return ErrorPanel(error: '${AppLocalizations.of(context)!.adminCouldNotLoadPhoneQueue}: ${snap.error}', retry: refresh);
     final items = snap.data ?? [];
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
-      Row(children: [Expanded(child: Text('Administrator phone checks', style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
-      const Text('Phone numbers are account identifiers, not proof of ownership. Verify only after an independent identity/number check. No SMS is sent.'),
+      Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminPhoneChecks, style: Theme.of(context).textTheme.titleLarge)), IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+      Text(AppLocalizations.of(context)!.adminPhoneVerificationWarning),
       const SizedBox(height: 10),
-      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('No phone numbers to review.'))),
+      if (items.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text(AppLocalizations.of(context)!.adminNoPhonesToReview))),
       ...items.map((raw) {
         final user = Map<String, dynamic>.from(raw as Map);
         final verified = user['phone_verified'] == true;
         return Card(child: ListTile(
           leading: Icon(verified ? Icons.verified_user : Icons.phone_android, color: verified ? green : null),
-          title: Text(user['full_name']?.toString() ?? 'Unnamed account'),
-          subtitle: Text('${user['phone_e164']}\nStatus: ${verified ? 'Verified by admin' : 'Not verified'}${user['phone_verification_note'] == null ? '' : '\nNote: ${user['phone_verification_note']}'}'),
+          title: Text(user['full_name']?.toString() ?? AppLocalizations.of(context)!.adminUnnamedAccount),
+          subtitle: Text('${user['phone_e164']}\n${AppLocalizations.of(context)!.adminStatus}: ${verified ? AppLocalizations.of(context)!.adminVerifiedByAdmin : AppLocalizations.of(context)!.adminNotVerified}${user['phone_verification_note'] == null ? '' : '\nNote: ${user['phone_verification_note']}'}'),
           isThreeLine: true,
           trailing: busy ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)) : TextButton(
             onPressed: () => review(user, !verified),
-            child: Text(verified ? 'Revoke' : 'Verify'),
+            child: Text(verified ? AppLocalizations.of(context)!.adminRevoke : AppLocalizations.of(context)!.adminVerify),
           ),
         ));
       }),
