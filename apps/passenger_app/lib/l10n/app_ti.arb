@@ -279,5 +279,6 @@
     }
   },
   "seatCountLabel": "መቀመጫታት",
-  "bankNameLabel": "ስም ባንኪ"
+  "bankNameLabel": "ስም ባንኪ",
+  "otherBankName": "ስም ባንኪ"
 }
