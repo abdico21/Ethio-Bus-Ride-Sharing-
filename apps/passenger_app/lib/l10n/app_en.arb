@@ -279,5 +279,6 @@
     }
   },
   "seatCountLabel": "seats",
-  "otherBankName": "Bank name"
+  "otherBankName": "Bank name",
+  "bankNameLabel": "Bank name"
 }
