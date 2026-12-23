@@ -1248,20 +1248,20 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
     ]),
     body: Column(children: [
-      const MaterialBanner(
-        content: Text('Verify every transfer against your official bank statement. A screenshot or passenger message alone is not proof of settlement.'),
+      MaterialBanner(
+        content: Text(AppLocalizations.of(context)!.operatorVerifyTransferBankStatement),
         actions: [SizedBox.shrink()],
       ),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load transfer queue: ${snapshot.error}')));
+        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.operatorCouldNotLoadTransferQueue}: ${snapshot.error}')));
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No bank transfers are awaiting review.')));
+        if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview)));
         return RefreshIndicator(onRefresh: refresh, child: ListView.builder(
           padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
             final item = Map<String, dynamic>.from(items[index] as Map);
             final amount = ((item['declared_amount_minor'] as num) / 100).toStringAsFixed(2);
-            final departure = item['departure_at'] == null ? 'Departure unavailable' : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(item['departure_at']).toLocal());
+            final departure = item['departure_at'] == null ? AppLocalizations.of(context)!.operatorDepartureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(item['departure_at']).toLocal());
             return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Icon(Icons.account_balance, color: brandGreen),
@@ -1269,13 +1269,13 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
                 Expanded(child: Text('${item['origin_city']} → ${item['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold))),
                 Chip(label: Text(item['status'].toString())),
               ]),
-              Text('Passenger: ${item['passenger_name'] ?? 'Passenger'}'),
-              Text('Seat ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
-              Text('Sending bank: ${item['sender_bank_name'] ?? 'Unknown (legacy app)'}'),
-              Text('Transfer reference: ${item['transfer_reference']}'),
-              Text('Sender: ${item['sender_name']} • account ending ${item['sender_account_last4']}'),
-              Text('Submitted: ${item['created_at']}'),
-              Text('Departure: $departure'),
+              Text('${AppLocalizations.of(context)!.operatorPassengerLabel}: ${item['passenger_name'] ?? AppLocalizations.of(context)!.operatorPassengerLabel}'),
+              Text('${AppLocalizations.of(context)!.operatorSeatLabel} ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
+              Text('${AppLocalizations.of(context)!.operatorSendingBankLabel}: ${item['sender_bank_name'] ?? AppLocalizations.of(context)!.operatorUnknownLegacyBank}'),
+              Text('${AppLocalizations.of(context)!.operatorTransferReferenceLabel}: ${item['transfer_reference']}'),
+              Text('${AppLocalizations.of(context)!.operatorSenderLabel}: ${item['sender_name']} • ${AppLocalizations.of(context)!.operatorAccountEndingLabel} ${item['sender_account_last4']}'),
+              Text('${AppLocalizations.of(context)!.operatorSubmittedLabel}: ${item['created_at']}'),
+              Text('${AppLocalizations.of(context)!.operatorDepartureLabel}: $departure'),
               if (item['proof_object_path'] != null)
                 OutlinedButton.icon(
                   onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()),
@@ -1284,8 +1284,8 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
                 )
               else
                 Text(AppLocalizations.of(context)!.noReceiptImageAttached, style: TextStyle(fontSize: 12, color: Colors.black54)),
-              if (item['booking_status'] != null) Text('Booking status: ${item['booking_status']}'),
-              if (item['review_note'] != null) Text('Review note: ${item['review_note']}'),
+              if (item['booking_status'] != null) Text('${AppLocalizations.of(context)!.operatorBookingStatusLabel}: ${item['booking_status']}'),
+              if (item['review_note'] != null) Text('${AppLocalizations.of(context)!.operatorReviewNoteLabel}: ${item['review_note']}'),
               if (item['status'] == 'pending') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
                 OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: Text(AppLocalizations.of(context)!.rejectLabel)),
                 FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: Text(AppLocalizations.of(context)!.verifyDeposit)),
