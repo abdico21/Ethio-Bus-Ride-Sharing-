@@ -79,5 +79,7 @@
   "scheduleTripSeatCountInvalid": "እቲ ዘድሊ ቁጽሪ ፍሉያት ኮዳት መቐመጢ ኣእትዉ። ነፍሲ ወከፍ ኮድ 1–20 ፊደላት ክህልዎ ኣለዎ።",
   "scheduleTripSaved": "ጉዕዞ ብዓወት ተቐሚጡ።",
   "scheduleTripSaveFailed": "ጉዕዞ ኣይተቐመጠን",
-  "scheduleTripLoadFailed": "ኣማራጺታት መደብ ጉዕዞ ምጽዓን ኣይተኻእለን።"
+  "scheduleTripLoadFailed": "ኣማራጺታት መደብ ጉዕዞ ምጽዓን ኣይተኻእለን።",
+  "notificationUpdateFailed": "መልእኽቲ ምሕዳስ ኣይተኻእለን",
+  "notificationLoadFailed": "መልእኽታት ምጽዓን ኣይተኻእለን"
 }
