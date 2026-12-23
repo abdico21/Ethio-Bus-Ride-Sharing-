@@ -1187,7 +1187,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
           : 'Explain why this transfer could not be verified. The booking will not be confirmed.'),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, maxLength: 1000,
-          decoration: const InputDecoration(labelText: 'Review note (required)', border: OutlineInputBorder())),
+          decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.reviewNoteRequired, border: OutlineInputBorder())),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -1224,11 +1224,11 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Private payment proof', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(AppLocalizations.of(context)!.privatePaymentProof, style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
                 const SizedBox(height: 8),
-                TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+                TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(AppLocalizations.of(context)!.closeLabel)),
               ],
             ),
           ),
@@ -1244,7 +1244,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Bank transfer review'), actions: [
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.operatorBankTransferReview), actions: [
       IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
     ]),
     body: Column(children: [
@@ -1280,15 +1280,15 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
                 OutlinedButton.icon(
                   onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()),
                   icon: const Icon(Icons.image_search_outlined),
-                  label: const Text('View private proof image'),
+                  label: Text(AppLocalizations.of(context)!.viewPrivateProofImage),
                 )
               else
-                const Text('No receipt image attached', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                Text(AppLocalizations.of(context)!.noReceiptImageAttached, style: TextStyle(fontSize: 12, color: Colors.black54)),
               if (item['booking_status'] != null) Text('Booking status: ${item['booking_status']}'),
               if (item['review_note'] != null) Text('Review note: ${item['review_note']}'),
               if (item['status'] == 'pending') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
-                OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: const Text('Reject')),
-                FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: const Text('Verify deposit')),
+                OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: Text(AppLocalizations.of(context)!.rejectLabel)),
+                FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: Text(AppLocalizations.of(context)!.verifyDeposit)),
               ]),
             ])));
           },
@@ -1322,7 +1322,7 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
     } finally { if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Fleet safety incidents'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.fleetSafetyIncidents), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load fleet incidents: ${snapshot.error}')));
@@ -1336,8 +1336,8 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
           Row(children: [Icon(item['severity'] == 'critical' ? Icons.warning_amber : Icons.health_and_safety, color: item['severity'] == 'critical' ? Colors.red : brandGreen), const SizedBox(width: 8), Expanded(child: Text('${item['category']} • ${item['severity']}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(item['status'].toString()))]),
           Text('${item['origin_city']} → ${item['destination_city']} • ${item['plate_number']}'),
           const SizedBox(height: 6), Text(item['description']?.toString() ?? ''),
-          if (hasGps) TextButton.icon(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('GPS coordinates: ${item['latitude']}, ${item['longitude']}'))), icon: const Icon(Icons.location_on_outlined), label: const Text('Show reported GPS coordinates')),
-          if (open) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: busy ? null : () => acknowledge(item['id'].toString()), icon: const Icon(Icons.check_circle_outline), label: const Text('Acknowledge incident'))),
+          if (hasGps) TextButton.icon(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.gpsCoordinates('${item['latitude']}', '${item['longitude']}')))), icon: const Icon(Icons.location_on_outlined), label: Text(AppLocalizations.of(context)!.showReportedGpsCoordinates)),
+          if (open) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: busy ? null : () => acknowledge(item['id'].toString()), icon: const Icon(Icons.check_circle_outline), label: Text(AppLocalizations.of(context)!.acknowledgeIncident))),
         ])));
       }));
     }),
