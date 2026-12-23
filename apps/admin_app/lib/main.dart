@@ -319,9 +319,9 @@ class _AdminLoginState extends State<AdminLogin> {
       const SizedBox(height: 12),
       TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder())),
     ] else ...[
-      Text('Enter the SMS code sent to $normalizedPhone.'),
-      TextField(controller: otp, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder())),
-      TextButton(onPressed: busy ? null : resendOtp, child: const Text('Resend code')),
+      Text(AppLocalizations.of(context)!.adminSmsCodeSentTo(normalizedPhone)),
+      TextField(controller: otp, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminSmsVerificationCode, border: OutlineInputBorder())),
+      TextButton(onPressed: busy ? null : resendOtp, child: Text(AppLocalizations.of(context)!.adminResendCode)),
     ],
     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
     if (info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(info!, style: const TextStyle(color: green))),
@@ -791,18 +791,18 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
   Future<void> review(Map<String,dynamic> item, String status) async {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: Text(status == 'approved' ? 'Approve driver?' : 'Reject driver application?'),
-      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
+      title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminDriverApproveQuestion : AppLocalizations.of(context)!.adminDriverRejectQuestion),
+      content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminReviewNoteOptional, border: OutlineInputBorder())),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? AppLocalizations.of(context)!.adminApproveLabel : AppLocalizations.of(context)!.adminReject))],
     ));
     if (confirmed != true) { note.dispose(); return; }
     setState(() => busy = true);
     try {
       await widget.api.reviewDriverApplication(item['id'].toString(), status, note: note.text.trim().isEmpty ? null : note.text.trim());
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Driver application $status.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status == 'approved' ? AppLocalizations.of(context)!.adminDriverApproved : AppLocalizations.of(context)!.adminDriverRejected)));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.adminReviewFailed(e.toString()))));
     } finally { note.dispose(); if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
@@ -817,16 +817,16 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
       ...items.map((raw) {
         final item = Map<String,dynamic>.from(raw as Map);
         return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item['applicant_name']?.toString() ?? 'Applicant', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-          Text('Licence: ${item['license_number'] ?? '-'} • Class ${item['license_class'] ?? '-'}'),
-          Text('Expiry: ${item['license_expiry_date'] ?? '-'}'),
-          Text('Experience: ${item['experience_years'] ?? 0} years'),
-          Text('Contact: ${item['contact_phone'] ?? item['profile_phone'] ?? '-'}'),
-          Text('Account: ${item['applicant_user_id'] ?? '-'}'),
-          if ((item['notes'] ?? '').toString().isNotEmpty) Text('Notes: ${item['notes']}'),
+          Text(item['applicant_name']?.toString() ?? AppLocalizations.of(context)!.adminApplicant, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          Text('${AppLocalizations.of(context)!.adminLicence}: ${item['license_number'] ?? '-'} • ${AppLocalizations.of(context)!.adminLicenceClass}: ${item['license_class'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.adminExpiry}: ${item['license_expiry_date'] ?? '-'}'),
+          Text(AppLocalizations.of(context)!.adminExperienceYears('${item['experience_years'] ?? 0}')),
+          Text('${AppLocalizations.of(context)!.adminContact}: ${item['contact_phone'] ?? item['profile_phone'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.adminAccount}: ${item['applicant_user_id'] ?? '-'}'),
+          if ((item['notes'] ?? '').toString().isNotEmpty) Text('${AppLocalizations.of(context)!.adminNotes}: ${item['notes']}'),
           const SizedBox(height: 8),
           if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
-            FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: const Text('Approve driver')),
+            FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: Text(AppLocalizations.of(context)!.adminApproveDriver)),
             OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text('Reject')),
           ]),
         ])));
@@ -847,7 +847,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
   Future<void> review(Map<String,dynamic> item, String status) async {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: Text(status == 'approved' ? 'Approve association?' : 'Reject application?'),
+      title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproveQuestion : AppLocalizations.of(context)!.adminAssociationRejectQuestion),
       content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: 'Review note (optional)', border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
@@ -855,7 +855,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     setState(() => busy = true);
     try {
       await widget.api.reviewOperatorApplication(item['id'].toString(), status, note: note.text.trim().isEmpty ? null : note.text.trim());
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Application ${status == 'approved' ? 'approved' : 'rejected'}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproved : AppLocalizations.of(context)!.adminAssociationRejected)));
       await refresh();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
@@ -873,13 +873,13 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
       ...items.map((raw) {
         final item = Map<String,dynamic>.from(raw as Map);
         return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Expanded(child: Text(item['display_name']?.toString() ?? 'Association', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17))), const Chip(label: Text('Pending'))]),
-          Text('Legal name: ${item['legal_name'] ?? '-'}'),
-          Text('Representative: ${item['applicant_name'] ?? '-'}'),
-          Text('Email: ${item['contact_email'] ?? '-'}'),
-          Text('Phone: ${item['contact_phone'] ?? item['profile_phone'] ?? '-'}'),
-          Text('Registration: ${item['registration_number'] ?? 'Not provided'}'),
-          if ((item['notes'] ?? '').toString().isNotEmpty) Text('Notes: ${item['notes']}'),
+          Row(children: [Expanded(child: Text(item['display_name']?.toString() ?? AppLocalizations.of(context)!.adminAssociation, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17))), Chip(label: Text(AppLocalizations.of(context)!.adminPendingLabel))]),
+          Text('${AppLocalizations.of(context)!.adminAssociationLegalName}: ${item['legal_name'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.adminRepresentative}: ${item['applicant_name'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.authEmail}: ${item['contact_email'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.adminPhone}: ${item['contact_phone'] ?? item['profile_phone'] ?? '-'}'),
+          Text('${AppLocalizations.of(context)!.adminRegistration}: ${item['registration_number'] ?? AppLocalizations.of(context)!.adminNotProvided}'),
+          if ((item['notes'] ?? '').toString().isNotEmpty) Text('${AppLocalizations.of(context)!.adminNotes}: ${item['notes']}'),
           const SizedBox(height: 8),
           if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
             FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: const Text('Approve')),
