@@ -147,5 +147,20 @@
   "registrationNumber": "የምዝገባ ቁጥር",
   "representativeContactPhone": "የወኪል መገኛ ስልክ",
   "additionalInformationOptional": "ተጨማሪ መረጃ (አማራጭ)",
-  "submitAssociationApplication": "ማመልከቻ አስገባ"
+  "submitAssociationApplication": "ማመልከቻ አስገባ",
+  "operatorVerifyTransferBankStatement": "እያንዳንዱን ዝውውር ከኦፊሴላዊ የባንክ መግለጫዎ ጋር ያረጋግጡ። ስክሪንሾት ወይም የተሳፋሪ መልዕክት ብቻውን ክፍያ መፈጸሙን አያረጋግጥም።",
+  "operatorCouldNotLoadTransferQueue": "የዝውውር ዝርዝሩን መጫን አልተቻለም",
+  "operatorNoTransfersAwaitingReview": "ለግምገማ የሚጠብቅ የባንክ ዝውውር የለም።",
+  "operatorPassengerLabel": "ተሳፋሪ",
+  "operatorSeatLabel": "መቀመጫ",
+  "operatorSendingBankLabel": "የላኪው ባንክ",
+  "operatorUnknownLegacyBank": "ያልታወቀ (የቀድሞ የመተግበሪያ ስሪት)",
+  "operatorTransferReferenceLabel": "የዝውውር ማጣቀሻ",
+  "operatorSenderLabel": "ላኪ",
+  "operatorAccountEndingLabel": "የመለያ መጨረሻ",
+  "operatorSubmittedLabel": "የቀረበበት ጊዜ",
+  "operatorDepartureLabel": "መነሻ",
+  "operatorDepartureUnavailable": "የመነሻ ጊዜ አይገኝም",
+  "operatorBookingStatusLabel": "የቦታ ማስያዣ ሁኔታ",
+  "operatorReviewNoteLabel": "የግምገማ ማስታወሻ"
 }
