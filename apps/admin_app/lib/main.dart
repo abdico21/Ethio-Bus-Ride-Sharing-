@@ -711,13 +711,21 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
 
 class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final AdminApi api; @override State<TripsPage> createState() => _TripsPageState(); }
 class _TripsPageState extends State<TripsPage> {
+  String tripStatusLabel(String value) => switch (value) {
+    'scheduled' => AppLocalizations.of(context)!.adminTripStatusScheduled,
+    'boarding' => AppLocalizations.of(context)!.adminTripStatusBoarding,
+    'in_progress' => AppLocalizations.of(context)!.adminTripStatusInProgress,
+    'completed' => AppLocalizations.of(context)!.adminTripStatusCompleted,
+    'cancelled' => AppLocalizations.of(context)!.adminTripStatusCancelled,
+    _ => value.replaceAll('_', ' '),
+  };
   late Future<List<dynamic>> future = widget.api.records('trips');
   Future<void> refresh() async { setState(() => future = widget.api.records('trips')); await future; }
   Future<void> change(Map<String,dynamic> trip, String status) async { try { await widget.api.updateTrip(trip['id'], status); await refresh(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Trip update failed: $e'))); } }
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [Text(AppLocalizations.of(context)!.adminTripOversight, style: Theme.of(context).textTheme.titleLarge), ...(snap.data ?? []).map((raw) { final t = Map<String,dynamic>.from(raw); final departure = DateTime.parse(t['departure_at']).toLocal(); final arrivalRaw = t['arrival_estimate_at']; final arrival = arrivalRaw == null ? null : DateTime.parse(arrivalRaw).toLocal(); final overnight = arrival != null && DateUtils.dateOnly(arrival).isAfter(DateUtils.dateOnly(departure)); final arrivalLabel = arrival == null ? 'Arrival estimate unavailable' : 'Arrival: ${DateFormat.yMMMd().add_jm().format(arrival)}${overnight ? ' • Overnight' : ''}'; return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.directions_bus_filled), title: Text('${t['origin_station']} → ${t['destination_station']}'), subtitle: Text('Departure: ${DateFormat.yMMMd().add_jm().format(departure)}\n$arrivalLabel • ${t['status']}\n${t['operator_name'] ?? 'Operator'} • ${t['plate_number']} • Driver: ${t['driver_name']}\nConfirmed passengers: ${t['confirmed_passengers']}'), trailing: PopupMenuButton<String>(tooltip: 'Change trip status', onSelected: (v) => change(t, v), itemBuilder: (_) => const [PopupMenuItem(value: 'scheduled', child: Text('Scheduled')), PopupMenuItem(value: 'boarding', child: Text('Boarding')), PopupMenuItem(value: 'in_progress', child: Text('In progress')), PopupMenuItem(value: 'completed', child: Text('Completed')), PopupMenuItem(value: 'cancelled', child: Text('Cancel trip'))]))); })]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(10), children: [Text(AppLocalizations.of(context)!.adminTripOversight, style: Theme.of(context).textTheme.titleLarge), ...(snap.data ?? []).map((raw) { final t = Map<String,dynamic>.from(raw); final departure = DateTime.parse(t['departure_at']).toLocal(); final arrivalRaw = t['arrival_estimate_at']; final arrival = arrivalRaw == null ? null : DateTime.parse(arrivalRaw).toLocal(); final overnight = arrival != null && DateUtils.dateOnly(arrival).isAfter(DateUtils.dateOnly(departure)); final arrivalLabel = arrival == null ? 'Arrival estimate unavailable' : 'Arrival: ${DateFormat.yMMMd().add_jm().format(arrival)}${overnight ? ' • Overnight' : ''}'; return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.directions_bus_filled), title: Text('${t['origin_station']} → ${t['destination_station']}'), subtitle: Text('Departure: ${DateFormat.yMMMd().add_jm().format(departure)}\n$arrivalLabel • ${tripStatusLabel(t['status'].toString())}\n${t['operator_name'] ?? 'Operator'} • ${t['plate_number']} • Driver: ${t['driver_name']}\nConfirmed passengers: ${t['confirmed_passengers']}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminChangeTripStatus, onSelected: (v) => change(t, v), itemBuilder: (_) => const [PopupMenuItem(value: 'scheduled', child: Text(AppLocalizations.of(context)!.adminTripStatusScheduled)), PopupMenuItem(value: 'boarding', child: Text(AppLocalizations.of(context)!.adminTripStatusBoarding)), PopupMenuItem(value: 'in_progress', child: Text(AppLocalizations.of(context)!.adminTripStatusInProgress)), PopupMenuItem(value: 'completed', child: Text(AppLocalizations.of(context)!.adminTripStatusCompleted)), PopupMenuItem(value: 'cancelled', child: Text(AppLocalizations.of(context)!.adminTripStatusCancelled))]))); })]));
   });
 }
 
@@ -740,6 +748,12 @@ class AdminIncidentsPage extends StatefulWidget {
   @override State<AdminIncidentsPage> createState() => _AdminIncidentsPageState();
 }
 class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
+  String incidentStatusLabel(String value) => switch (value) {
+    'open' => AppLocalizations.of(context)!.adminIncidentStatusOpen,
+    'acknowledged' => AppLocalizations.of(context)!.adminIncidentStatusAcknowledged,
+    'resolved' => AppLocalizations.of(context)!.adminIncidentStatusResolved,
+    _ => value.replaceAll('_', ' '),
+  };
   late Future<List<dynamic>> future = widget.api.incidents();
   Future<void> refresh() async { setState(() => future = widget.api.incidents()); await future; }
   Future<void> act(Map<String,dynamic> item, String status) async {
@@ -763,7 +777,7 @@ class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
     return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
       final item = Map<String,dynamic>.from(raw);
       return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text('${item['category']} • ${item['severity']}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text('${item['status']}'))]),
+        Row(children: [Expanded(child: Text('${item['category']} • ${item['severity']}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(incidentStatusLabel(item['status'].toString())))]),
         Text('${AppLocalizations.of(context)!.adminReporter}: ${item['reporter_name'] ?? 'Unknown'}'),
         Text('${AppLocalizations.of(context)!.adminTrip}: ${item['trip_id']}'),
         Text(item['description']?.toString() ?? ''),
