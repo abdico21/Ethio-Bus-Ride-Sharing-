@@ -79,5 +79,7 @@
   "scheduleTripSeatCountInvalid": "Geli tirada loo baahan yahay ee koodhadh kuraas oo kala duwan. Koodh kastaa ha ahaado 1–20 xaraf.",
   "scheduleTripSaved": "Safarka si guul leh ayaa loo kaydiyey.",
   "scheduleTripSaveFailed": "Safarka lama kaydin",
-  "scheduleTripLoadFailed": "Lama soo rari karin xulashooyinka jadwalka safarka."
+  "scheduleTripLoadFailed": "Lama soo rari karin xulashooyinka jadwalka safarka.",
+  "notificationUpdateFailed": "Lama cusboonaysiin kari waayay",
+  "notificationLoadFailed": "Ogeysiisyada lama soo dejin karin"
 }
