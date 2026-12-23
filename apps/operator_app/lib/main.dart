@@ -765,15 +765,15 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
     final amount = double.tryParse(fare.text.trim());
     final codes = seats.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (!routeExists || vehicle == null || !driverExists || departure == null || amount == null || amount < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all required trip details.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripCompleteRequired)));
       return;
     }
     if (arrival != null && !arrival!.isAfter(departure!)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Arrival must be after departure.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripArrivalAfterDeparture)));
       return;
     }
     if (codes.length != (vehicle['seat_capacity'] as num).toInt() || codes.toSet().length != codes.length || codes.any((e) => e.isEmpty || e.length > 20)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter exactly ${vehicle['seat_capacity']} unique seat codes, each 1–20 characters.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSeatCountInvalid)));
       return;
     }
     setState(() => saving = true);
@@ -784,22 +784,22 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         arrivalEstimateAt: arrival, fareMinor: (amount * 100).round(), seatCodes: codes,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Trip saved successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSaved)));
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Trip was not saved: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.scheduleTripSaveFailed}: $e')));
     } finally {
       if (mounted) setState(() => saving = false);
     }
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Schedule trip')),
+    appBar: AppBar(title: const Text(AppLocalizations.of(context)!.scheduleTripTitle)),
     body: FutureBuilder<Map<String, dynamic>>(
       future: options,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return _ErrorPanel(message: 'Could not load scheduling options. ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
+        if (snapshot.hasError) return _ErrorPanel(message: '${AppLocalizations.of(context)!.scheduleTripLoadFailed} ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
         final data = snapshot.data!;
         final allRoutes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
         final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
@@ -807,7 +807,7 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         final routes = allRoutes.where((route) => vehicles.any((vehicle) =>
           route['operator_id'] == null || vehicle['operator_id'].toString() == route['operator_id'].toString()
         )).toList();
-        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: 'Scheduling requirements missing', detail: 'You need an active route, a verified vehicle owned by your organization, and an active driver account. Ask your administrator to complete any missing approvals.');
+        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: AppLocalizations.of(context)!.scheduleTripRequirementsMissing, detail: AppLocalizations.of(context)!.scheduleTripRequirementsDetail);
         routeId ??= routes.first['id'].toString();
         final compatibleVehicles = () {
           final selectedRoute = routes.firstWhere((route) => route['id'].toString() == routeId);
@@ -819,22 +819,22 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         driverId ??= drivers.first['id'].toString();
         final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
         return ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Create a trip for a vehicle owned by your organization. All trip and seat data is saved on the server.'),
+          const Text(AppLocalizations.of(context)!.scheduleTripIntro),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
+          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
+          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
+          DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? 'Choose departure date and time' : 'Departure: ${departure!.toLocal()}')),
-          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? 'Optional arrival estimate' : 'Arrival: ${arrival!.toLocal()}')),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? AppLocalizations.of(context)!.scheduleTripChooseDeparture : '${AppLocalizations.of(context)!.scheduleTripDeparture}: ${departure!.toLocal()}')),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? AppLocalizations.of(context)!.scheduleTripOptionalArrival : '${AppLocalizations.of(context)!.scheduleTripArrival}: ${arrival!.toLocal()}')),
           const SizedBox(height: 12),
-          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Fare (ETB)', hintText: '250.00')),
+          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripFare, hintText: '250.00')),
           const SizedBox(height: 12),
-          TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: 'Seat codes (comma-separated)', hintText: '1A, 1B, 2A, 2B', helperText: 'Enter exactly ${selectedVehicle['seat_capacity']} unique seat codes for this vehicle.')),
+          TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripSeatCodes, hintText: AppLocalizations.of(context)!.scheduleTripSeatCodesHint, helperText: AppLocalizations.of(context)!.scheduleTripSeatCodesHelper)),
           const SizedBox(height: 20),
-          FilledButton.icon(onPressed: saving ? null : () => submit(data), icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(saving ? 'Saving…' : 'Save trip')),
+          FilledButton.icon(onPressed: saving ? null : () => submit(data), icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(saving ? AppLocalizations.of(context)!.scheduleTripSaving : AppLocalizations.of(context)!.scheduleTripSave)),
         ]);
       },
     ),
