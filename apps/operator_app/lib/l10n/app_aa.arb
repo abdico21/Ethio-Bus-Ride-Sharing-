@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "Departure",
   "operatorDepartureUnavailable": "Departure waqdi mali",
   "operatorBookingStatusLabel": "Booking status",
-  "operatorReviewNoteLabel": "Review note"
+  "operatorReviewNoteLabel": "Review note",
+  "operatorBoardingSafetyNotice": "Server ACCEPTED ma xaqiijin kinnuk, rakaab ma saayin.",
+  "operatorFleetLocationLoadError": "Gaadiidih gexa elle geytimta xayyoosiyya duudumte: {error}",
+  "operatorTripStatusLabel": "Safar xaalat: {status}",
+  "operatorNoGpsYet": "GPS elle ma geytimta",
+  "operatorLiveLocation": "Qasri gexa elle geytimta",
+  "operatorStaleLocation": "Cusboonaysiimta gexa",
+  "operatorLastGpsUpdate": "Gideh cusboonaysiimta: {time}",
+  "operatorDriverGpsMissing": "Xayyowte kaxxa gexsi GPS gexa ma qaddimin.",
+  "operatorFleetMapRefreshNotice": "Tama kaartaa fanteena wakti 20 secondih lakal cusboonaysiimta. GPS qaddimak kaxxa gexsih app taamita fanah faxximta.",
+  "operatorReviewFailed": "Wagittam faxximte: {error}",
+  "operatorPrivateProofOpenFailed": "Gufne caddayti sawir fanteenam duudumte: {error}",
+  "operatorIncidentAcknowledged": "Qaddo aqbale.",
+  "operatorIncidentAcknowledgeFailed": "Qaddo aqbalam duudumte: {error}",
+  "operatorIncidentsLoadFailed": "Gaadiidih qaddo xayyoosiyya duudumte: {error}",
+  "operatorNoFleetIncidents": "Teetih gaadiid qaddo qaddime ma.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
