@@ -127,5 +127,8 @@
   "enterExperienceRange": "ከ0 እስከ 60 ያለ ቁጥር ያስገቡ",
   "contactPhone": "የመገኛ ስልክ",
   "additionalInformationOptional": "ተጨማሪ መረጃ (አማራጭ)",
-  "submitForReview": "ለግምገማ አስገባ"
+  "submitForReview": "ለግምገማ አስገባ",
+  "driverChatSafetyNotice": "ውይይቱን ለዚህ ጉዞ ማስተባበር ብቻ ይጠቀሙ። የይለፍ ቃል፣ የአንድ ጊዜ ኮድ ወይም የክፍያ ኮድ ፈጽሞ አይጠይቁ።",
+  "driverNoMessagesYet": "እስካሁን መልዕክቶች የሉም።",
+  "driverWriteTripMessage": "የጉዞ መልዕክት ይጻፉ"
 }
