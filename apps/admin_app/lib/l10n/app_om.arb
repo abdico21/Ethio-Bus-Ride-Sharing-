@@ -43,5 +43,14 @@
   "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
   "authSignInSecurely": "Nageenyaan seeni",
   "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
-  "authAlreadyRegistered": "Dura galmooftee? Seeni"
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "adminNavOverview": "Ilaalcha waliigalaa",
+  "adminNavUsers": "Fayyadamtoota",
+  "adminNavFleet": "Konkolaattota",
+  "adminNavTrips": "Imala",
+  "adminNavActivity": "Sochii",
+  "adminNavSafety": "Nageenya",
+  "adminNavApplications": "Iyyannoowwan",
+  "adminNavDrivers": "Konkolaachisummaa",
+  "adminNavCallCenter": "Giddugala bilbilaa"
 }
