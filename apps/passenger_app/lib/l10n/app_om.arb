@@ -279,5 +279,6 @@
     }
   },
   "seatCountLabel": "teessoo",
-  "bankNameLabel": "Maqaa baankii"
+  "bankNameLabel": "Maqaa baankii",
+  "otherBankName": "Maqaa baankii"
 }
