@@ -352,24 +352,24 @@ class _OperatorSignInState extends State<OperatorSignIn> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.directions_bus_filled, size: 64, color: brandGreen),
         const SizedBox(height: 12),
-        Text('Operator sign in', style: Theme.of(context).textTheme.headlineSmall),
+        Text(AppLocalizations.of(context)!.authOperatorSignIn, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 20),
         Wrap(spacing: 8, children: [
-          ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; })),
-          ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
+          ChoiceChip(label: Text(AppLocalizations.of(context)!.authEmail), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; })),
+          ChoiceChip(label: Text(AppLocalizations.of(context)!.authPhoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
         ]),
         const SizedBox(height: 12),
-        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
-        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
+        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authEmail, border: OutlineInputBorder())),
         const SizedBox(height: 12),
-        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
+        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
         ],
         const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : signIn, child: Text(busy ? 'Signing in…' : 'Sign in'))),
-        TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())), icon: const Icon(Icons.business_outlined), label: const Text('Register a transport association')),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : signIn, child: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.authSignIn))),
+        TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())), icon: const Icon(Icons.business_outlined), label: Text(AppLocalizations.of(context)!.authRegisterAssociation)),
       ]),
     ))),
   );
