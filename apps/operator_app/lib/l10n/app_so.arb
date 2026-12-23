@@ -134,5 +134,18 @@
   "openLiveFleetMap": "Fur khariidadda gaadiidka tooska ah",
   "noConfirmedPassengers": "Ma jiraan rakaab la xaqiijiyey",
   "confirmedBookingsAppearHere": "Boosaska la xaqiijiyey halkan ayay ka muuqan doonaan.",
-  "operatorReadOnlyBoardingNotice": "Tani waa muuqaal akhris-keliya ah oo hawl-wadeenka ah. Raacidda rakaabka waxaa diiwaangeliya iskaanka tigidhka ee server-ku xaqiijiyo."
+  "operatorReadOnlyBoardingNotice": "Tani waa muuqaal akhris-keliya ah oo hawl-wadeenka ah. Raacidda rakaabka waxaa diiwaangeliya iskaanka tigidhka ee server-ku xaqiijiyo.",
+  "operatorRepresentativeAccountNotice": "Samee ama gal akoonka wakiilkaaga. Codsiyadu waxay sugayaan ilaa maamule dib u eego.",
+  "representativePhone": "Telefoonka wakiilka",
+  "representativeEmail": "Iimaylka wakiilka",
+  "passwordMinimumLength": "Isticmaal ugu yaraan 8 xaraf",
+  "createRepresentativeAccount": "Samee akoon wakiil",
+  "enterSmsCodeSentTo": "Geli lambarka xaqiijinta SMS ee loo diray",
+  "associationPendingReviewNotice": "Codsiyada ururku way sugayaan ilaa maamule dib u eego.",
+  "associationLegalName": "Magaca sharciga ah ee ururka",
+  "associationDisplayName": "Magaca muuqda ee ururka",
+  "registrationNumber": "Lambarka diiwaangelinta",
+  "representativeContactPhone": "Telefoonka xiriirka wakiilka",
+  "additionalInformationOptional": "Macluumaad dheeraad ah (ikhtiyaari)",
+  "submitAssociationApplication": "Gudbi codsiga"
 }
