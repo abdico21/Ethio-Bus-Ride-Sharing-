@@ -110,5 +110,12 @@
   "boardingTicketScanTitle": "Abna tikit scan",
   "scanNextTicket": "Kaxxa scan",
   "tryAgainLabel": "Awel fanah yalli",
-  "liveFleetLocationTitle": "Taqabiilak inkih addah gexsi"
+  "liveFleetLocationTitle": "Taqabiilak inkih addah gexsi",
+  "associationRegistrationTitle": "Qusba maaqatta",
+  "registerTransportAssociation": "Qusba gexsi abba maaqatta",
+  "emailAccount": "Email account",
+  "phoneAccount": "Telefoon account",
+  "accountPassword": "Account sirri",
+  "smsVerificationCode": "SMS xaqiijinti kood",
+  "resendCode": "Koodih fanah rub"
 }
