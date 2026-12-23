@@ -226,5 +226,96 @@
       }
     }
   },
-  "adminAssociation": "Association"
+  "adminAssociation": "Association",
+  "refundRecordTitle": "Record completed refund",
+  "refundManualWarning": "First issue the refund outside this app through the appropriate bank or payment provider. Continue only after the money has actually been returned.",
+  "refundTransactionReference": "Actual refund transaction/reference",
+  "refundNotYet": "Not yet",
+  "refundConfirmRecorded": "Confirm refund recorded",
+  "refundApproveCancellationQuestion": "Approve cancellation?",
+  "refundRejectCancellationQuestion": "Reject cancellation?",
+  "refundManualProcessingNotice": "This approves the request for manual refund processing only. It does not send money.",
+  "refundPassengerDeclinedNotice": "The passenger will be notified that this cancellation request was declined.",
+  "refundBack": "Back",
+  "refundCompletionRecorded": "Refund completion recorded.",
+  "refundCancellationApproved": "Cancellation approved for manual refund.",
+  "refundCancellationRejected": "Cancellation request rejected.",
+  "refundUpdateFailed": "Could not update refund review: {error}",
+  "refundLoadFailed": "Could not load cancellation/refund requests: {error}",
+  "refundRequested": "Requested",
+  "refundReason": "Reason",
+  "refundAmount": "Refund amount",
+  "refundPayment": "Payment",
+  "refundBooking": "Booking",
+  "refundBookingId": "Booking ID",
+  "refundReference": "Refund reference",
+  "refundApproveForRefund": "Approve for refund",
+  "refundRecordCompleted": "Record refund completed",
+  "callCenterEnableAccessFailed": "Could not enable access: {error}",
+  "callCenterNoSeats": "No seats are currently available for this trip.",
+  "callCenterChooseSeat": "Choose a seat",
+  "callCenterAvailableSeat": "Available seat",
+  "callCenterCreateBookingHold": "Create booking hold",
+  "callCenterBookingHoldCreated": "Booking hold {bookingId} created. Payment is still required.",
+  "callCenterCreateBookingFailed": "Could not create assisted booking: {error}",
+  "callCenterUpdateRequestFailed": "Could not update request: {error}",
+  "callCenterRequestsTitle": "Call-center requests",
+  "callCenterAccessRequired": "Call-center staff access is required.",
+  "callCenterQueueLoadFailed": "Could not load call-center queue: {error}",
+  "callCenterEnabling": "Enabling…",
+  "callCenterEnableAccess": "Enable my access",
+  "callCenterNoRequests": "No assistance requests in the queue.",
+  "callCenterPhone": "Phone",
+  "callCenterStatus": "Status",
+  "callCenterManageRequest": "Manage request",
+  "callCenterChooseSeatBook": "Choose seat and book",
+  "@refundUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@refundLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterEnableAccessFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterCreateBookingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterUpdateRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterQueueLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@callCenterBookingHoldCreated": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      }
+    }
+  }
 }
