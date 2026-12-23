@@ -44,5 +44,11 @@
   "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
   "authSignInSecurely": "Nageenyaan seeni",
   "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
-  "authAlreadyRegistered": "Dura galmooftee? Seeni"
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "driverAssignedTrips": "Imalawwan naaf ramadaman",
+  "driverNotifications": "Beeksisawwan",
+  "driverApplication": "Iyyata konkolaachisaa",
+  "driverRefresh": "Haaromsi",
+  "driverSignOut": "Ba'i",
+  "driverNoTrips": "Ammaaf herrega keessaniif imalli hin ramadamne."
 }
