@@ -318,5 +318,15 @@
       }
     }
   },
-  "adminPassenger": "Rakaab"
+  "adminPassenger": "Rakaab",
+  "callCenterStatusRequested": "La codsaday",
+  "callCenterStatusAssigned": "La qoondeeyay",
+  "callCenterStatusInProgress": "Socda",
+  "callCenterStatusBookingInProgress": "Boos-qabasho socota",
+  "callCenterStatusCompleted": "Dhammaaday",
+  "callCenterStatusCancelled": "La baajiyay",
+  "callCenterActionAssign": "Qoondee",
+  "callCenterActionInProgress": "Ka dhig mid socda",
+  "callCenterActionComplete": "Dhammaystir",
+  "callCenterActionCancel": "Jooji"
 }
