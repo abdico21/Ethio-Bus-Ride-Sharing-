@@ -130,5 +130,10 @@
   "submitForReview": "Gamaaggamaaf galchi",
   "driverChatSafetyNotice": "Mariin kana imala kana qindeessuuf qofa fayyadami. Jecha icciitii, koodii yeroo tokkoo ykn koodii kaffaltii hin gaafatin.",
   "driverNoMessagesYet": "Ammaaf ergaan hin jiru.",
-  "driverWriteTripMessage": "Ergaa imalaa barreessi"
+  "driverWriteTripMessage": "Ergaa imalaa barreessi",
+  "driverTripStatusUpdated": "Haalli imalaa gara {status} jijjiirameera",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "Skaanin interneetii malee hin fudhatamu. Imaltoonni osoo hin yaabbatin mirkaneessi sarvaraa barbaachisa.",
+  "driverReportsLoadError": "Gabaasawwan fe'uun hin danda'amne: {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
