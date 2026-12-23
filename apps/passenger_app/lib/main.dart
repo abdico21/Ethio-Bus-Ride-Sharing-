@@ -356,7 +356,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
-    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [
+    return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
         icon: const Icon(Icons.settings_outlined),
@@ -814,7 +814,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             TextField(
               controller: otherSendingBank,
               maxLength: 100,
-              decoration: InputDecoration(labelText: '${AppLocalizations.of(context)!.bankLabel} name', border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankNameLabel, border: const OutlineInputBorder()),
             ),
           ],
           const SizedBox(height: 12),
