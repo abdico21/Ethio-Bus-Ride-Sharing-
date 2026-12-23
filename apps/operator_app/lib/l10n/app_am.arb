@@ -81,5 +81,25 @@
   "scheduleTripSaveFailed": "ጉዞው አልተቀመጠም",
   "scheduleTripLoadFailed": "የጉዞ መርሐ ግብር አማራጮችን መጫን አልተቻለም።",
   "notificationUpdateFailed": "ማሳወቂያውን ማዘመን አልተቻለም",
-  "notificationLoadFailed": "ማሳወቂያዎችን መጫን አልተቻለም"
+  "notificationLoadFailed": "ማሳወቂያዎችን መጫን አልተቻለም",
+  "reviewNoteRequired": "የግምገማ ማስታወሻ (ያስፈልጋል)",
+  "privatePaymentProof": "የግል የክፍያ ማስረጃ",
+  "closeLabel": "ዝጋ",
+  "viewPrivateProofImage": "የግል ማስረጃ ምስልን ይመልከቱ",
+  "noReceiptImageAttached": "የደረሰኝ ምስል አልተያያዘም",
+  "rejectLabel": "ውድቅ አድርግ",
+  "verifyDeposit": "ተቀማጩን አረጋግጥ",
+  "fleetSafetyIncidents": "የተሽከርካሪ ደህንነት ክስተቶች",
+  "gpsCoordinates": "የGPS መጋጠሚያዎች፦ {latitude}፣ {longitude}",
+  "acknowledgeIncident": "ክስተቱን ተቀበል",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  }
 }
