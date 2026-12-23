@@ -130,5 +130,10 @@
   "submitForReview": "U gudbi dib-u-eegis",
   "driverChatSafetyNotice": "Wadahadalka u isticmaal oo keliya isku-dubbaridka safarkan. Ha weydiin furaha sirta ah, koodh hal-mar ah ama koodh lacag-bixin.",
   "driverNoMessagesYet": "Weli farriimo ma jiraan.",
-  "driverWriteTripMessage": "Qor farriin safar"
+  "driverWriteTripMessage": "Qor farriin safar",
+  "driverTripStatusUpdated": "Xaaladda safarka waxaa loo beddelay {status}",
+  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "driverOfflineScanWarning": "Iskaanada internet la'aanta lama aqbalo. Xaqiijin server ayaa loo baahan yahay ka hor fuulitaanka.",
+  "driverReportsLoadError": "Lama soo dejin karin warbixinnada: {error}",
+  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
 }
