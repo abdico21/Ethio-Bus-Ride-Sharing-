@@ -376,7 +376,7 @@ class _AdminAppNotificationsPageState extends State<AdminAppNotificationsPage> {
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   Future<void> markRead(String id) async {
     try { await widget.api.markNotificationRead(id); await refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotUpdateNotification}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
@@ -431,7 +431,7 @@ class _UsersPageState extends State<UsersPage> {
   @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [Text('Registered accounts', style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final u = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? 'Unnamed'), subtitle: Text('${u['roles']} • ${u['status']}\n${u['phone_e164'] ?? 'Phone not provided'}'), isThreeLine: true)); })]));
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [Text(AppLocalizations.of(context)!.adminRegisteredAccounts, style: Theme.of(context).textTheme.titleLarge), ...snap.data!.map((raw) { final u = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? AppLocalizations.of(context)!.adminUnnamed), subtitle: Text('${u['roles']} • ${u['status']}\n${u['phone_e164'] ?? AppLocalizations.of(context)!.adminPhoneNotProvided}'), isThreeLine: true)); })]));
   });
 }
 
