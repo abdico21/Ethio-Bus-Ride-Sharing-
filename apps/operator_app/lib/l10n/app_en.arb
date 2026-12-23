@@ -162,5 +162,69 @@
   "operatorDepartureLabel": "Departure",
   "operatorDepartureUnavailable": "Departure unavailable",
   "operatorBookingStatusLabel": "Booking status",
-  "operatorReviewNoteLabel": "Review note"
+  "operatorReviewNoteLabel": "Review note",
+  "operatorBoardingSafetyNotice": "Do not board a passenger until the server confirms ACCEPTED.",
+  "operatorFleetLocationLoadError": "Could not load fleet location: {error}",
+  "operatorTripStatusLabel": "Trip status: {status}",
+  "operatorNoGpsYet": "No GPS yet",
+  "operatorLiveLocation": "Live location",
+  "operatorStaleLocation": "Location is outdated",
+  "operatorLastGpsUpdate": "Last update: {time}",
+  "operatorDriverGpsMissing": "The assigned driver has not shared a GPS position yet.",
+  "operatorFleetMapRefreshNotice": "This map refreshes every 20 seconds while open. GPS sharing requires the driver app to remain active.",
+  "operatorReviewFailed": "Review failed: {error}",
+  "operatorPrivateProofOpenFailed": "Could not open private proof image: {error}",
+  "operatorIncidentAcknowledged": "Incident acknowledged.",
+  "operatorIncidentAcknowledgeFailed": "Could not acknowledge incident: {error}",
+  "operatorIncidentsLoadFailed": "Could not load fleet incidents: {error}",
+  "operatorNoFleetIncidents": "No incidents reported for your fleet.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
