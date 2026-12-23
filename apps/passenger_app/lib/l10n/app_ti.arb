@@ -279,5 +279,17 @@
     }
   },
   "seatCountLabel": "መቀመጫታት",
-  "bankNameLabel": "ስም ባንኪ"
+  "bankNameLabel": "ስም ባንኪ",
+  "tripBoarding": "መሳፈር ይካየድ ኣሎ",
+  "tripInProgress": "ኣብ ምክያድ ኣሎ",
+  "tripCompleted": "ተዛዚሙ",
+  "tripCancelled": "ተሰሪዙ",
+  "incidentOpen": "ክፉት",
+  "incidentInvestigating": "ኣብ ምርመራ ኣሎ",
+  "incidentResolved": "ፍታሕ ረኺቡ",
+  "incidentClosed": "ተዓጽዩ",
+  "requestPending": "ይጽበ ኣሎ",
+  "requestInProgress": "ኣብ ምክያድ ኣሎ",
+  "requestCompleted": "ተዛዚሙ",
+  "requestRejected": "ተነጺጉ"
 }
