@@ -279,5 +279,6 @@
     }
   },
   "seatCountLabel": "መቀመጫዎች",
-  "otherBankName": "የባንክ ስም"
+  "otherBankName": "የባንክ ስም",
+  "bankNameLabel": "የባንክ ስም"
 }
