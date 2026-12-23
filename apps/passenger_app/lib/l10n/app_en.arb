@@ -256,5 +256,7 @@
   "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
   "authSignInSecurely": "Sign in securely",
   "authNeedPhoneAccount": "Need a phone account? Create one",
-  "authAlreadyRegistered": "Already registered? Sign in"
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "resendConfirmationEmail": "Resend confirmation email",
+  "confirmationEmailRequested": "If this address has a pending confirmation, a new email has been requested. Check your inbox and spam folder."
 }
