@@ -102,5 +102,13 @@
       }
     }
   },
-  "showReportedGpsCoordinates": "Muuji isku-duwayaasha GPS ee la soo sheegay"
+  "showReportedGpsCoordinates": "Muuji isku-duwayaasha GPS ee la soo sheegay",
+  "tripOperationsTitle": "Maamulka safarka",
+  "passengerManifestTitle": "Liiska rakaabka",
+  "noVehiclesRegistered": "Weli gaadiid lama diiwaangelin",
+  "noTripsScheduledForVehicle": "Gaadhigan safarro looma qorshayn",
+  "boardingTicketScanTitle": "Baadhitaanka tigidhka fuulista",
+  "scanNextTicket": "Kan xiga baadh",
+  "tryAgainLabel": "Mar kale isku day",
+  "liveFleetLocationTitle": "Goobta gaadiidka tooska ah"
 }
