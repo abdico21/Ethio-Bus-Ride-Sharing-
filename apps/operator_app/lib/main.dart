@@ -537,7 +537,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
         children: [
           Text(AppLocalizations.of(context)!.registerTransportAssociation, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
-          const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
+          Text(AppLocalizations.of(context)!.operatorRepresentativeAccountNotice),
           const SizedBox(height: 18),
           if (Supabase.instance.client.auth.currentSession == null) ...[
             if (!awaitingPhoneOtp) ...[
@@ -563,26 +563,26 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
               ]),
               const SizedBox(height: 12),
               if (usePhoneAccount)
-                field(phone, 'Representative phone', type: TextInputType.phone)
+                field(phone, AppLocalizations.of(context)!.representativePhone, type: TextInputType.phone)
               else
-                field(email, 'Representative email', type: TextInputType.emailAddress),
+                field(email, AppLocalizations.of(context)!.representativeEmail, type: TextInputType.emailAddress),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextFormField(
                   controller: password,
                   obscureText: true,
                   decoration: InputDecoration(labelText: AppLocalizations.of(context)!.accountPassword, border: const OutlineInputBorder()),
-                  validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters' : null,
+                  validator: (value) => value == null || value.length < 8 ? AppLocalizations.of(context)!.passwordMinimumLength : null,
                 ),
               ),
               FilledButton(
                 onPressed: creating ? null : () async {
                   if (formKey.currentState!.validate()) await createAccount();
                 },
-                child: Text(creating ? 'Creating account…' : 'Create representative account'),
+                child: Text(creating ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.createRepresentativeAccount),
               ),
             ] else ...[
-              Text('Enter the SMS verification code sent to $normalizedPhone.'),
+              Text('${AppLocalizations.of(context)!.enterSmsCodeSentTo} $normalizedPhone.'),
               TextFormField(
                 controller: otp,
                 keyboardType: TextInputType.number,
@@ -590,25 +590,25 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
               ),
               FilledButton(
                 onPressed: creating ? null : verifyPhoneOtp,
-                child: Text(creating ? 'Verifying…' : 'Verify phone'),
+                child: Text(creating ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.authVerifyPhone),
               ),
               TextButton(onPressed: creating ? null : resendPhoneOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
             ],
             const SizedBox(height: 8),
-            const Text('Association applications remain pending until an administrator reviews them.'),
+            Text(AppLocalizations.of(context)!.associationPendingReviewNotice),
           ] else ...[
-            field(email, 'Representative email', required: false, type: TextInputType.emailAddress),
+            field(email, AppLocalizations.of(context)!.representativeEmail, required: false, type: TextInputType.emailAddress),
           ],
           const Divider(height: 28),
-          field(legal, 'Association legal name'),
-          field(display, 'Association display name'),
-          field(registration, 'Registration number', required: false),
-          field(phone, 'Representative contact phone', type: TextInputType.phone),
-          field(notes, 'Additional information (optional)', required: false, lines: 3),
+          field(legal, AppLocalizations.of(context)!.associationLegalName),
+          field(display, AppLocalizations.of(context)!.associationDisplayName),
+          field(registration, AppLocalizations.of(context)!.registrationNumber, required: false),
+          field(phone, AppLocalizations.of(context)!.representativeContactPhone, type: TextInputType.phone),
+          field(notes, AppLocalizations.of(context)!.additionalInformationOptional, required: false, lines: 3),
           FilledButton.icon(
             onPressed: busy || Supabase.instance.client.auth.currentSession == null ? null : submit,
             icon: const Icon(Icons.send),
-            label: Text(busy ? 'Submitting…' : 'Submit application'),
+            label: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.submitAssociationApplication),
           ),
           if (message != null)
             Padding(padding: const EdgeInsets.only(top: 14), child: Text(message!, style: const TextStyle(color: brandGreen))),
