@@ -43,5 +43,18 @@
   "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
   "authSignInSecurely": "Sign in securely",
   "authNeedPhoneAccount": "Need a phone account? Create one",
-  "authAlreadyRegistered": "Already registered? Sign in"
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "operatorAssociationRegistration": "Association registration",
+  "operatorSafetyIncidents": "Safety incidents",
+  "operatorBankTransferReview": "Bank transfer review",
+  "operatorScheduleTrip": "Schedule trip",
+  "operatorRefreshFleet": "Refresh fleet",
+  "operatorSignOut": "Sign out",
+  "operatorScanTicket": "Scan ticket",
+  "operatorScheduleNewTrip": "Schedule a new trip",
+  "operatorOrganizations": "Organizations",
+  "operatorVehicles": "Vehicles",
+  "operatorTrips": "Trips",
+  "operatorNoOrganization": "No operator organization linked",
+  "operatorAskAdminLink": "Ask an administrator to link your operator account to an organization."
 }
