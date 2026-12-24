@@ -24,5 +24,207 @@
   "adminOverview": "Guudmarka madasha",
   "paymentReconciliation": "Iswaafajinta lacag-bixinta",
   "pendingApprovals": "Ansixinnada sugaya",
-  "noPendingApprovals": "Ma jiraan ansixinno sugaya."
+  "noPendingApprovals": "Ma jiraan ansixinno sugaya.",
+  "authSignIn": "Gal",
+  "authEmail": "Iimayl",
+  "authPhoneNumber": "Lambarka telefoonka",
+  "authPassword": "Furaha sirta",
+  "authPleaseWait": "Fadlan sug…",
+  "authVerifyPhone": "Xaqiiji lambarka telefoonka",
+  "authCreateAccount": "Samee akoon",
+  "authAlreadyHaveAccount": "Akoon ma leedahay? Gal",
+  "authNewDriverAccount": "Darawal cusub? Samee akoon",
+  "authRegisterAssociation": "Diiwaangeli urur gaadiid",
+  "authOperatorSignIn": "Gelitaanka hawlwadeenka",
+  "authAdminEmail": "Iimaylka maamulka",
+  "authPhoneHint": "+251912345678 ama 0912345678",
+  "authRestrictedStaff": "Gelitaanka shaqaalaha waa xaddidan yahay. Doorka maamulka server-ka ayaa xaqiijiya.",
+  "authDriverApprovalNotice": "Samaynta akoonku si toos ah uma hawlgeliso gelitaanka darawalka. Gudbi codsiga laysanka; maamule ayaa marka hore ansixinaya.",
+  "authPhoneUnverifiedNotice": "Lambarka telefoonka lama xaqiijin. Furaha sirta si ammaan ah u hay.",
+  "authSignInSecurely": "Si ammaan ah u gal",
+  "authNeedPhoneAccount": "Ma u baahan tahay akoon telefoon? Samee",
+  "authAlreadyRegistered": "Hore ma isu diiwaangelisay? Gal",
+  "operatorAssociationRegistration": "Diiwaangelinta ururka",
+  "operatorSafetyIncidents": "Dhacdooyinka badbaadada",
+  "operatorBankTransferReview": "Dib u eegista wareejinta bangiga",
+  "operatorScheduleTrip": "Jadwal safar",
+  "operatorRefreshFleet": "Cusboonaysii gaadiidka",
+  "operatorSignOut": "Ka bax",
+  "operatorScanTicket": "Sawir tigidhka",
+  "operatorScheduleNewTrip": "Jadwal garee safar cusub",
+  "operatorOrganizations": "Ururrada",
+  "operatorVehicles": "Gaadiidka",
+  "operatorTrips": "Safarrada",
+  "operatorNoOrganization": "Urur hawlwadeen lama xiriirin",
+  "operatorAskAdminLink": "Weydii maamule inuu akoonkaaga hawlwadeenka ku xiro urur.",
+  "scheduleTripTitle": "Jadwal safar",
+  "scheduleTripIntro": "U samee safar gaari ay leedahay ururkaagu. Xogta safarka iyo kuraasta waxaa lagu kaydiyaa server-ka.",
+  "scheduleTripRequirementsMissing": "Shuruudaha jadwalka safarka ma dhammaystirna",
+  "scheduleTripRequirementsDetail": "Waxaad u baahan tahay waddo shaqaynaysa, gaari la xaqiijiyey oo ururkaagu leeyahay, iyo akoon darawal oo firfircoon. Maamulahaaga ka codso inuu dhammaystiro oggolaanshaha maqan.",
+  "scheduleTripRoute": "Waddada",
+  "scheduleTripVerifiedVehicle": "Gaari la xaqiijiyey",
+  "scheduleTripActiveDriver": "Darawal firfircoon",
+  "scheduleTripChooseDeparture": "Dooro taariikhda iyo waqtiga bixitaanka",
+  "scheduleTripDeparture": "Bixitaanka",
+  "scheduleTripOptionalArrival": "Qiyaasta imaanshaha (ikhtiyaari)",
+  "scheduleTripArrival": "Imaanshaha",
+  "scheduleTripFare": "Qiimaha (ETB)",
+  "scheduleTripSeatCodes": "Koodhadhka kuraasta (hakad ku kala saar)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "Geli tirada saxda ah ee koodhadh kuraas oo kala duwan ee gaariga la doortay u baahan yahay.",
+  "scheduleTripSaving": "Waa la kaydinayaa…",
+  "scheduleTripSave": "Kaydi safarka",
+  "scheduleTripCompleteRequired": "Fadlan buuxi dhammaan faahfaahinta safarka ee loo baahan yahay.",
+  "scheduleTripArrivalAfterDeparture": "Waqtiga imaanshuhu waa inuu ka dambeeyaa bixitaanka.",
+  "scheduleTripSeatCountInvalid": "Geli tirada loo baahan yahay ee koodhadh kuraas oo kala duwan. Koodh kastaa ha ahaado 1–20 xaraf.",
+  "scheduleTripSaved": "Safarka si guul leh ayaa loo kaydiyey.",
+  "scheduleTripSaveFailed": "Safarka lama kaydin",
+  "scheduleTripLoadFailed": "Lama soo rari karin xulashooyinka jadwalka safarka.",
+  "notificationUpdateFailed": "Lama cusboonaysiin kari waayay",
+  "notificationLoadFailed": "Ogeysiisyada lama soo dejin karin",
+  "reviewNoteRequired": "Qoraalka dib-u-eegista (waa khasab)",
+  "privatePaymentProof": "Caddeyn lacag-bixin gaar ah",
+  "closeLabel": "Xir",
+  "viewPrivateProofImage": "Eeg sawirka caddeynta gaarka ah",
+  "noReceiptImageAttached": "Sawir rasiid ah lama lifaaqin",
+  "rejectLabel": "Diid",
+  "verifyDeposit": "Xaqiiji lacag-dhigista",
+  "fleetSafetyIncidents": "Dhacdooyinka badbaadada gaadiidka",
+  "gpsCoordinates": "Isku-duwayaasha GPS: {latitude}, {longitude}",
+  "acknowledgeIncident": "Aqoonso dhacdada",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "Muuji isku-duwayaasha GPS ee la soo sheegay",
+  "tripOperationsTitle": "Maamulka safarka",
+  "passengerManifestTitle": "Liiska rakaabka",
+  "noVehiclesRegistered": "Weli gaadiid lama diiwaangelin",
+  "noTripsScheduledForVehicle": "Gaadhigan safarro looma qorshayn",
+  "boardingTicketScanTitle": "Baadhitaanka tigidhka fuulista",
+  "scanNextTicket": "Kan xiga baadh",
+  "tryAgainLabel": "Mar kale isku day",
+  "liveFleetLocationTitle": "Goobta gaadiidka tooska ah",
+  "associationRegistrationTitle": "Diiwaangelinta ururka",
+  "registerTransportAssociation": "Diiwaangeli ururkaaga gaadiidka",
+  "emailAccount": "Akoonka iimaylka",
+  "phoneAccount": "Akoonka telefoonka",
+  "accountPassword": "Furaha akoonka",
+  "smsVerificationCode": "Koodhka xaqiijinta SMS",
+  "resendCode": "Dib u dir koodhka",
+  "operatorLabel": "Hawl-wadeen",
+  "operatorStatus": "Xaalad",
+  "vehicleCount": "gaadiid",
+  "vehicleLabel": "Gaadiid",
+  "seatCountLabel": "kuraas",
+  "originLabel": "Meesha laga baxo",
+  "destinationLabel": "Meesha loo socdo",
+  "driverLabel": "Darawal",
+  "notAssigned": "Lama qoondeyn",
+  "tripManifestLoadFailed": "Lama soo rari karin liiska safarka",
+  "confirmedLabel": "La xaqiijiyey",
+  "boardedLabel": "Raacay",
+  "remainingLabel": "Haray",
+  "openLiveFleetMap": "Fur khariidadda gaadiidka tooska ah",
+  "noConfirmedPassengers": "Ma jiraan rakaab la xaqiijiyey",
+  "confirmedBookingsAppearHere": "Boosaska la xaqiijiyey halkan ayay ka muuqan doonaan.",
+  "operatorReadOnlyBoardingNotice": "Tani waa muuqaal akhris-keliya ah oo hawl-wadeenka ah. Raacidda rakaabka waxaa diiwaangeliya iskaanka tigidhka ee server-ku xaqiijiyo.",
+  "operatorRepresentativeAccountNotice": "Samee ama gal akoonka wakiilkaaga. Codsiyadu waxay sugayaan ilaa maamule dib u eego.",
+  "representativePhone": "Telefoonka wakiilka",
+  "representativeEmail": "Iimaylka wakiilka",
+  "passwordMinimumLength": "Isticmaal ugu yaraan 8 xaraf",
+  "createRepresentativeAccount": "Samee akoon wakiil",
+  "enterSmsCodeSentTo": "Geli lambarka xaqiijinta SMS ee loo diray",
+  "associationPendingReviewNotice": "Codsiyada ururku way sugayaan ilaa maamule dib u eego.",
+  "associationLegalName": "Magaca sharciga ah ee ururka",
+  "associationDisplayName": "Magaca muuqda ee ururka",
+  "registrationNumber": "Lambarka diiwaangelinta",
+  "representativeContactPhone": "Telefoonka xiriirka wakiilka",
+  "additionalInformationOptional": "Macluumaad dheeraad ah (ikhtiyaari)",
+  "submitAssociationApplication": "Gudbi codsiga",
+  "operatorVerifyTransferBankStatement": "Wareejin kasta ku xaqiiji bayaanka rasmiga ah ee bangigaaga. Sawir shaashad ama farriin rakaab keliya ma caddaynayso in lacagtu dhacday.",
+  "operatorCouldNotLoadTransferQueue": "Liiska wareejinta lama soo dejin karin",
+  "operatorNoTransfersAwaitingReview": "Ma jiraan wareejinno bangi oo sugaya dib-u-eegis.",
+  "operatorPassengerLabel": "Rakaab",
+  "operatorSeatLabel": "Kursi",
+  "operatorSendingBankLabel": "Bangiga diraya",
+  "operatorUnknownLegacyBank": "Lama yaqaan (nooc app hore)",
+  "operatorTransferReferenceLabel": "Tixraaca wareejinta",
+  "operatorSenderLabel": "Diraha",
+  "operatorAccountEndingLabel": "akoonka ku dhammaanaya",
+  "operatorSubmittedLabel": "La gudbiyey",
+  "operatorDepartureLabel": "Bixitaan",
+  "operatorDepartureUnavailable": "Waqtiga bixitaanka lama hayo",
+  "operatorBookingStatusLabel": "Xaaladda boos-qabsiga",
+  "operatorReviewNoteLabel": "Qoraalka dib-u-eegista",
+  "operatorBoardingSafetyNotice": "Ha rakaabin rakaab ilaa server-ku xaqiijiyo ACCEPTED.",
+  "operatorFleetLocationLoadError": "Lama soo rari karin goobta gaadiidka: {error}",
+  "operatorTripStatusLabel": "Xaaladda safarka: {status}",
+  "operatorNoGpsYet": "GPS wali ma jiro",
+  "operatorLiveLocation": "Goobta tooska ah",
+  "operatorStaleLocation": "Goob aan cusboonayn",
+  "operatorLastGpsUpdate": "Cusboonaysiintii ugu dambaysay: {time}",
+  "operatorDriverGpsMissing": "Darawalka loo qoondeeyay wali ma wadaagin goobta GPS.",
+  "operatorFleetMapRefreshNotice": "Khariidaddu waxay cusboonaysaa 20-kii ilbiriqsi marka ay furan tahay. Wadaagista GPS waxay u baahan tahay in app-ka darawalku shaqaynayo.",
+  "operatorReviewFailed": "Dib-u-eegistu way fashilantay: {error}",
+  "operatorPrivateProofOpenFailed": "Lama furi karin sawirka caddaynta gaarka ah: {error}",
+  "operatorIncidentAcknowledged": "Dhacdada waa la aqoonsaday.",
+  "operatorIncidentAcknowledgeFailed": "Lama aqoonsan karin dhacdada: {error}",
+  "operatorIncidentsLoadFailed": "Lama soo rari karin dhacdooyinka gaadiidka: {error}",
+  "operatorNoFleetIncidents": "Wax dhacdo ah lagama soo sheegin gaadiidkiinna.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
