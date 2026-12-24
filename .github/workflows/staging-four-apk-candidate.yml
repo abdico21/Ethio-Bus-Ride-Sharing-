@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ethio-bus-four-apk-localization-candidate
+  group: ethio-bus-four-apk-localization-candidate-diagnostics
   cancel-in-progress: false
 
 jobs:
