@@ -237,5 +237,59 @@
   "bookingStillPending": "ምዝገባኻ ገና ይጽበ ኣሎ። QR ቲኬት ዝወጽእ ኦፕሬተር ተቐማጢ ምስ ኣረጋገጸ ጥራይ እዩ።",
   "selectedFile": "ተመሪጹ",
   "receiptEvidenceNotice": "ስእሊ ደረሰኝ ተወሳኺ መርትዖ ጥራይ እዩ። ኦፕሬተራት ናይ ባንክ ልውውጥ ከረጋግጹ ኣለዎም። ፓስዎርድ፣ PIN ወይ ናይ ሓደ ግዜ ኮድ ኣይትስደዱ።",
-  "myReports": "ጸብጻባተይ"
+  "myReports": "ጸብጻባተይ",
+  "authSignIn": "እቶ",
+  "authEmail": "ኢመይል",
+  "authPhoneNumber": "ቁጽሪ ስልኪ",
+  "authPassword": "መሕለፊ ቃል",
+  "authPleaseWait": "በጃኹም ተጸበዩ…",
+  "authVerifyPhone": "ቁጽሪ ስልኪ ኣረጋግጽ",
+  "authCreateAccount": "ሕሳብ ፍጠር",
+  "authAlreadyHaveAccount": "ሕሳብ ኣለካ? እቶ",
+  "authNewDriverAccount": "ሓድሽ ሹፌር? ሕሳብ ፍጠር",
+  "authRegisterAssociation": "ማሕበር መጓዓዝያ መዝግብ",
+  "authOperatorSignIn": "መእተዊ ኦፐሬተር",
+  "authAdminEmail": "ኢመይል ኣድሚን",
+  "authPhoneHint": "+251912345678 ወይ 0912345678",
+  "authRestrictedStaff": "መእተዊ ሰራሕተኛታት ዝተገደበ እዩ። ግደ ኣድሚን ብሰርቨር ይረጋገጽ።",
+  "authDriverApprovalNotice": "ሕሳብ ምፍጣር ናይ ሹፌር ፍቓድ ብኣውቶማቲክ ኣይህብን። ሕቶ ፍቓድ መምርሒ መኪና ኣቕርብ፤ ኣድሚን ከጽድቖ ኣለዎ።",
+  "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
+  "authSignInSecurely": "ብውሑስ እቶ",
+  "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "resendConfirmationEmail": "ናይ ምርግጋጽ ኢመይል እንደገና ስደድ",
+  "confirmationEmailRequested": "እዚ ኣድራሻ ዘይተረጋገጸ ጥራይ እንተሃልዩ፣ ሓድሽ ኢመይል ተሓቲቱ ኣሎ። ኢንቦክስካን ስፓምን ርአ።",
+  "seatReservedMessage": "መቀመጫ ተሓዚኡ ኣሎ። ቁጽሪ ምዝገባ {bookingId} ኩነታቱ {status} እዩ። እዚ ን10 ደቓይቕ ጥራይ ዝጸንሕ ግዝያዊ ምሓዝ እዩ፤ ክፍሊት ገና ስለዘይተኸፍተ ቲኬት ጉዕዞ ኣይተዋህበን።",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "ነዚ መቀመጫ ምሓዝ ኣይተኻእለን፦ {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "seatCountLabel": "መቀመጫታት",
+  "bankNameLabel": "ስም ባንኪ",
+  "tripBoarding": "መሳፈር ይካየድ ኣሎ",
+  "tripInProgress": "ኣብ ምክያድ ኣሎ",
+  "tripCompleted": "ተዛዚሙ",
+  "tripCancelled": "ተሰሪዙ",
+  "incidentOpen": "ክፉት",
+  "incidentInvestigating": "ኣብ ምርመራ ኣሎ",
+  "incidentResolved": "ፍታሕ ረኺቡ",
+  "incidentClosed": "ተዓጽዩ",
+  "requestPending": "ይጽበ ኣሎ",
+  "requestInProgress": "ኣብ ምክያድ ኣሎ",
+  "requestCompleted": "ተዛዚሙ",
+  "requestRejected": "ተነጺጉ"
 }
