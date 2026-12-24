@@ -320,13 +320,13 @@ class _OperatorAppState extends State<OperatorApp> {
                               style: Theme.of(sheetContext).textTheme.titleLarge,
                             ),
                           ),
-                          ...const [
-                            ('en', 'English'),
-                            ('am', 'አማርኛ'),
-                            ('om', 'Afaan Oromoo'),
-                            ('ti', 'ትግርኛ'),
-                            ('so', 'Soomaali'),
-                            ('aa', 'Qafar af'),
+                          ...[
+                            ('en', AppLocalizations.of(sheetContext)!.english),
+                            ('am', AppLocalizations.of(sheetContext)!.amharic),
+                            ('om', AppLocalizations.of(sheetContext)!.afaanOromo),
+                            ('ti', AppLocalizations.of(sheetContext)!.tigrinya),
+                            ('so', AppLocalizations.of(sheetContext)!.somali),
+                            ('aa', AppLocalizations.of(sheetContext)!.afar),
                           ].map((language) => ListTile(
                             leading: const Icon(Icons.language),
                             title: Text(language.$2),
