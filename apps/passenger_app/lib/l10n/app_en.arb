@@ -237,5 +237,59 @@
   "bookingStillPending": "Your booking is still pending. A QR ticket is issued only after an operator verifies the deposit.",
   "selectedFile": "Selected",
   "receiptEvidenceNotice": "Receipt images are supporting evidence only. Operators must verify the actual bank transaction. Never send passwords, PINs, or one-time codes.",
-  "myReports": "My reports"
+  "myReports": "My reports",
+  "authSignIn": "Sign in",
+  "authEmail": "Email",
+  "authPhoneNumber": "Phone number",
+  "authPassword": "Password",
+  "authPleaseWait": "Please wait…",
+  "authVerifyPhone": "Verify phone",
+  "authCreateAccount": "Create account",
+  "authAlreadyHaveAccount": "Already have an account? Sign in",
+  "authNewDriverAccount": "New driver? Create an account",
+  "authRegisterAssociation": "Register a transport association",
+  "authOperatorSignIn": "Operator sign in",
+  "authAdminEmail": "Admin email",
+  "authPhoneHint": "+251912345678 or 0912345678",
+  "authRestrictedStaff": "Restricted staff access. Admin role is verified by the server.",
+  "authDriverApprovalNotice": "Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.",
+  "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
+  "authSignInSecurely": "Sign in securely",
+  "authNeedPhoneAccount": "Need a phone account? Create one",
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "resendConfirmationEmail": "Resend confirmation email",
+  "confirmationEmailRequested": "If this address has a pending confirmation, a new email has been requested. Check your inbox and spam folder.",
+  "seatReservedMessage": "Seat reserved. Booking {bookingId} is {status}. This is a temporary 10-minute hold; payment is not yet enabled, so no travel ticket has been issued.",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "Could not reserve this seat: {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "seatCountLabel": "seats",
+  "bankNameLabel": "Bank name",
+  "tripBoarding": "Boarding",
+  "tripInProgress": "In progress",
+  "tripCompleted": "Completed",
+  "tripCancelled": "Cancelled",
+  "incidentOpen": "Open",
+  "incidentInvestigating": "Under investigation",
+  "incidentResolved": "Resolved",
+  "incidentClosed": "Closed",
+  "requestPending": "Pending",
+  "requestInProgress": "In progress",
+  "requestCompleted": "Completed",
+  "requestRejected": "Rejected"
 }
