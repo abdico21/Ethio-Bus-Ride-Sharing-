@@ -285,7 +285,7 @@ class _AuthPageState extends State<AuthPage> {
         email: address,
         emailRedirectTo: passengerAuthRedirectUrl,
       );
-      if (mounted) setState(() => info = 'If this address has a pending confirmation, a new email has been requested. Check your inbox and spam folder.');
+      if (mounted) setState(() => info = AppLocalizations.of(context)!.confirmationEmailRequested);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -319,7 +319,28 @@ class _AuthPageState extends State<AuthPage> {
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
-    Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 24),
+    Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 16),
+    DropdownButtonFormField<String>(
+      value: Localizations.localeOf(context).languageCode,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: AppLocalizations.of(context)!.chooseLanguage,
+        prefixIcon: const Icon(Icons.language),
+        border: const OutlineInputBorder(),
+      ),
+      items: const [
+        DropdownMenuItem(value: 'en', child: Text('English')),
+        DropdownMenuItem(value: 'am', child: Text('አማርኛ')),
+        DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+        DropdownMenuItem(value: 'ti', child: Text('ትግርኛ')),
+        DropdownMenuItem(value: 'so', child: Text('Soomaali')),
+        DropdownMenuItem(value: 'aa', child: Text('Qafar af')),
+      ],
+      onChanged: busy ? null : (code) async {
+        if (code != null) await passengerLocaleSetter?.call(code);
+      },
+    ),
+    const SizedBox(height: 16),
     Wrap(spacing: 8, children: [
         ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
         ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
@@ -334,7 +355,7 @@ class _AuthPageState extends State<AuthPage> {
     const SizedBox(height: 18),
     FilledButton(onPressed: busy ? null : submit, child: Text(busy ? AppLocalizations.of(context)!.pleaseWait : createAccount ? AppLocalizations.of(context)!.createPassengerAccount : AppLocalizations.of(context)!.signIn)),
     if (!usePhone)
-      TextButton(onPressed: busy ? null : resendConfirmation, child: const Text('Resend confirmation email')),
+      TextButton(onPressed: busy ? null : resendConfirmation, child: Text(AppLocalizations.of(context)!.resendConfirmationEmail)),
     TextButton(onPressed: busy ? null : () => setState(() { createAccount = !createAccount; error = null; info = null; }), child: Text(createAccount ? AppLocalizations.of(context)!.alreadyHaveAccount : AppLocalizations.of(context)!.newPassengerCreateAccount)),
   ])))));
 }
@@ -356,7 +377,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
-    return Scaffold(appBar: AppBar(title: const Text('Ethio Bus'), actions: [
+    return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
         icon: const Icon(Icons.settings_outlined),
@@ -392,6 +413,54 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
 }
 
+String passengerTripStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'scheduled': return l10n.scheduled;
+    case 'boarding': return l10n.tripBoarding;
+    case 'in_progress': return l10n.tripInProgress;
+    case 'completed': return l10n.tripCompleted;
+    case 'cancelled':
+    case 'canceled': return l10n.tripCancelled;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerIncidentStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'open': return l10n.incidentOpen;
+    case 'investigating': return l10n.incidentInvestigating;
+    case 'resolved': return l10n.incidentResolved;
+    case 'closed': return l10n.incidentClosed;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerRequestStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending':
+    case 'requested': return l10n.requestPending;
+    case 'in_progress':
+    case 'processing': return l10n.requestInProgress;
+    case 'completed':
+    case 'approved': return l10n.requestCompleted;
+    case 'rejected':
+    case 'cancelled':
+    case 'canceled': return l10n.requestRejected;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerBookingStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending': return l10n.bookingPending;
+    case 'confirmed': return l10n.bookingConfirmed;
+    case 'cancelled':
+    case 'canceled': return l10n.bookingCancelled;
+    case 'refunded': return l10n.bookingRefunded;
+    default: return raw?.toString() ?? '';
+  }
+}
+
 class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final ApiClient api; @override State<TripsPage> createState() => _TripsPageState(); }
 class _TripsPageState extends State<TripsPage> {
   late Future<List<dynamic>> cityFuture = widget.api.cities(); Future<List<dynamic>>? tripFuture;
@@ -410,7 +479,7 @@ class _TripsPageState extends State<TripsPage> {
       final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
       return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
         final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} seats'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
+        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} ${AppLocalizations.of(context)!.seatCountLabel}'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
       }));
     }))
   ]);
@@ -432,9 +501,10 @@ class _SeatSelectionPageState extends State<SeatSelectionPage> {
       if (message != null) Padding(padding: const EdgeInsets.all(8), child: Text(message!, textAlign: TextAlign.center, style: const TextStyle(color: brandGreen))),
       Padding(padding: const EdgeInsets.all(16), child: SizedBox(width: double.infinity, child: FilledButton(onPressed: selected == null || busy ? null : () async {
         setState(() { busy = true; message = null; });
-        try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); if (!mounted) return; setState(() => message = 'Seat reserved. Booking ${result['id']} is ${result['status']}. This is a temporary 10-minute hold; payment is not yet enabled, so no travel ticket has been issued.'); }
-        catch (e) { if (mounted) setState(() => message = 'Could not reserve this seat: $e'); }
-        finally { if (mounted) setState(() { busy = false; if (message != null && message!.startsWith('Seat reserved.')) { selected = null; bookingKey = null; } future = widget.api.seats(widget.trip['id']); }); }
+        var reservationSucceeded = false;
+        try { final result = await widget.api.book(widget.trip['id'], selected!, bookingKey!); reservationSucceeded = true; if (!mounted) return; setState(() => message = AppLocalizations.of(context)!.seatReservedMessage('${result['id']}', '${result['status']}')); }
+        catch (e) { if (mounted) setState(() => message = AppLocalizations.of(context)!.seatReserveFailed(e.toString())); }
+        finally { if (mounted) setState(() { busy = false; if (reservationSucceeded) { selected = null; bookingKey = null; } future = widget.api.seats(widget.trip['id']); }); }
       }, child: Text(busy ? AppLocalizations.of(context)!.reserving : AppLocalizations.of(context)!.reserveSelectedSeat)))),
       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text(AppLocalizations.of(context)!.seatAvailabilityNotice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))
     ]);
@@ -570,7 +640,7 @@ class _BookingsPageState extends State<BookingsPage> {
           final expired = b['hold_expired'] == true;
           final pending = b['status'] == 'pending' && !expired;
           final rawStatus = b['status']?.toString() ?? '';
-          final statusLabel = rawStatus == 'pending' ? AppLocalizations.of(context)!.bookingPending : rawStatus == 'confirmed' ? AppLocalizations.of(context)!.bookingConfirmed : (rawStatus == 'cancelled' || rawStatus == 'canceled') ? AppLocalizations.of(context)!.bookingCancelled : rawStatus == 'refunded' ? AppLocalizations.of(context)!.bookingRefunded : rawStatus;
+          final statusLabel = passengerBookingStatusLabel(AppLocalizations.of(context)!, rawStatus);
           final amount = ((b['amount_minor'] as num) / 100).toStringAsFixed(2);
           final departure = b['departure_at'] == null ? AppLocalizations.of(context)!.departureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(b['departure_at']).toLocal());
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -601,18 +671,34 @@ class _BookingsPageState extends State<BookingsPage> {
               )),
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
-              final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
-              final available = methods.any((method) => method['code'] == 'bank_transfer' && method['enabled'] == true);
-              if (!available) return const SizedBox.shrink();
+              final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const [])
+                  .map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+              final matching = methods.where((method) => method['code'] == 'bank_transfer').toList();
+              final bankTransfer = matching.isEmpty ? <String, dynamic>{} : matching.first;
+              final available = bankTransfer['enabled'] == true;
               final instructions = methodsSnapshot.data?['bank_transfer_instructions'] as Map<String, dynamic>?;
-              return Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
-                onPressed: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => PassengerBankTransferPage(api: widget.api, booking: b, instructions: instructions ?? const {})));
-                  if (mounted) refresh();
-                },
-                icon: const Icon(Icons.account_balance),
-                label: Text(AppLocalizations.of(context)!.submitBankTransfer),
-              ));
+              final statusNote = bankTransfer['note']?.toString();
+              return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
+                  onPressed: available ? () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => PassengerBankTransferPage(api: widget.api, booking: b, instructions: instructions ?? const {})));
+                    if (mounted) refresh();
+                  } : null,
+                  icon: const Icon(Icons.account_balance),
+                  label: Text(available
+                      ? AppLocalizations.of(context)!.submitBankTransfer
+                      : '${AppLocalizations.of(context)!.bankTransfer} • ${AppLocalizations.of(context)!.setupRequired}'),
+                )),
+                if (!available)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      statusNote ?? AppLocalizations.of(context)!.refreshToCheckSetup,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ),
+              ]);
             }),
             if (expired) Text(AppLocalizations.of(context)!.expiredHoldNotice, style: const TextStyle(color: Colors.orange, fontSize: 12)),
           ])));
@@ -813,7 +899,7 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             TextField(
               controller: otherSendingBank,
               maxLength: 100,
-              decoration: InputDecoration(labelText: '${AppLocalizations.of(context)!.bankLabel} name', border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankNameLabel, border: const OutlineInputBorder()),
             ),
           ],
           const SizedBox(height: 12),
@@ -909,7 +995,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('${data['origin_city']} → ${data['destination_city']}', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${data['trip_status']}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
+        Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
           options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
@@ -922,7 +1008,7 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
         const SizedBox(height: 12),
         if (!hasPoint) Text(AppLocalizations.of(context)!.driverGpsMissing),
         if (hasPoint) Text('${AppLocalizations.of(context)!.lastGpsUpdate}: ${data['location_recorded_at'] ?? data['location_captured_at'] ?? 'Unknown'}'),
-        Text('${AppLocalizations.of(context)!.tripStatus}: ${data['trip_status']}'),
+        Text('${AppLocalizations.of(context)!.tripStatus}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}'),
         if (data['arrival_estimate_at'] != null) Text('${AppLocalizations.of(context)!.scheduledArrivalEstimate}: ${data['arrival_estimate_at']}'),
         Text(AppLocalizations.of(context)!.trackingRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]);
@@ -1008,8 +1094,11 @@ class _MyIncidentsPageState extends State<MyIncidentsPage> {
       if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.myReportsEmpty));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
+        final l10n = AppLocalizations.of(context)!;
+        final category = <String, String>{'medical': l10n.medicalEmergency, 'accident': l10n.accident, 'safety': l10n.safetyConcern, 'vehicle_breakdown': l10n.vehicleBreakdown, 'road_hazard': l10n.roadHazard, 'other': l10n.other}[item['category']?.toString()] ?? item['category']?.toString() ?? l10n.other;
+        final severity = <String, String>{'low': l10n.low, 'medium': l10n.medium, 'high': l10n.high, 'critical': l10n.critical}[item['severity']?.toString()] ?? item['severity']?.toString() ?? '';
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
-          title: Text('${item['category']} • ${item['severity']}'), subtitle: Text('${item['description']}\n${AppLocalizations.of(context)!.incidentStatus}: ${item['status']}\n${item['resolution_note'] ?? ''}')));
+          title: Text('$category • $severity'), subtitle: Text('${item['description']}\n${l10n.incidentStatus}: ${passengerIncidentStatusLabel(l10n, item['status'])}\n${item['resolution_note'] ?? ''}')));
       });
     }),
   );
@@ -1062,7 +1151,7 @@ class _BookingChatPageState extends State<BookingChatPage> {
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
             constraints: const BoxConstraints(maxWidth: 320), margin: const EdgeInsets.symmetric(vertical: 5), padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: mine ? const Color(0xffE2F3E8) : Colors.white, borderRadius: BorderRadius.circular(14)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (!mine) Text(m['sender_name'] ?? 'Driver', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text(m['body'] ?? ''), Text(m['created_at']?.toString() ?? '', style: const TextStyle(fontSize: 10, color: Colors.black54))]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (!mine) Text(m['sender_name'] ?? AppLocalizations.of(context)!.driver, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text(m['body'] ?? ''), Text(m['created_at']?.toString() ?? '', style: const TextStyle(fontSize: 10, color: Colors.black54))]),
           ));
         }).toList()));
       })),
@@ -1262,7 +1351,7 @@ class _CallCenterAssistancePageState extends State<CallCenterAssistancePage> {
             return Card(child: ListTile(
               leading: const Icon(Icons.support_agent),
               title: Text('${AppLocalizations.of(context)!.callCenterRequest} ${item['id'].toString().substring(0, 8)}'),
-              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${item['status']}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
+              subtitle: Text('${item['request_note']}\n${AppLocalizations.of(context)!.requestStatus}: ${passengerRequestStatusLabel(AppLocalizations.of(context)!, item['status'])}${item['booking_id'] == null ? '' : '\n${AppLocalizations.of(context)!.bookingReference}: ${item['booking_id']} (${AppLocalizations.of(context)!.paymentRequired})'}'),
               isThreeLine: true,
             ));
           }).toList());
