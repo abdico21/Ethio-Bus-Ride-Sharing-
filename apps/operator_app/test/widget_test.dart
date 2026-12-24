@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -5,6 +6,25 @@ import '../lib/l10n/app_localizations.dart';
 import '../lib/main.dart';
 
 void main() {
+
+  test('shows HTTP status and FastAPI detail for fleet access errors', () {
+    final request = RequestOptions(path: '/crew/operator/overview');
+    final error = DioException(
+      requestOptions: request,
+      response: Response(
+        requestOptions: request,
+        statusCode: 403,
+        data: {'detail': 'This active account is not assigned to an operator organization.'},
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    expect(
+      friendlyApiError(error),
+      'HTTP 403: This active account is not assigned to an operator organization.',
+    );
+  });
+
   testWidgets('shows configuration guidance when staging credentials are absent',
       (tester) async {
     await tester.pumpWidget(const ConfigurationApp());
