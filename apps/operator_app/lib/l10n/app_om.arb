@@ -24,5 +24,207 @@
   "adminOverview": "Ilaalcha waliigalaa waltajjii",
   "paymentReconciliation": "Madaallii kaffaltii",
   "pendingApprovals": "Eeyyama eegaa jiran",
-  "noPendingApprovals": "Eeyyamni eegaa jiru hin jiru."
+  "noPendingApprovals": "Eeyyamni eegaa jiru hin jiru.",
+  "authSignIn": "Seeni",
+  "authEmail": "Imeelii",
+  "authPhoneNumber": "Lakkoofsa bilbilaa",
+  "authPassword": "Jecha darbii",
+  "authPleaseWait": "Maaloo eegaa…",
+  "authVerifyPhone": "Lakkoofsa bilbilaa mirkaneessi",
+  "authCreateAccount": "Herrega uumi",
+  "authAlreadyHaveAccount": "Herrega qabdaa? Seeni",
+  "authNewDriverAccount": "Konkolaachisaa haaraa? Herrega uumi",
+  "authRegisterAssociation": "Waldaa geejjibaa galmeessi",
+  "authOperatorSignIn": "Seensa opareetara",
+  "authAdminEmail": "Imeelii bulchaa",
+  "authPhoneHint": "+251912345678 ykn 0912345678",
+  "authRestrictedStaff": "Seensi hojjettootaa daangeffameera. Gaheen bulchaa sarvariin mirkanaa'a.",
+  "authDriverApprovalNotice": "Herrega uumuun hayyama konkolaachisummaa ofumaan hin kennu. Iyyata hayyama konkolaachisummaa dhiyeessi; bulchaan mirkaneessuu qaba.",
+  "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
+  "authSignInSecurely": "Nageenyaan seeni",
+  "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "operatorAssociationRegistration": "Galmee waldaa",
+  "operatorSafetyIncidents": "Taateewwan nageenyaa",
+  "operatorBankTransferReview": "Sakatta'iinsa dabarsa baankii",
+  "operatorScheduleTrip": "Imala saganteessi",
+  "operatorRefreshFleet": "Konkolaattota haaromsi",
+  "operatorSignOut": "Ba'i",
+  "operatorScanTicket": "Tikeetii sakatta'i",
+  "operatorScheduleNewTrip": "Imala haaraa saganteessi",
+  "operatorOrganizations": "Dhaabbilee",
+  "operatorVehicles": "Konkolaattota",
+  "operatorTrips": "Imalawwan",
+  "operatorNoOrganization": "Dhaabbanni opereetaraa hin walqabanne",
+  "operatorAskAdminLink": "Bulchaa gaafadhu herrega opereetaraa kee dhaabbata waliin akka walqabsiisu.",
+  "scheduleTripTitle": "Imala saganteessi",
+  "scheduleTripIntro": "Konkolaataa dhaabbata keessaniin qabamuuf imala uumaa. Odeeffannoon imalaa fi teessoo sarvarii irratti ni kuufama.",
+  "scheduleTripRequirementsMissing": "Ulaagaaleen sagantaa imalaa hin guutamne",
+  "scheduleTripRequirementsDetail": "Daandii hojii irra jiru, konkolaataa mirkanaa'ee dhaabbata keessaniin qabamu, fi herrega konkolaachisaa hojii irra jiru barbaachisa. Mirkaneessa hafan akka xumuru bulchaa keessan gaafadhaa.",
+  "scheduleTripRoute": "Daandii",
+  "scheduleTripVerifiedVehicle": "Konkolaataa mirkanaa'e",
+  "scheduleTripActiveDriver": "Konkolaachisaa hojii irra jiru",
+  "scheduleTripChooseDeparture": "Guyyaa fi sa'aatii ka'umsaa filadhu",
+  "scheduleTripDeparture": "Ka'umsaa",
+  "scheduleTripOptionalArrival": "Tilmaama gahumsaa filannoo",
+  "scheduleTripArrival": "Gahumsaa",
+  "scheduleTripFare": "Gatii (ETB)",
+  "scheduleTripSeatCodes": "Koodii teessoo (koomaan addaan baafame)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "Lakkoofsa sirrii koodii teessoo adda addaa konkolaataa filatameef barbaachisu galchi.",
+  "scheduleTripSaving": "Olkaa'aa jira…",
+  "scheduleTripSave": "Imala olkaa'i",
+  "scheduleTripCompleteRequired": "Maaloo odeeffannoo imalaa barbaachisu hunda guuti.",
+  "scheduleTripArrivalAfterDeparture": "Yeroon gahumsaa yeroo ka'umsaa booda ta'uu qaba.",
+  "scheduleTripSeatCountInvalid": "Lakkoofsa barbaachisu koodii teessoo adda addaa galchi. Tokkoon tokkoon koodii qubee 1–20 qabaachuu qaba.",
+  "scheduleTripSaved": "Imalli milkaa'inaan olkaa'ameera.",
+  "scheduleTripSaveFailed": "Imalli hin olkaa'amne",
+  "scheduleTripLoadFailed": "Filannoowwan sagantaa imalaa fe'uun hin danda'amne.",
+  "notificationUpdateFailed": "Beeksisa haaromsuu hin dandeenye",
+  "notificationLoadFailed": "Beeksisoota fe'uu hin dandeenye",
+  "reviewNoteRequired": "Yaadannoo qorannoo (dirqama)",
+  "privatePaymentProof": "Ragaa kaffaltii dhuunfaa",
+  "closeLabel": "Cufi",
+  "viewPrivateProofImage": "Suuraa ragaa dhuunfaa ilaali",
+  "noReceiptImageAttached": "Suuraan nagahee hin maxxanfamne",
+  "rejectLabel": "Didi",
+  "verifyDeposit": "Kuusaa mirkaneessi",
+  "fleetSafetyIncidents": "Rakkoolee nageenyaa konkolaataa",
+  "gpsCoordinates": "Koordineetii GPS: {latitude}, {longitude}",
+  "acknowledgeIncident": "Rakkoo kana mirkaneessi",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "Koordineetii GPS gabaafame agarsiisi",
+  "tripOperationsTitle": "Bulchiinsa imala",
+  "passengerManifestTitle": "Tarree imaltootaa",
+  "noVehiclesRegistered": "Ammaaf konkolaataan galmaa'e hin jiru",
+  "noTripsScheduledForVehicle": "Konkolaataa kanaaf imalli hin saganteeffamne",
+  "boardingTicketScanTitle": "Sakatta'i tikitii yaabbannaa",
+  "scanNextTicket": "Kan itti aanu sakatta'i",
+  "tryAgainLabel": "Irra deebi'ii yaali",
+  "liveFleetLocationTitle": "Bakka konkolaattota yeroo qabatamaa",
+  "associationRegistrationTitle": "Galmee waldaa",
+  "registerTransportAssociation": "Waldaa geejjibaa keessan galmeessaa",
+  "emailAccount": "Herrega imeelii",
+  "phoneAccount": "Herrega bilbilaa",
+  "accountPassword": "Jecha icciitii herregaa",
+  "smsVerificationCode": "Koodii mirkaneessaa SMS",
+  "resendCode": "Koodii irra deebi'ii ergi",
+  "operatorLabel": "Opareetara",
+  "operatorStatus": "Haala",
+  "vehicleCount": "konkolaattota",
+  "vehicleLabel": "Konkolaataa",
+  "seatCountLabel": "teessoo",
+  "originLabel": "Ka'umsa",
+  "destinationLabel": "Ga'umsaa",
+  "driverLabel": "Konkolaachisaa",
+  "notAssigned": "Hin ramadamne",
+  "tripManifestLoadFailed": "Tarree imalaa fe'uun hin danda'amne",
+  "confirmedLabel": "Mirkanaa'an",
+  "boardedLabel": "Seenan",
+  "remainingLabel": "Hafan",
+  "openLiveFleetMap": "Kaartaa konkolaattotaa kallattii bani",
+  "noConfirmedPassengers": "Imaltoonni mirkanaa'an hin jiran",
+  "confirmedBookingsAppearHere": "Qabsiisni mirkanaa'e asitti mul'ata.",
+  "operatorReadOnlyBoardingNotice": "Kun ilaalcha dubbisuu qofa opareetaraati. Seensi imaltootaa sakatta'iinsa tikitii sarvariin mirkanaa'een galmaa'a.",
+  "operatorRepresentativeAccountNotice": "Herrega bakka bu'aa kee uumi ykn seeni. Iyyatni hanga bulchaan qoratutti eeggataa hafa.",
+  "representativePhone": "Bilbila bakka bu'aa",
+  "representativeEmail": "Imeelii bakka bu'aa",
+  "passwordMinimumLength": "Yoo xiqqaate arfiilee 8 fayyadami",
+  "createRepresentativeAccount": "Herrega bakka bu'aa uumi",
+  "enterSmsCodeSentTo": "Koodii mirkaneessa SMS gara kanaatti ergame galchi:",
+  "associationPendingReviewNotice": "Iyyanni waldaa hanga bulchaan qoratutti eeggataa hafa.",
+  "associationLegalName": "Maqaa seeraa waldaa",
+  "associationDisplayName": "Maqaa waldaa kan mul'atu",
+  "registrationNumber": "Lakkoofsa galmee",
+  "representativeContactPhone": "Bilbila quunnamtii bakka bu'aa",
+  "additionalInformationOptional": "Odeeffannoo dabalataa (dirqama miti)",
+  "submitAssociationApplication": "Iyyata galchi",
+  "operatorVerifyTransferBankStatement": "Dabarsa hundaa ibsa baankii keessan isa mootummaa waliin mirkaneessaa. Suuraan iskiriinii ykn ergaan imaltootaa qofti kaffaltiin raawwatamuu hin mirkaneessu.",
+  "operatorCouldNotLoadTransferQueue": "Tarree dabarsaa fe'uun hin danda'amne",
+  "operatorNoTransfersAwaitingReview": "Dabarsi baankii qorannoo eeggatu hin jiru.",
+  "operatorPassengerLabel": "Imaltuu",
+  "operatorSeatLabel": "Teessoo",
+  "operatorSendingBankLabel": "Baankii ergaa",
+  "operatorUnknownLegacyBank": "Hin beekamne (app durii)",
+  "operatorTransferReferenceLabel": "Wabii dabarsaa",
+  "operatorSenderLabel": "Ergaa",
+  "operatorAccountEndingLabel": "xumura herregaa",
+  "operatorSubmittedLabel": "Kan dhiyaate",
+  "operatorDepartureLabel": "Ka'umsa",
+  "operatorDepartureUnavailable": "Yeroon ka'umsaa hin jiru",
+  "operatorBookingStatusLabel": "Haala qabannaa",
+  "operatorReviewNoteLabel": "Yaadannoo qorannoo",
+  "operatorBoardingSafetyNotice": "Hanga serveriin ACCEPTED jedhu mirkaneessutti imaltoota hin fe'in.",
+  "operatorFleetLocationLoadError": "Bakka konkolaattotaa fe'uun hin danda'amne: {error}",
+  "operatorTripStatusLabel": "Haala imalaa: {status}",
+  "operatorNoGpsYet": "GPS ammaaf hin jiru",
+  "operatorLiveLocation": "Bakka yeroo ammaa",
+  "operatorStaleLocation": "Bakki yeroo isaa darbe",
+  "operatorLastGpsUpdate": "Yeroo haaromsa dhumaa: {time}",
+  "operatorDriverGpsMissing": "Oofaan ramadame bakka GPS isaa hin qoodne.",
+  "operatorFleetMapRefreshNotice": "Kaartaan kun yeroo baname sekondii 20 keessatti haaromsa. GPS qooduuf appiin oofaa hojii irra turuu qaba.",
+  "operatorReviewFailed": "Mirkaneessuun hin milkoofne: {error}",
+  "operatorPrivateProofOpenFailed": "Suuraa ragaa dhuunfaa banuun hin danda'amne: {error}",
+  "operatorIncidentAcknowledged": "Taatee fudhatameera.",
+  "operatorIncidentAcknowledgeFailed": "Taatee fudhachuun hin danda'amne: {error}",
+  "operatorIncidentsLoadFailed": "Taateewwan konkolaattotaa fe'uun hin danda'amne: {error}",
+  "operatorNoFleetIncidents": "Konkolaattota keessaniif taateen hin gabaafamne.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

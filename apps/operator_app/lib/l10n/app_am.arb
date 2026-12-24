@@ -24,5 +24,207 @@
   "adminOverview": "የመድረኩ አጠቃላይ እይታ",
   "paymentReconciliation": "የክፍያ ማስታረቅ",
   "pendingApprovals": "በመጠባበቅ ላይ ያሉ ማጽደቆች",
-  "noPendingApprovals": "በመጠባበቅ ላይ ምንም ማጽደቅ የለም።"
+  "noPendingApprovals": "በመጠባበቅ ላይ ምንም ማጽደቅ የለም።",
+  "authSignIn": "ግባ",
+  "authEmail": "ኢሜይል",
+  "authPhoneNumber": "ስልክ ቁጥር",
+  "authPassword": "የይለፍ ቃል",
+  "authPleaseWait": "እባክዎ ይጠብቁ…",
+  "authVerifyPhone": "ስልክ ቁጥርን ያረጋግጡ",
+  "authCreateAccount": "መለያ ይፍጠሩ",
+  "authAlreadyHaveAccount": "መለያ አለዎት? ይግቡ",
+  "authNewDriverAccount": "አዲስ አሽከርካሪ? መለያ ይፍጠሩ",
+  "authRegisterAssociation": "የትራንስፖርት ማህበር ይመዝግቡ",
+  "authOperatorSignIn": "የኦፕሬተር መግቢያ",
+  "authAdminEmail": "የአስተዳዳሪ ኢሜይል",
+  "authPhoneHint": "+251912345678 ወይም 0912345678",
+  "authRestrictedStaff": "የሰራተኞች መዳረሻ የተገደበ ነው። የአስተዳዳሪ ሚና በሰርቨሩ ይረጋገጣል።",
+  "authDriverApprovalNotice": "መለያ መፍጠር የአሽከርካሪ መዳረሻን በራስ-ሰር አያነቃም። የመንጃ ፈቃድ ማመልከቻዎን ያቅርቡ፤ አስተዳዳሪ ማጽደቅ አለበት።",
+  "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
+  "authSignInSecurely": "በደህና ይግቡ",
+  "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "operatorAssociationRegistration": "የማህበር ምዝገባ",
+  "operatorSafetyIncidents": "የደህንነት ክስተቶች",
+  "operatorBankTransferReview": "የባንክ ዝውውር ግምገማ",
+  "operatorScheduleTrip": "ጉዞ ያቅዱ",
+  "operatorRefreshFleet": "ተሽከርካሪዎችን አድስ",
+  "operatorSignOut": "ውጣ",
+  "operatorScanTicket": "ቲኬት ስካን ያድርጉ",
+  "operatorScheduleNewTrip": "አዲስ ጉዞ ያቅዱ",
+  "operatorOrganizations": "ድርጅቶች",
+  "operatorVehicles": "ተሽከርካሪዎች",
+  "operatorTrips": "ጉዞዎች",
+  "operatorNoOrganization": "የኦፕሬተር ድርጅት አልተገናኘም",
+  "operatorAskAdminLink": "የኦፕሬተር መለያዎን ከድርጅት ጋር እንዲያገናኝ አስተዳዳሪን ይጠይቁ።",
+  "scheduleTripTitle": "ጉዞ ያቅዱ",
+  "scheduleTripIntro": "በድርጅትዎ ባለቤትነት ሥር ላለ ተሽከርካሪ ጉዞ ይፍጠሩ። የጉዞና የመቀመጫ መረጃዎች በሰርቨሩ ላይ ይቀመጣሉ።",
+  "scheduleTripRequirementsMissing": "የጉዞ መርሐ ግብር መስፈርቶች አልተሟሉም",
+  "scheduleTripRequirementsDetail": "ንቁ መስመር፣ በድርጅትዎ የተመዘገበ የተረጋገጠ ተሽከርካሪ እና ንቁ የአሽከርካሪ መለያ ያስፈልጋሉ። ያልተጠናቀቁ ማጽደቆችን እንዲያጠናቅቅ አስተዳዳሪዎን ይጠይቁ።",
+  "scheduleTripRoute": "መስመር",
+  "scheduleTripVerifiedVehicle": "የተረጋገጠ ተሽከርካሪ",
+  "scheduleTripActiveDriver": "ንቁ አሽከርካሪ",
+  "scheduleTripChooseDeparture": "የመነሻ ቀንና ሰዓት ይምረጡ",
+  "scheduleTripDeparture": "መነሻ",
+  "scheduleTripOptionalArrival": "አማራጭ የመድረሻ ግምት",
+  "scheduleTripArrival": "መድረሻ",
+  "scheduleTripFare": "ዋጋ (ብር)",
+  "scheduleTripSeatCodes": "የመቀመጫ ኮዶች (በኮማ የተለዩ)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "ለተመረጠው ተሽከርካሪ የሚያስፈልጉትን ትክክለኛ ቁጥር ያላቸውን የተለያዩ የመቀመጫ ኮዶች ያስገቡ።",
+  "scheduleTripSaving": "በመቀመጥ ላይ…",
+  "scheduleTripSave": "ጉዞውን ያስቀምጡ",
+  "scheduleTripCompleteRequired": "እባክዎ ሁሉንም አስፈላጊ የጉዞ ዝርዝሮች ይሙሉ።",
+  "scheduleTripArrivalAfterDeparture": "የመድረሻ ሰዓት ከመነሻ በኋላ መሆን አለበት።",
+  "scheduleTripSeatCountInvalid": "የሚያስፈልጉትን ቁጥር ያላቸውን ልዩ የመቀመጫ ኮዶች ያስገቡ። እያንዳንዱ ኮድ ከ1–20 ቁምፊዎች መሆን አለበት።",
+  "scheduleTripSaved": "ጉዞው በተሳካ ሁኔታ ተቀምጧል።",
+  "scheduleTripSaveFailed": "ጉዞው አልተቀመጠም",
+  "scheduleTripLoadFailed": "የጉዞ መርሐ ግብር አማራጮችን መጫን አልተቻለም።",
+  "notificationUpdateFailed": "ማሳወቂያውን ማዘመን አልተቻለም",
+  "notificationLoadFailed": "ማሳወቂያዎችን መጫን አልተቻለም",
+  "reviewNoteRequired": "የግምገማ ማስታወሻ (ያስፈልጋል)",
+  "privatePaymentProof": "የግል የክፍያ ማስረጃ",
+  "closeLabel": "ዝጋ",
+  "viewPrivateProofImage": "የግል ማስረጃ ምስልን ይመልከቱ",
+  "noReceiptImageAttached": "የደረሰኝ ምስል አልተያያዘም",
+  "rejectLabel": "ውድቅ አድርግ",
+  "verifyDeposit": "ተቀማጩን አረጋግጥ",
+  "fleetSafetyIncidents": "የተሽከርካሪ ደህንነት ክስተቶች",
+  "gpsCoordinates": "የGPS መጋጠሚያዎች፦ {latitude}፣ {longitude}",
+  "acknowledgeIncident": "ክስተቱን ተቀበል",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "የተላኩ የGPS መጋጠሚያዎችን አሳይ",
+  "tripOperationsTitle": "የጉዞ አስተዳደር",
+  "passengerManifestTitle": "የተሳፋሪዎች ዝርዝር",
+  "noVehiclesRegistered": "እስካሁን የተመዘገቡ ተሽከርካሪዎች የሉም",
+  "noTripsScheduledForVehicle": "ለዚህ ተሽከርካሪ የተያዙ ጉዞዎች የሉም",
+  "boardingTicketScanTitle": "የመሳፈሪያ ትኬት ስካን",
+  "scanNextTicket": "ቀጣዩን ስካን ያድርጉ",
+  "tryAgainLabel": "እንደገና ይሞክሩ",
+  "liveFleetLocationTitle": "የተሽከርካሪዎች ቀጥታ አካባቢ",
+  "associationRegistrationTitle": "የማህበር ምዝገባ",
+  "registerTransportAssociation": "የትራንስፖርት ማህበርዎን ይመዝግቡ",
+  "emailAccount": "የኢሜይል መለያ",
+  "phoneAccount": "የስልክ መለያ",
+  "accountPassword": "የመለያ የይለፍ ቃል",
+  "smsVerificationCode": "የSMS ማረጋገጫ ኮድ",
+  "resendCode": "ኮዱን እንደገና ላክ",
+  "operatorLabel": "ኦፕሬተር",
+  "operatorStatus": "ሁኔታ",
+  "vehicleCount": "ተሽከርካሪዎች",
+  "vehicleLabel": "ተሽከርካሪ",
+  "seatCountLabel": "መቀመጫዎች",
+  "originLabel": "መነሻ",
+  "destinationLabel": "መድረሻ",
+  "driverLabel": "አሽከርካሪ",
+  "notAssigned": "አልተመደበም",
+  "tripManifestLoadFailed": "የጉዞ ዝርዝርን መጫን አልተቻለም",
+  "confirmedLabel": "የተረጋገጡ",
+  "boardedLabel": "የገቡ",
+  "remainingLabel": "የቀሩ",
+  "openLiveFleetMap": "የቀጥታ የተሽከርካሪ ካርታን ክፈት",
+  "noConfirmedPassengers": "የተረጋገጡ ተሳፋሪዎች የሉም",
+  "confirmedBookingsAppearHere": "የተረጋገጡ ቦታ ማስያዣዎች እዚህ ይታያሉ።",
+  "operatorReadOnlyBoardingNotice": "ይህ ለኦፕሬተር ብቻ የማየት መዳረሻ ነው። ተሳፋሪ መግባቱ በሰርቨሩ በተረጋገጠ የቲኬት ስካን ይመዘገባል።",
+  "operatorRepresentativeAccountNotice": "የወኪል መለያዎን ይፍጠሩ ወይም ይግቡ። አስተዳዳሪ እስኪገመግም ድረስ ማመልከቻዎች በመጠባበቅ ላይ ይቆያሉ።",
+  "representativePhone": "የወኪል ስልክ",
+  "representativeEmail": "የወኪል ኢሜይል",
+  "passwordMinimumLength": "ቢያንስ 8 ቁምፊዎችን ይጠቀሙ",
+  "createRepresentativeAccount": "የወኪል መለያ ፍጠር",
+  "enterSmsCodeSentTo": "ወደዚህ የተላከውን የSMS ማረጋገጫ ኮድ ያስገቡ፦",
+  "associationPendingReviewNotice": "የማህበሩ ማመልከቻዎች አስተዳዳሪ እስኪገመግማቸው ድረስ በመጠባበቅ ላይ ይቆያሉ።",
+  "associationLegalName": "የማህበሩ ሕጋዊ ስም",
+  "associationDisplayName": "የማህበሩ የሚታይ ስም",
+  "registrationNumber": "የምዝገባ ቁጥር",
+  "representativeContactPhone": "የወኪል መገኛ ስልክ",
+  "additionalInformationOptional": "ተጨማሪ መረጃ (አማራጭ)",
+  "submitAssociationApplication": "ማመልከቻ አስገባ",
+  "operatorVerifyTransferBankStatement": "እያንዳንዱን ዝውውር ከኦፊሴላዊ የባንክ መግለጫዎ ጋር ያረጋግጡ። ስክሪንሾት ወይም የተሳፋሪ መልዕክት ብቻውን ክፍያ መፈጸሙን አያረጋግጥም።",
+  "operatorCouldNotLoadTransferQueue": "የዝውውር ዝርዝሩን መጫን አልተቻለም",
+  "operatorNoTransfersAwaitingReview": "ለግምገማ የሚጠብቅ የባንክ ዝውውር የለም።",
+  "operatorPassengerLabel": "ተሳፋሪ",
+  "operatorSeatLabel": "መቀመጫ",
+  "operatorSendingBankLabel": "የላኪው ባንክ",
+  "operatorUnknownLegacyBank": "ያልታወቀ (የቀድሞ የመተግበሪያ ስሪት)",
+  "operatorTransferReferenceLabel": "የዝውውር ማጣቀሻ",
+  "operatorSenderLabel": "ላኪ",
+  "operatorAccountEndingLabel": "የመለያ መጨረሻ",
+  "operatorSubmittedLabel": "የቀረበበት ጊዜ",
+  "operatorDepartureLabel": "መነሻ",
+  "operatorDepartureUnavailable": "የመነሻ ጊዜ አይገኝም",
+  "operatorBookingStatusLabel": "የቦታ ማስያዣ ሁኔታ",
+  "operatorReviewNoteLabel": "የግምገማ ማስታወሻ",
+  "operatorBoardingSafetyNotice": "ሰርቨሩ ተቀባይነት አለው (ACCEPTED) እስኪል ድረስ ተሳፋሪን አያሳፍሩ።",
+  "operatorFleetLocationLoadError": "የተሽከርካሪ ቦታን መጫን አልተቻለም፦ {error}",
+  "operatorTripStatusLabel": "የጉዞ ሁኔታ፦ {status}",
+  "operatorNoGpsYet": "እስካሁን GPS የለም",
+  "operatorLiveLocation": "ቀጥታ አካባቢ",
+  "operatorStaleLocation": "ያልተዘመነ አካባቢ",
+  "operatorLastGpsUpdate": "የመጨረሻ ዝማኔ፦ {time}",
+  "operatorDriverGpsMissing": "የተመደበው አሽከርካሪ GPS ቦታ ገና አላጋራም።",
+  "operatorFleetMapRefreshNotice": "ይህ ካርታ ክፍት ሲሆን በየ20 ሰከንዱ ይታደሳል። GPS ለማጋራት የአሽከርካሪው መተግበሪያ ንቁ መሆን አለበት።",
+  "operatorReviewFailed": "ግምገማው አልተሳካም፦ {error}",
+  "operatorPrivateProofOpenFailed": "የግል ማስረጃ ምስሉን መክፈት አልተቻለም፦ {error}",
+  "operatorIncidentAcknowledged": "ክስተቱ ተቀብሏል።",
+  "operatorIncidentAcknowledgeFailed": "ክስተቱን መቀበል አልተቻለም፦ {error}",
+  "operatorIncidentsLoadFailed": "የተሽከርካሪ ክስተቶችን መጫን አልተቻለም፦ {error}",
+  "operatorNoFleetIncidents": "ለተሽከርካሪዎ ምንም ክስተት አልተመዘገበም።",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

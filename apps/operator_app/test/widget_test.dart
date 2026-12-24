@@ -7,24 +7,6 @@ import '../lib/main.dart';
 
 void main() {
 
-  test('shows HTTP status and FastAPI detail for fleet access errors', () {
-    final request = RequestOptions(path: '/crew/operator/overview');
-    final error = DioException(
-      requestOptions: request,
-      response: Response(
-        requestOptions: request,
-        statusCode: 403,
-        data: {'detail': 'This active account is not assigned to an operator organization.'},
-      ),
-      type: DioExceptionType.badResponse,
-    );
-
-    expect(
-      friendlyApiError(error),
-      'HTTP 403: This active account is not assigned to an operator organization.',
-    );
-  });
-
   testWidgets('shows configuration guidance when staging credentials are absent',
       (tester) async {
     await tester.pumpWidget(const ConfigurationApp());
@@ -58,6 +40,9 @@ void main() {
     String result = 'not saved';
 
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: StatefulBuilder(
         builder: (context, setState) => Scaffold(
           body: Column(children: [
@@ -111,6 +96,9 @@ void main() {
     final api = _FakeOperatorApi();
 
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: OperatorScheduleTripPage(api: api),
       ),
@@ -127,6 +115,43 @@ void main() {
     expect(api.createTripCalled, isFalse);
     expect(find.text('Complete all required trip details.'), findsOneWidget);
   });
+  test('loads all six supported localization catalogs', () async {
+    final localeCodes = AppLocalizations.supportedLocales
+        .map((locale) => locale.languageCode)
+        .toSet();
+    expect(
+      localeCodes,
+      containsAll(<String>['aa', 'am', 'en', 'om', 'so', 'ti']),
+    );
+    expect(localeCodes, hasLength(6));
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      final strings = await AppLocalizations.delegate.load(locale);
+      expect(
+        strings.appTitle.trim(),
+        isNotEmpty,
+        reason: 'Missing app title for ${locale.languageCode}',
+      );
+    }
+  });
+  test('shows HTTP status and FastAPI detail for fleet access errors', () {
+    final request = RequestOptions(path: '/crew/operator/overview');
+    final error = DioException(
+      requestOptions: request,
+      response: Response(
+        requestOptions: request,
+        statusCode: 403,
+        data: {'detail': 'This active account is not assigned to an operator organization.'},
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    expect(
+      friendlyApiError(error),
+      'HTTP 403: This active account is not assigned to an operator organization.',
+    );
+  });
+
 }
 
 class _FakeOperatorApi extends OperatorApi {

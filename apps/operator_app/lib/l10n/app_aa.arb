@@ -24,5 +24,207 @@
   "adminOverview": "Platformih guudih ayfaafay",
   "paymentReconciliation": "Maalih isih faxa",
   "pendingApprovals": "Maqaanam faxximta",
-  "noPendingApprovals": "Maqaanam faxximta mali."
+  "noPendingApprovals": "Maqaanam faxximta mali.",
+  "authSignIn": "Gex",
+  "authEmail": "Email",
+  "authPhoneNumber": "Telefoonih lakqo",
+  "authPassword": "Sirri kalima",
+  "authPleaseWait": "Maaloo sug…",
+  "authVerifyPhone": "Telefoonih lakqo xaqiiji",
+  "authCreateAccount": "Akaawunti ab",
+  "authAlreadyHaveAccount": "Akaawunti tan? Gex",
+  "authNewDriverAccount": "Kaxxa gexa? Akaawunti ab",
+  "authRegisterAssociation": "Gaadiid urur diiwaangeli",
+  "authOperatorSignIn": "Operator gex",
+  "authAdminEmail": "Admin email",
+  "authPhoneHint": "+251912345678 ama 0912345678",
+  "authRestrictedStaff": "Shaqaalaha gexsi xaddidan. Admin doorka server xaqiiji.",
+  "authDriverApprovalNotice": "Akaawunti abuk kaxxa gexsi otomaatig ma bissa. Kaxxa laysanka codsi gudbi; admin ansixin marra.",
+  "authPhoneUnverifiedNotice": "Telefoonih lakqo xaqiijine ma. Sirri kalima nabad ku hay.",
+  "authSignInSecurely": "Nabad gex",
+  "authNeedPhoneAccount": "Telefoon akaawunti rabta? Ab",
+  "authAlreadyRegistered": "Hore diiwaangashan? Gex",
+  "operatorAssociationRegistration": "Ururih diwaangalsiis",
+  "operatorSafetyIncidents": "Amnih waqdi",
+  "operatorBankTransferReview": "Bank transferih baaris",
+  "operatorScheduleTrip": "Safar qimbis",
+  "operatorRefreshFleet": "Basitte qaddo",
+  "operatorSignOut": "Gex",
+  "operatorScanTicket": "Tikeet scan ab",
+  "operatorScheduleNewTrip": "Kaxxa safar qimbis",
+  "operatorOrganizations": "Ururritte",
+  "operatorVehicles": "Basitte",
+  "operatorTrips": "Safaritte",
+  "operatorNoOrganization": "Operator urur xiriir mali",
+  "operatorAskAdminLink": "Adminuk operator akawunti urur luk xiriir abuh essero.",
+  "scheduleTripTitle": "Safar maaqatta",
+  "scheduleTripIntro": "Dhaqah tanikih yan basih safar ab. Safar kee kursi xiqto serveril geytimta.",
+  "scheduleTripRequirementsMissing": "Safar maaqatta shartitte ma guutime",
+  "scheduleTripRequirementsDetail": "Maaqatta daandii, xaqiijime bas, kee xiqta kaxxa gexsit akaawunti faxximta. Maamulak maaqatta xiqtitte xayyoosak faxximta.",
+  "scheduleTripRoute": "Daandii",
+  "scheduleTripVerifiedVehicle": "Xaqiijime bas",
+  "scheduleTripActiveDriver": "Xiqta kaxxa gexa",
+  "scheduleTripChooseDeparture": "Baxsa date kee saaqata doori",
+  "scheduleTripDeparture": "Baxsa",
+  "scheduleTripOptionalArrival": "Maqaaneh yemeeteh qiyaas",
+  "scheduleTripArrival": "Yemeete",
+  "scheduleTripFare": "Qiime (ETB)",
+  "scheduleTripSeatCodes": "Kursi kooditte (comma fanah)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "Doorime basih faxximta kooditteh xiqta tirak gexxa kooditte galchi.",
+  "scheduleTripSaving": "Geytimta…",
+  "scheduleTripSave": "Safar gey",
+  "scheduleTripCompleteRequired": "Maaloo safarih faxximta xiqtoh inkih guuti.",
+  "scheduleTripArrivalAfterDeparture": "Yemeete saaqata baxsa saaqata lakal takkem faxximta.",
+  "scheduleTripSeatCountInvalid": "Faxximta tirak gexxa kursi kooditte galchi. Koodih inkih 1–20 xaraf takkem faxximta.",
+  "scheduleTripSaved": "Safar amok geytime.",
+  "scheduleTripSaveFailed": "Safar ma geytimne",
+  "scheduleTripLoadFailed": "Safar maaqatta dooritte ma load able.",
+  "notificationUpdateFailed": "Oysiisih xayyosaanam duudumte",
+  "notificationLoadFailed": "Oysiisitte gexaanam duudumte",
+  "reviewNoteRequired": "Qafah xagnih farmo (waajib)",
+  "privatePaymentProof": "Addal xagnih xaqiijiyya",
+  "closeLabel": "Cabi",
+  "viewPrivateProofImage": "Addal xaqiijiyya sawirih baxsa",
+  "noReceiptImageAttached": "Receipt sawir ma faxximin",
+  "rejectLabel": "Diidi",
+  "verifyDeposit": "Kuusiyya xaqiiji",
+  "fleetSafetyIncidents": "Bussih amni dhacdooy",
+  "gpsCoordinates": "GPS koordineet: {latitude}, {longitude}",
+  "acknowledgeIncident": "Dhacdo xaqiiji",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "Rubte GPS koordineetih baxsa",
+  "tripOperationsTitle": "Safar maamul",
+  "passengerManifestTitle": "Safar le numma",
+  "noVehiclesRegistered": "Taqabiilak gexsiyeh raaqe ma xiqne",
+  "noTripsScheduledForVehicle": "Tama taqabiilak safar qimbisak ma xiqne",
+  "boardingTicketScanTitle": "Abna tikit scan",
+  "scanNextTicket": "Kaxxa scan",
+  "tryAgainLabel": "Awel fanah yalli",
+  "liveFleetLocationTitle": "Taqabiilak inkih addah gexsi",
+  "associationRegistrationTitle": "Qusba maaqatta",
+  "registerTransportAssociation": "Qusba gexsi abba maaqatta",
+  "emailAccount": "Email account",
+  "phoneAccount": "Telefoon account",
+  "accountPassword": "Account sirri",
+  "smsVerificationCode": "SMS xaqiijinti kood",
+  "resendCode": "Koodih fanah rub",
+  "operatorLabel": "Operator",
+  "operatorStatus": "Xaalat",
+  "vehicleCount": "basitte",
+  "vehicleLabel": "Baas",
+  "seatCountLabel": "kursi",
+  "originLabel": "Bicah",
+  "destinationLabel": "Geyto",
+  "driverLabel": "Kaxxa gexa",
+  "notAssigned": "Maqsade maay",
+  "tripManifestLoadFailed": "Safarih liis xayyoosiyya duudumte",
+  "confirmedLabel": "Xaqiijinte",
+  "boardedLabel": "Gufte",
+  "remainingLabel": "Haysite",
+  "openLiveFleetMap": "Basitteh live map elle",
+  "noConfirmedPassengers": "Xaqiijimte qaxaali mali",
+  "confirmedBookingsAppearHere": "Xaqiijimte boox qimbissem tama fanah yuble.",
+  "operatorReadOnlyBoardingNotice": "Tama operatorih qaddo-kaxxa wagitta. Qaxaali gufaanam serverih ticket scan xaqiijiteh lakal qaddimte.",
+  "operatorRepresentativeAccountNotice": "Ku wakil account abteh ama elle gex. Iyyata admin elle wagta fanah sugte.",
+  "representativePhone": "Wakilih telefoon",
+  "representativeEmail": "Wakilih email",
+  "passwordMinimumLength": "8 xarafih lakqo isticmaal",
+  "createRepresentativeAccount": "Wakilih account ab",
+  "enterSmsCodeSentTo": "Tama fanah dirimte SMS xaqiijinte koodh gal:",
+  "associationPendingReviewNotice": "Association iyyata admin elle wagta fanah sugte.",
+  "associationLegalName": "Associationih sharci magac",
+  "associationDisplayName": "Associationih yuble magac",
+  "registrationNumber": "Registration lakqo",
+  "representativeContactPhone": "Wakilih qimbis telefoon",
+  "additionalInformationOptional": "Dabalih macluumaad (ikhtiyaari)",
+  "submitAssociationApplication": "Iyyata dir",
+  "operatorVerifyTransferBankStatement": "Dabarsah inkih bank statement rasmih addat xaqiiji. Screenshot kee passenger message qasrih settlement xaqiijak mali.",
+  "operatorCouldNotLoadTransferQueue": "Transfer queue load abaanam duude wayte",
+  "operatorNoTransfersAwaitingReview": "Review sugte bank transfer mali.",
+  "operatorPassengerLabel": "Passenger",
+  "operatorSeatLabel": "Seat",
+  "operatorSendingBankLabel": "Sending bank",
+  "operatorUnknownLegacyBank": "Maqan (app duudih version)",
+  "operatorTransferReferenceLabel": "Transfer reference",
+  "operatorSenderLabel": "Sender",
+  "operatorAccountEndingLabel": "account elle xabba",
+  "operatorSubmittedLabel": "Submit abte",
+  "operatorDepartureLabel": "Departure",
+  "operatorDepartureUnavailable": "Departure waqdi mali",
+  "operatorBookingStatusLabel": "Booking status",
+  "operatorReviewNoteLabel": "Review note",
+  "operatorBoardingSafetyNotice": "Server ACCEPTED ma xaqiijin kinnuk, rakaab ma saayin.",
+  "operatorFleetLocationLoadError": "Gaadiidih gexa elle geytimta xayyoosiyya duudumte: {error}",
+  "operatorTripStatusLabel": "Safar xaalat: {status}",
+  "operatorNoGpsYet": "GPS elle ma geytimta",
+  "operatorLiveLocation": "Qasri gexa elle geytimta",
+  "operatorStaleLocation": "Cusboonaysiimta gexa",
+  "operatorLastGpsUpdate": "Gideh cusboonaysiimta: {time}",
+  "operatorDriverGpsMissing": "Xayyowte kaxxa gexsi GPS gexa ma qaddimin.",
+  "operatorFleetMapRefreshNotice": "Tama kaartaa fanteena wakti 20 secondih lakal cusboonaysiimta. GPS qaddimak kaxxa gexsih app taamita fanah faxximta.",
+  "operatorReviewFailed": "Wagittam faxximte: {error}",
+  "operatorPrivateProofOpenFailed": "Gufne caddayti sawir fanteenam duudumte: {error}",
+  "operatorIncidentAcknowledged": "Qaddo aqbale.",
+  "operatorIncidentAcknowledgeFailed": "Qaddo aqbalam duudumte: {error}",
+  "operatorIncidentsLoadFailed": "Gaadiidih qaddo xayyoosiyya duudumte: {error}",
+  "operatorNoFleetIncidents": "Teetih gaadiid qaddo qaddime ma.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

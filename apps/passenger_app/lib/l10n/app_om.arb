@@ -237,5 +237,59 @@
   "bookingStillPending": "Booking kee ammallee eegaa jira. QR ticket kan kennamu opereetariin kaffaltii mirkaneesse booda qofa.",
   "selectedFile": "Filatame",
   "receiptEvidenceNotice": "Suuraan ragaa kaffaltii ragaa dabalataa qofa. Opereetaroonni dabarsa baankii dhugaa mirkaneessuu qabu. Jecha iccitii, PIN ykn koodii yeroo tokkoo hin ergin.",
-  "myReports": "Gabaasa koo"
+  "myReports": "Gabaasa koo",
+  "authSignIn": "Seeni",
+  "authEmail": "Imeelii",
+  "authPhoneNumber": "Lakkoofsa bilbilaa",
+  "authPassword": "Jecha darbii",
+  "authPleaseWait": "Maaloo eegaa…",
+  "authVerifyPhone": "Lakkoofsa bilbilaa mirkaneessi",
+  "authCreateAccount": "Herrega uumi",
+  "authAlreadyHaveAccount": "Herrega qabdaa? Seeni",
+  "authNewDriverAccount": "Konkolaachisaa haaraa? Herrega uumi",
+  "authRegisterAssociation": "Waldaa geejjibaa galmeessi",
+  "authOperatorSignIn": "Seensa opareetara",
+  "authAdminEmail": "Imeelii bulchaa",
+  "authPhoneHint": "+251912345678 ykn 0912345678",
+  "authRestrictedStaff": "Seensi hojjettootaa daangeffameera. Gaheen bulchaa sarvariin mirkanaa'a.",
+  "authDriverApprovalNotice": "Herrega uumuun hayyama konkolaachisummaa ofumaan hin kennu. Iyyata hayyama konkolaachisummaa dhiyeessi; bulchaan mirkaneessuu qaba.",
+  "authPhoneUnverifiedNotice": "Lakkoofsi bilbilaa hin mirkanoofne. Jecha darbii kee nagaadhaan eegi.",
+  "authSignInSecurely": "Nageenyaan seeni",
+  "authNeedPhoneAccount": "Herrega bilbilaa barbaaddaa? Uumi",
+  "authAlreadyRegistered": "Dura galmooftee? Seeni",
+  "resendConfirmationEmail": "Imeelii mirkaneessaa irra deebi'ii ergi",
+  "confirmationEmailRequested": "Teessoo kanaaf mirkaneessi eegamaa jiraate, imeeliin haaraan gaafatameera. Saanduqa imeelii fi spam ilaali.",
+  "seatReservedMessage": "Teessoon qabameera. Lakkoofsi qabannaa {bookingId} haalli isaa {status} dha. Kun qabannaa yeroo daqiiqaa 10 qofaaf turu dha; kaffaltiin ammaaf hin banamne, kanaaf tikitiin imalaa hin kennamne.",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "Teessoo kana qabachuun hin danda'amne: {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "seatCountLabel": "teessoo",
+  "bankNameLabel": "Maqaa baankii",
+  "tripBoarding": "Imaltoonni fe'amaa jiru",
+  "tripInProgress": "Adeemsa irra jira",
+  "tripCompleted": "Xumurameera",
+  "tripCancelled": "Haqameera",
+  "incidentOpen": "Banaa",
+  "incidentInvestigating": "Qorannoo irra jira",
+  "incidentResolved": "Furmaata argateera",
+  "incidentClosed": "Cufameera",
+  "requestPending": "Eegaa jira",
+  "requestInProgress": "Adeemsa irra jira",
+  "requestCompleted": "Xumurameera",
+  "requestRejected": "Kufaa ta'eera"
 }

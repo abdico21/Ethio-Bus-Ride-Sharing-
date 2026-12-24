@@ -24,5 +24,207 @@
   "adminOverview": "Platform overview",
   "paymentReconciliation": "Payment reconciliation",
   "pendingApprovals": "Pending approvals",
-  "noPendingApprovals": "No pending approvals."
+  "noPendingApprovals": "No pending approvals.",
+  "authSignIn": "Sign in",
+  "authEmail": "Email",
+  "authPhoneNumber": "Phone number",
+  "authPassword": "Password",
+  "authPleaseWait": "Please wait…",
+  "authVerifyPhone": "Verify phone",
+  "authCreateAccount": "Create account",
+  "authAlreadyHaveAccount": "Already have an account? Sign in",
+  "authNewDriverAccount": "New driver? Create an account",
+  "authRegisterAssociation": "Register a transport association",
+  "authOperatorSignIn": "Operator sign in",
+  "authAdminEmail": "Admin email",
+  "authPhoneHint": "+251912345678 or 0912345678",
+  "authRestrictedStaff": "Restricted staff access. Admin role is verified by the server.",
+  "authDriverApprovalNotice": "Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.",
+  "authPhoneUnverifiedNotice": "Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.",
+  "authSignInSecurely": "Sign in securely",
+  "authNeedPhoneAccount": "Need a phone account? Create one",
+  "authAlreadyRegistered": "Already registered? Sign in",
+  "operatorAssociationRegistration": "Association registration",
+  "operatorSafetyIncidents": "Safety incidents",
+  "operatorBankTransferReview": "Bank transfer review",
+  "operatorScheduleTrip": "Schedule trip",
+  "operatorRefreshFleet": "Refresh fleet",
+  "operatorSignOut": "Sign out",
+  "operatorScanTicket": "Scan ticket",
+  "operatorScheduleNewTrip": "Schedule a new trip",
+  "operatorOrganizations": "Organizations",
+  "operatorVehicles": "Vehicles",
+  "operatorTrips": "Trips",
+  "operatorNoOrganization": "No operator organization linked",
+  "operatorAskAdminLink": "Ask an administrator to link your operator account to an organization.",
+  "scheduleTripTitle": "Schedule trip",
+  "scheduleTripIntro": "Create a trip for a vehicle owned by your organization. All trip and seat data is saved on the server.",
+  "scheduleTripRequirementsMissing": "Scheduling requirements missing",
+  "scheduleTripRequirementsDetail": "You need an active route, a verified vehicle owned by your organization, and an active driver account. Ask your administrator to complete any missing approvals.",
+  "scheduleTripRoute": "Route",
+  "scheduleTripVerifiedVehicle": "Verified vehicle",
+  "scheduleTripActiveDriver": "Active driver",
+  "scheduleTripChooseDeparture": "Choose departure date and time",
+  "scheduleTripDeparture": "Departure",
+  "scheduleTripOptionalArrival": "Optional arrival estimate",
+  "scheduleTripArrival": "Arrival",
+  "scheduleTripFare": "Fare (ETB)",
+  "scheduleTripSeatCodes": "Seat codes (comma-separated)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "Enter the exact number of unique seat codes required by the selected vehicle.",
+  "scheduleTripSaving": "Saving…",
+  "scheduleTripSave": "Save trip",
+  "scheduleTripCompleteRequired": "Complete all required trip details.",
+  "scheduleTripArrivalAfterDeparture": "Arrival must be after departure.",
+  "scheduleTripSeatCountInvalid": "Enter the required number of unique seat codes. Each code must be 1–20 characters.",
+  "scheduleTripSaved": "Trip saved successfully.",
+  "scheduleTripSaveFailed": "Trip was not saved",
+  "scheduleTripLoadFailed": "Could not load scheduling options.",
+  "notificationUpdateFailed": "Could not update notification",
+  "notificationLoadFailed": "Could not load notifications",
+  "reviewNoteRequired": "Review note (required)",
+  "privatePaymentProof": "Private payment proof",
+  "closeLabel": "Close",
+  "viewPrivateProofImage": "View private proof image",
+  "noReceiptImageAttached": "No receipt image attached",
+  "rejectLabel": "Reject",
+  "verifyDeposit": "Verify deposit",
+  "fleetSafetyIncidents": "Fleet safety incidents",
+  "gpsCoordinates": "GPS coordinates: {latitude}, {longitude}",
+  "acknowledgeIncident": "Acknowledge incident",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "Show reported GPS coordinates",
+  "tripOperationsTitle": "Trip operations",
+  "passengerManifestTitle": "Passenger manifest",
+  "noVehiclesRegistered": "No vehicles registered yet",
+  "noTripsScheduledForVehicle": "No trips scheduled for this vehicle",
+  "boardingTicketScanTitle": "Boarding ticket scan",
+  "scanNextTicket": "Scan next",
+  "tryAgainLabel": "Try again",
+  "liveFleetLocationTitle": "Live fleet location",
+  "associationRegistrationTitle": "Association registration",
+  "registerTransportAssociation": "Register your transport association",
+  "emailAccount": "Email account",
+  "phoneAccount": "Phone account",
+  "accountPassword": "Account password",
+  "smsVerificationCode": "SMS verification code",
+  "resendCode": "Resend code",
+  "operatorLabel": "Operator",
+  "operatorStatus": "Status",
+  "vehicleCount": "vehicles",
+  "vehicleLabel": "Vehicle",
+  "seatCountLabel": "seats",
+  "originLabel": "Origin",
+  "destinationLabel": "Destination",
+  "driverLabel": "Driver",
+  "notAssigned": "Not assigned",
+  "tripManifestLoadFailed": "Unable to load trip manifest",
+  "confirmedLabel": "Confirmed",
+  "boardedLabel": "Boarded",
+  "remainingLabel": "Remaining",
+  "openLiveFleetMap": "Open live fleet map",
+  "noConfirmedPassengers": "No confirmed passengers",
+  "confirmedBookingsAppearHere": "Confirmed bookings will appear here.",
+  "operatorReadOnlyBoardingNotice": "This is a read-only operator view. Boarding is recorded by server-verified ticket scans.",
+  "operatorRepresentativeAccountNotice": "Create or sign in to your representative account. Applications remain pending until an administrator reviews them.",
+  "representativePhone": "Representative phone",
+  "representativeEmail": "Representative email",
+  "passwordMinimumLength": "Use at least 8 characters",
+  "createRepresentativeAccount": "Create representative account",
+  "enterSmsCodeSentTo": "Enter the SMS verification code sent to",
+  "associationPendingReviewNotice": "Association applications remain pending until an administrator reviews them.",
+  "associationLegalName": "Association legal name",
+  "associationDisplayName": "Association display name",
+  "registrationNumber": "Registration number",
+  "representativeContactPhone": "Representative contact phone",
+  "additionalInformationOptional": "Additional information (optional)",
+  "submitAssociationApplication": "Submit application",
+  "operatorVerifyTransferBankStatement": "Verify each transfer against your official bank statement. A screenshot or passenger message alone does not prove settlement.",
+  "operatorCouldNotLoadTransferQueue": "Could not load transfer queue",
+  "operatorNoTransfersAwaitingReview": "No bank transfers are awaiting review.",
+  "operatorPassengerLabel": "Passenger",
+  "operatorSeatLabel": "Seat",
+  "operatorSendingBankLabel": "Sending bank",
+  "operatorUnknownLegacyBank": "Unknown (older app version)",
+  "operatorTransferReferenceLabel": "Transfer reference",
+  "operatorSenderLabel": "Sender",
+  "operatorAccountEndingLabel": "account ending",
+  "operatorSubmittedLabel": "Submitted",
+  "operatorDepartureLabel": "Departure",
+  "operatorDepartureUnavailable": "Departure unavailable",
+  "operatorBookingStatusLabel": "Booking status",
+  "operatorReviewNoteLabel": "Review note",
+  "operatorBoardingSafetyNotice": "Do not board a passenger until the server confirms ACCEPTED.",
+  "operatorFleetLocationLoadError": "Could not load fleet location: {error}",
+  "operatorTripStatusLabel": "Trip status: {status}",
+  "operatorNoGpsYet": "No GPS yet",
+  "operatorLiveLocation": "Live location",
+  "operatorStaleLocation": "Location is outdated",
+  "operatorLastGpsUpdate": "Last update: {time}",
+  "operatorDriverGpsMissing": "The assigned driver has not shared a GPS position yet.",
+  "operatorFleetMapRefreshNotice": "This map refreshes every 20 seconds while open. GPS sharing requires the driver app to remain active.",
+  "operatorReviewFailed": "Review failed: {error}",
+  "operatorPrivateProofOpenFailed": "Could not open private proof image: {error}",
+  "operatorIncidentAcknowledged": "Incident acknowledged.",
+  "operatorIncidentAcknowledgeFailed": "Could not acknowledge incident: {error}",
+  "operatorIncidentsLoadFailed": "Could not load fleet incidents: {error}",
+  "operatorNoFleetIncidents": "No incidents reported for your fleet.",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

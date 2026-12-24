@@ -237,5 +237,59 @@
   "bookingStillPending": "ማስያዣዎ አሁንም በመጠባበቅ ላይ ነው። ኦፕሬተሩ ተቀማጩን ካረጋገጠ በኋላ ብቻ QR ቲኬት ይወጣል።",
   "selectedFile": "ተመርጧል",
   "receiptEvidenceNotice": "የደረሰኝ ምስሎች ተጨማሪ ማስረጃ ብቻ ናቸው። ኦፕሬተሮች ትክክለኛውን የባንክ ግብይት ማረጋገጥ አለባቸው። የይለፍ ቃል፣ PIN ወይም አንድ ጊዜ የሚጠቀም ኮድ አይላኩ።",
-  "myReports": "ሪፖርቶቼ"
+  "myReports": "ሪፖርቶቼ",
+  "authSignIn": "ግባ",
+  "authEmail": "ኢሜይል",
+  "authPhoneNumber": "ስልክ ቁጥር",
+  "authPassword": "የይለፍ ቃል",
+  "authPleaseWait": "እባክዎ ይጠብቁ…",
+  "authVerifyPhone": "ስልክ ቁጥርን ያረጋግጡ",
+  "authCreateAccount": "መለያ ይፍጠሩ",
+  "authAlreadyHaveAccount": "መለያ አለዎት? ይግቡ",
+  "authNewDriverAccount": "አዲስ አሽከርካሪ? መለያ ይፍጠሩ",
+  "authRegisterAssociation": "የትራንስፖርት ማህበር ይመዝግቡ",
+  "authOperatorSignIn": "የኦፕሬተር መግቢያ",
+  "authAdminEmail": "የአስተዳዳሪ ኢሜይል",
+  "authPhoneHint": "+251912345678 ወይም 0912345678",
+  "authRestrictedStaff": "የሰራተኞች መዳረሻ የተገደበ ነው። የአስተዳዳሪ ሚና በሰርቨሩ ይረጋገጣል።",
+  "authDriverApprovalNotice": "መለያ መፍጠር የአሽከርካሪ መዳረሻን በራስ-ሰር አያነቃም። የመንጃ ፈቃድ ማመልከቻዎን ያቅርቡ፤ አስተዳዳሪ ማጽደቅ አለበት።",
+  "authPhoneUnverifiedNotice": "ስልክ ቁጥሩ አልተረጋገጠም። የይለፍ ቃልዎን በደህና ይጠብቁ።",
+  "authSignInSecurely": "በደህና ይግቡ",
+  "authNeedPhoneAccount": "የስልክ መለያ ይፈልጋሉ? አንድ ይፍጠሩ",
+  "authAlreadyRegistered": "አስቀድመው ተመዝግበዋል? ይግቡ",
+  "resendConfirmationEmail": "አዲስ የማረጋገጫ ኢሜይል እንደገና ይላኩ",
+  "confirmationEmailRequested": "ለዚህ አድራሻ የማረጋገጫ ጥያቄ ካለ፣ አዲስ ኢሜይል ተጠይቋል። የገቢ መልዕክት ሳጥንዎን እና የአይፈለጌ መልዕክት ክፍልን ይመልከቱ።",
+  "seatReservedMessage": "መቀመጫው ተይዟል። የቦታ ማስያዣ ቁጥር {bookingId} ሁኔታው {status} ነው። ይህ ለ10 ደቂቃ ብቻ የሚቆይ ጊዜያዊ ይዞታ ነው፤ ክፍያ ገና ስላልነቃ የጉዞ ትኬት አልተሰጠም።",
+  "@seatReservedMessage": {
+    "placeholders": {
+      "bookingId": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReserveFailed": "ይህን መቀመጫ መያዝ አልተቻለም፦ {error}",
+  "@seatReserveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "seatCountLabel": "መቀመጫዎች",
+  "bankNameLabel": "የባንክ ስም",
+  "tripBoarding": "መሳፈር በመካሄድ ላይ",
+  "tripInProgress": "በሂደት ላይ",
+  "tripCompleted": "ተጠናቋል",
+  "tripCancelled": "ተሰርዟል",
+  "incidentOpen": "ክፍት",
+  "incidentInvestigating": "በምርመራ ላይ",
+  "incidentResolved": "መፍትሄ ተሰጥቶታል",
+  "incidentClosed": "ተዘግቷል",
+  "requestPending": "በመጠባበቅ ላይ",
+  "requestInProgress": "በሂደት ላይ",
+  "requestCompleted": "ተጠናቋል",
+  "requestRejected": "ውድቅ ተደርጓል"
 }

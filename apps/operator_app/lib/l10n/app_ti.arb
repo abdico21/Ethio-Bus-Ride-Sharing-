@@ -24,5 +24,207 @@
   "adminOverview": "ሓፈሻዊ ርእይቶ መድረኽ",
   "paymentReconciliation": "ምስምማዕ ክፍሊት",
   "pendingApprovals": "ዝጽበዩ ፍቓዳት",
-  "noPendingApprovals": "ዝጽበ ፍቓድ የለን።"
+  "noPendingApprovals": "ዝጽበ ፍቓድ የለን።",
+  "authSignIn": "እቶ",
+  "authEmail": "ኢመይል",
+  "authPhoneNumber": "ቁጽሪ ስልኪ",
+  "authPassword": "መሕለፊ ቃል",
+  "authPleaseWait": "በጃኹም ተጸበዩ…",
+  "authVerifyPhone": "ቁጽሪ ስልኪ ኣረጋግጽ",
+  "authCreateAccount": "ሕሳብ ፍጠር",
+  "authAlreadyHaveAccount": "ሕሳብ ኣለካ? እቶ",
+  "authNewDriverAccount": "ሓድሽ ሹፌር? ሕሳብ ፍጠር",
+  "authRegisterAssociation": "ማሕበር መጓዓዝያ መዝግብ",
+  "authOperatorSignIn": "መእተዊ ኦፐሬተር",
+  "authAdminEmail": "ኢመይል ኣድሚን",
+  "authPhoneHint": "+251912345678 ወይ 0912345678",
+  "authRestrictedStaff": "መእተዊ ሰራሕተኛታት ዝተገደበ እዩ። ግደ ኣድሚን ብሰርቨር ይረጋገጽ።",
+  "authDriverApprovalNotice": "ሕሳብ ምፍጣር ናይ ሹፌር ፍቓድ ብኣውቶማቲክ ኣይህብን። ሕቶ ፍቓድ መምርሒ መኪና ኣቕርብ፤ ኣድሚን ከጽድቖ ኣለዎ።",
+  "authPhoneUnverifiedNotice": "ቁጽሪ ስልኪ ኣይተረጋገጸን። መሕለፊ ቃልካ ብደሓን ሓዞ።",
+  "authSignInSecurely": "ብውሑስ እቶ",
+  "authNeedPhoneAccount": "ሕሳብ ስልኪ የድልየካ? ፍጠር",
+  "authAlreadyRegistered": "ቀዲምካ ተመዝጊብካ? እቶ",
+  "operatorAssociationRegistration": "ምዝገባ ማሕበር",
+  "operatorSafetyIncidents": "ፍጻመታት ድሕነት",
+  "operatorBankTransferReview": "ግምገማ ምትሕልላፍ ባንክ",
+  "operatorScheduleTrip": "ጉዕዞ መድብ",
+  "operatorRefreshFleet": "ተሽከርከርቲ ኣሐድስ",
+  "operatorSignOut": "ውጻእ",
+  "operatorScanTicket": "ቲኬት ስካን ግበር",
+  "operatorScheduleNewTrip": "ሓድሽ ጉዕዞ መድብ",
+  "operatorOrganizations": "ትካላት",
+  "operatorVehicles": "ተሽከርከርቲ",
+  "operatorTrips": "ጉዕዞታት",
+  "operatorNoOrganization": "ናይ ኦፕሬተር ትካል ኣይተኣሳሰረን",
+  "operatorAskAdminLink": "ኣድሚን ንሕሳብ ኦፕሬተርካ ምስ ትካል ከተኣሳስሮ ሕተት።",
+  "scheduleTripTitle": "ጉዕዞ መደብ ኣውጽእ",
+  "scheduleTripIntro": "ንብረት ውድብኩም ዝኾነ ተሽከርካሪ ጉዕዞ ፍጠሩ። ሓበሬታ ጉዕዞን መቐመጢን ኣብ ሰርቨር ይቕመጥ።",
+  "scheduleTripRequirementsMissing": "መስፈርታት መደብ ጉዕዞ ኣይተማልኡን",
+  "scheduleTripRequirementsDetail": "ንጡፍ መስመር፣ ብውድብኩም ዝውነን ዝተረጋገጸ ተሽከርካሪ፣ ከምኡውን ንጡፍ ኣካያዲ መኪና ሕሳብ የድሊ። ዝተረፉ ፍቓዳት ንኽዛዝም ንኣማሓዳሪኹም ሕተቱ።",
+  "scheduleTripRoute": "መስመር",
+  "scheduleTripVerifiedVehicle": "ዝተረጋገጸ ተሽከርካሪ",
+  "scheduleTripActiveDriver": "ንጡፍ ኣካያዲ መኪና",
+  "scheduleTripChooseDeparture": "ዕለትን ሰዓትን መበገሲ ምረጹ",
+  "scheduleTripDeparture": "መበገሲ",
+  "scheduleTripOptionalArrival": "ኣማራጺ ግምት መብጽሒ",
+  "scheduleTripArrival": "መብጽሒ",
+  "scheduleTripFare": "ክፍሊት (ብር)",
+  "scheduleTripSeatCodes": "ኮዳት መቐመጢ (ብኮማ ዝተፈላለዩ)",
+  "scheduleTripSeatCodesHint": "1A, 1B, 2A, 2B",
+  "scheduleTripSeatCodesHelper": "ነቲ ዝተመርጸ ተሽከርካሪ ዘድልዩ ትኽክለኛ ቁጽሪ ፍሉያት ኮዳት መቐመጢ ኣእትዉ።",
+  "scheduleTripSaving": "ይቕመጥ ኣሎ…",
+  "scheduleTripSave": "ጉዕዞ ዓቅብ",
+  "scheduleTripCompleteRequired": "በጃኹም ኩሉ ኣድላዪ ዝርዝር ጉዕዞ ምልኡ።",
+  "scheduleTripArrivalAfterDeparture": "ሰዓት መብጽሒ ድሕሪ ሰዓት መበገሲ ክኸውን ኣለዎ።",
+  "scheduleTripSeatCountInvalid": "እቲ ዘድሊ ቁጽሪ ፍሉያት ኮዳት መቐመጢ ኣእትዉ። ነፍሲ ወከፍ ኮድ 1–20 ፊደላት ክህልዎ ኣለዎ።",
+  "scheduleTripSaved": "ጉዕዞ ብዓወት ተቐሚጡ።",
+  "scheduleTripSaveFailed": "ጉዕዞ ኣይተቐመጠን",
+  "scheduleTripLoadFailed": "ኣማራጺታት መደብ ጉዕዞ ምጽዓን ኣይተኻእለን።",
+  "notificationUpdateFailed": "መልእኽቲ ምሕዳስ ኣይተኻእለን",
+  "notificationLoadFailed": "መልእኽታት ምጽዓን ኣይተኻእለን",
+  "reviewNoteRequired": "ማስታወሻ ገምግም (ግዴታ)",
+  "privatePaymentProof": "ናይ ብሕቲ መረጋገጺ ክፍሊት",
+  "closeLabel": "ዕጸው",
+  "viewPrivateProofImage": "ናይ ብሕቲ መረጋገጺ ስእሊ ርአ",
+  "noReceiptImageAttached": "ስእሊ ደረሰኝ ኣይተተሓሓዘን",
+  "rejectLabel": "ንጸግ",
+  "verifyDeposit": "ተቐማጢ ኣረጋግጽ",
+  "fleetSafetyIncidents": "ፍጻመታት ድሕነት ተሽከርከርቲ",
+  "gpsCoordinates": "ኮርዲኔት GPS፦ {latitude}፣ {longitude}",
+  "acknowledgeIncident": "ነቲ ፍጻመ ተቐበል",
+  "@gpsCoordinates": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "showReportedGpsCoordinates": "እቶም ዝተላእኩ ኮርዲኔት GPS ኣርኢ",
+  "tripOperationsTitle": "ምሕደራ ጉዕዞ",
+  "passengerManifestTitle": "ዝርዝር ተጓዓዝቲ",
+  "noVehiclesRegistered": "ገና ዝተመዝገቡ ተሽከርከርቲ የለዉን",
+  "noTripsScheduledForVehicle": "ንዚ ተሽከርካሪ ዝተመደቡ ጉዕዞታት የለዉን",
+  "boardingTicketScanTitle": "ስካን ትኬት መሳፈሪ",
+  "scanNextTicket": "ቀጻሊ ስካን ግበር",
+  "tryAgainLabel": "እንደገና ፈትን",
+  "liveFleetLocationTitle": "ቀጥታዊ ቦታ መርከብ",
+  "associationRegistrationTitle": "ምዝገባ ማሕበር",
+  "registerTransportAssociation": "ማሕበር መጓዓዝያኹም መዝግቡ",
+  "emailAccount": "ናይ ኢመይል ሕሳብ",
+  "phoneAccount": "ናይ ስልኪ ሕሳብ",
+  "accountPassword": "መሕለፊ ቃል ሕሳብ",
+  "smsVerificationCode": "ናይ SMS መረጋገጺ ኮድ",
+  "resendCode": "ኮድ ደጊምካ ስደድ",
+  "operatorLabel": "ኦፕሬተር",
+  "operatorStatus": "ኩነታት",
+  "vehicleCount": "ተሽከርከርቲ",
+  "vehicleLabel": "ተሽከርካሪ",
+  "seatCountLabel": "መቀመጫታት",
+  "originLabel": "መበገሲ",
+  "destinationLabel": "መዕረፊ",
+  "driverLabel": "ኣሽከርካሪ",
+  "notAssigned": "ኣይተመደበን",
+  "tripManifestLoadFailed": "ዝርዝር ጉዕዞ ምጽዓን ኣይተኻእለን",
+  "confirmedLabel": "ዝተረጋገጹ",
+  "boardedLabel": "ዝኣተዉ",
+  "remainingLabel": "ዝተረፉ",
+  "openLiveFleetMap": "ናይ ቀጥታ ካርታ መኪናታት ክፈት",
+  "noConfirmedPassengers": "ዝተረጋገጹ ተጓዓዝቲ የለዉን",
+  "confirmedBookingsAppearHere": "ዝተረጋገጹ ቦታ ምሓዝ ኣብዚ ይረኣዩ።",
+  "operatorReadOnlyBoardingNotice": "እዚ ናይ ኦፕሬተር ንምንባብ ጥራይ ዝተዳለወ እዩ። ምእታው ተጓዓዛይ ብሰርቨር ዝተረጋገጸ ስካን ቲኬት ይምዝገብ።",
+  "operatorRepresentativeAccountNotice": "ሕሳብ ወኪልካ ፍጠር ወይ እቶ። ኣስተዳዳሪ ክሳብ ዝግምግሞ መመልከቲ ኣብ ትጽቢት ይጸንሕ።",
+  "representativePhone": "ስልኪ ወኪል",
+  "representativeEmail": "ኢመይል ወኪል",
+  "passwordMinimumLength": "እንተወሓደ 8 ፊደላት ተጠቐም",
+  "createRepresentativeAccount": "ሕሳብ ወኪል ፍጠር",
+  "enterSmsCodeSentTo": "ናብዚ ዝተላእከ ኮድ ምርግጋጽ SMS ኣእቱ:",
+  "associationPendingReviewNotice": "መመልከቲ ማሕበር ኣስተዳዳሪ ክሳብ ዝግምግሞ ኣብ ትጽቢት ይጸንሕ።",
+  "associationLegalName": "ሕጋዊ ስም ማሕበር",
+  "associationDisplayName": "ዝረአ ስም ማሕበር",
+  "registrationNumber": "ቁጽሪ ምዝገባ",
+  "representativeContactPhone": "ስልኪ ርክብ ወኪል",
+  "additionalInformationOptional": "ተወሳኺ ሓበሬታ (ኣማራጺ)",
+  "submitAssociationApplication": "መመልከቲ ኣቕርብ",
+  "operatorVerifyTransferBankStatement": "ነፍሲ ወከፍ ምትሕልላፍ ምስ ወግዓዊ መግለጺ ባንክኩም ኣረጋግጹ። ስክሪንሾት ወይ መልእኽቲ ተጓዓዛይ ጥራይ ክፍሊት ከም ዝተፈጸመ ኣየረጋግጽን።",
+  "operatorCouldNotLoadTransferQueue": "ዝርዝር ምትሕልላፍ ምጽዓን ኣይተኻእለን",
+  "operatorNoTransfersAwaitingReview": "ንግምገማ ዝጽበ ምትሕልላፍ ባንክ የለን።",
+  "operatorPassengerLabel": "ተጓዓዛይ",
+  "operatorSeatLabel": "መቐመጢ",
+  "operatorSendingBankLabel": "ባንክ ሰዳዲ",
+  "operatorUnknownLegacyBank": "ዘይፍለጥ (ናይ ቀደም ስሪት)",
+  "operatorTransferReferenceLabel": "መወከሲ ምትሕልላፍ",
+  "operatorSenderLabel": "ሰዳዲ",
+  "operatorAccountEndingLabel": "መወዳእታ ሕሳብ",
+  "operatorSubmittedLabel": "ዝቐረበሉ ግዜ",
+  "operatorDepartureLabel": "መበገሲ",
+  "operatorDepartureUnavailable": "ግዜ መበገሲ ኣይርከብን",
+  "operatorBookingStatusLabel": "ኩነታት ምዝገባ",
+  "operatorReviewNoteLabel": "መዘኻኸሪ ግምገማ",
+  "operatorBoardingSafetyNotice": "ሰርቨር ACCEPTED ክሳብ ዘረጋግጽ ተጓዓዛይ ኣይተሳፍሩ።",
+  "operatorFleetLocationLoadError": "ቦታ መካይን ምጽዓን ኣይተኻእለን፦ {error}",
+  "operatorTripStatusLabel": "ኩነታት ጉዕዞ፦ {status}",
+  "operatorNoGpsYet": "ገና GPS የለን",
+  "operatorLiveLocation": "ቀጥታ ቦታ",
+  "operatorStaleLocation": "ዘይተሓደሰ ቦታ",
+  "operatorLastGpsUpdate": "ናይ መወዳእታ ሓድሽ ሓበሬታ፦ {time}",
+  "operatorDriverGpsMissing": "እቲ ዝተመደበ መራሒ መኪና GPS ቦታ ገና ኣየካፈለን።",
+  "operatorFleetMapRefreshNotice": "እዚ ካርታ ክፉት እንከሎ ኣብ ነፍሲ ወከፍ 20 ካልኢት ይሕደስ። GPS ንምክፋል ኣፕ መራሒ መኪና ክሰርሕ ኣለዎ።",
+  "operatorReviewFailed": "ግምገማ ኣይተዓወተን፦ {error}",
+  "operatorPrivateProofOpenFailed": "ናይ ብሕቲ መርትዖ ስእሊ ምኽፋት ኣይተኻእለን፦ {error}",
+  "operatorIncidentAcknowledged": "ፍጻመ ተቐቢሉ።",
+  "operatorIncidentAcknowledgeFailed": "ፍጻመ ምቕባል ኣይተኻእለን፦ {error}",
+  "operatorIncidentsLoadFailed": "ፍጻመታት መካይን ምጽዓን ኣይተኻእለን፦ {error}",
+  "operatorNoFleetIncidents": "ኣብ መካይንኩም ዝተሓበረ ፍጻመ የለን።",
+  "@operatorFleetLocationLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorTripStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorLastGpsUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorReviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorPrivateProofOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentAcknowledgeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@operatorIncidentsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
