@@ -333,8 +333,8 @@ async def test_driver_and_operator_manifests_http_routes_scope_to_owner():
 
 
 @pytest.mark.asyncio
-async def test_passenger_cannot_call_ticket_scan_http_route():
-    """The ticket-scan route must reject passenger-role callers before DB access."""
+async def test_passenger_without_operator_ownership_cannot_call_ticket_scan_http_route():
+    """The ticket-scan route rejects passenger accounts that do not own an operator organization."""
     import httpx
     from fastapi import FastAPI
 
@@ -345,6 +345,20 @@ async def test_passenger_cannot_call_ticket_scan_http_route():
     app.include_router(tickets_router, prefix="/tickets")
     session_calls = []
 
+    class OwnershipResult:
+        def mappings(self):
+            return self
+
+        def one(self):
+            return {"is_operator_owner": False}
+
+    class OwnershipSession:
+        async def execute(self, statement, params):
+            session_calls.append((str(statement), params))
+            return OwnershipResult()
+
+    session = OwnershipSession()
+
     async def passenger_override():
         return {
             "user_id": USER_ID,
@@ -353,8 +367,7 @@ async def test_passenger_cannot_call_ticket_scan_http_route():
         }
 
     async def session_override():
-        session_calls.append(True)
-        return None
+        return session
 
     from app.core.db import get_session
     app.dependency_overrides[require_current_user] = passenger_override
@@ -369,7 +382,10 @@ async def test_passenger_cannot_call_ticket_scan_http_route():
         )
 
     assert response.status_code == 403
-    assert session_calls == []
+    assert "not assigned as a driver or operator owner" in response.json()["detail"]
+    assert len(session_calls) == 1
+    assert "owner_user_id = :user_id" in session_calls[0][0]
+    assert session_calls[0][1] == {"user_id": USER_ID}
 
 
 @pytest.mark.parametrize("role", ["driver", "operator"])
