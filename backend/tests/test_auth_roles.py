@@ -122,3 +122,34 @@ async def test_non_owner_without_operator_role_is_denied():
         await require_operator_owner(user=user, session=session)
     assert error.value.status_code == 403
     assert "not assigned to an operator organization" in error.value.detail
+
+
+
+@pytest.mark.asyncio
+async def test_driver_or_operator_owner_dependency_allows_owner_without_role():
+    from app.core.auth import require_driver_or_operator_owner
+
+    user = {"user_id": "operator-owner", "roles": ["passenger"], "account_status": "active"}
+    session = OperatorOwnerSession(is_owner=True)
+    assert await require_driver_or_operator_owner(user=user, session=session) == user
+    assert session.calls[0][1] == {"user_id": "operator-owner"}
+
+
+@pytest.mark.asyncio
+async def test_driver_or_operator_owner_dependency_keeps_driver_access():
+    from app.core.auth import require_driver_or_operator_owner
+
+    user = {"user_id": "driver-1", "roles": ["driver"], "account_status": "active"}
+    session = OperatorOwnerSession(is_owner=False)
+    assert await require_driver_or_operator_owner(user=user, session=session) == user
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test_operator_owner_or_admin_dependency_keeps_admin_access():
+    from app.core.auth import require_operator_owner_or_admin
+
+    user = {"user_id": "admin-1", "roles": ["admin"], "account_status": "active"}
+    session = OperatorOwnerSession(is_owner=False)
+    assert await require_operator_owner_or_admin(user=user, session=session) == user
+    assert session.calls == []
