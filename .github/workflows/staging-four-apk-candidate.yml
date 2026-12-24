@@ -180,3 +180,74 @@ jobs:
       - name: Record test-only status
         if: success()
         run: echo "Signed staging APK uploaded as a temporary test artifact. No GitHub Release or tag is created."
+
+  android-install-smoke:
+    name: Verify all four APKs install on Android 15
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download all four candidate APK artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ethio-bus-*-localization-candidate
+          path: candidate-apks
+          merge-multiple: false
+
+      - name: Verify APK alignment and signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$build_tools/zipalign"
+          test -x "$build_tools/apksigner"
+          mapfile -t apks < <(find candidate-apks -type f -name '*.apk' | sort)
+          test "${#apks[@]}" -eq 4
+          for apk in "${apks[@]}"; do
+            echo "Checking $apk"
+            "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
+            "$build_tools/apksigner" verify --verbose "$apk"
+          done
+
+      - name: Install Android 15 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "no" | avdmanager create avd --force --name ethio-bus-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+          emulator -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb wait-for-device
+          for attempt in $(seq 1 60); do
+            booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$booted" == "1" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+
+      - name: Install and verify all four APK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r apk; do
+            echo "Installing $apk"
+            adb install -r "$apk"
+          done < <(find candidate-apks -type f -name '*.apk' | sort)
+          installed="$(adb shell pm list packages)"
+          for package in \
+            et.ethiobus.staging.ethio_bus_passenger_v2 \
+            et.ethiobus.staging.ethio_bus_driver_v2 \
+            et.ethiobus.staging.ethio_bus_operator_v3 \
+            et.ethiobus.staging.ethio_bus_admin_v3; do
+            if ! grep -Fq "package:$package" <<<"$installed"; then
+              echo "::error::Expected staging package was not installed: $package"
+              printf '%s\n' "$installed"
+              exit 1
+            fi
+          done
+          echo "All four staging APKs installed successfully on an Android 15 emulator."
