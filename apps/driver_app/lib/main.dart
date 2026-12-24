@@ -250,21 +250,59 @@ class _DriverAppState extends State<DriverApp> {
           bottom: 16,
           child: SafeArea(
             child: Material(
-              elevation: 4,
+              elevation: 5,
               color: Theme.of(context).colorScheme.surface,
-              shape: const CircleBorder(),
-              child: PopupMenuButton<String>(
-                tooltip: AppLocalizations.of(context)!.chooseLanguage,
-                icon: const Icon(Icons.translate),
-                onSelected: _setLocale,
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'en', child: Text('English')),
-                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
-                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
-                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
-                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
-                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
-                ],
+              shape: const StadiumBorder(),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () async {
+                  final navigatorContext = driverNavigatorKey.currentState?.overlay?.context;
+                  if (navigatorContext == null) return;
+                  final selected = await showModalBottomSheet<String>(
+                    context: navigatorContext,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (sheetContext) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                            child: Text(
+                              AppLocalizations.of(sheetContext)!.chooseLanguage,
+                              style: Theme.of(sheetContext).textTheme.titleLarge,
+                            ),
+                          ),
+                          ...const [
+                            ('en', 'English'),
+                            ('am', 'አማርኛ'),
+                            ('om', 'Afaan Oromoo'),
+                            ('ti', 'ትግርኛ'),
+                            ('so', 'Soomaali'),
+                            ('aa', 'Qafar af'),
+                          ].map((language) => ListTile(
+                            leading: const Icon(Icons.language),
+                            title: Text(language.$2),
+                            onTap: () => Navigator.pop(sheetContext, language.$1),
+                          )),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  );
+                  if (selected != null) await _setLocale(selected);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.translate),
+                      const SizedBox(width: 8),
+                      Text(AppLocalizations.of(context)!.chooseLanguage),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -452,7 +490,7 @@ class _SignInPageState extends State<SignInPage> {
                 SizedBox(width: double.infinity,
                   child: FilledButton(
                     onPressed: busy ? null : awaitingPhoneOtp ? verifyPhone : submit,
-                    child: Text(busy ? 'Please wait…' : awaitingPhoneOtp ? 'Verify phone' : createAccount ? 'Create driver account' : 'Sign in'),
+                    child: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : awaitingPhoneOtp ? AppLocalizations.of(context)!.authVerifyPhone : createAccount ? AppLocalizations.of(context)!.authNewDriverAccount : AppLocalizations.of(context)!.authSignIn),
                   ),
                 ),
                 if (!awaitingPhoneOtp) TextButton(
@@ -461,21 +499,21 @@ class _SignInPageState extends State<SignInPage> {
                     error = null;
                     info = null;
                   }),
-                  child: Text(createAccount ? 'Already have an account? Sign in' : 'New driver? Create an account'),
+                  child: Text(createAccount ? AppLocalizations.of(context)!.authAlreadyHaveAccount : AppLocalizations.of(context)!.authNewDriverAccount),
                 ),
                 if (createAccount && !awaitingPhoneOtp)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Creating an account does not activate driver access automatically. Submit your driving licence application; an administrator must approve it first.',
+                      AppLocalizations.of(context)!.authDriverApprovalNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
                 if (usePhone && createAccount && !awaitingPhoneOtp)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Phone number is not verified. Keep your password safe; account recovery requires administrator assistance.',
+                      AppLocalizations.of(context)!.authPhoneUnverifiedNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -528,11 +566,11 @@ class _DriverHomePageState extends State<DriverHomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My assigned trips'), actions: [
-          IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
-          IconButton(tooltip: 'Driver application', icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
-          IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
-          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: 'Sign out'),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
+          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
+          IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
+          IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
+          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: AppLocalizations.of(context)!.driverSignOut),
         ]),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: future,
@@ -544,9 +582,9 @@ class _DriverHomePageState extends State<DriverHomePage> {
               message: api.errorMessage(snapshot.error!), onRetry: refresh,
             );
             final items = snapshot.data ?? [];
-            if (items.isEmpty) return const Center(
-              child: Padding(padding: EdgeInsets.all(24), child: Text(
-                'No trips are assigned to your account yet.', textAlign: TextAlign.center,
+            if (items.isEmpty) return Center(
+              child: Padding(padding: const EdgeInsets.all(24), child: Text(
+                AppLocalizations.of(context)!.driverNoTrips, textAlign: TextAlign.center,
               )),
             );
             return RefreshIndicator(
@@ -587,24 +625,24 @@ class _DriverAppNotificationsPageState extends State<DriverAppNotificationsPage>
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   Future<void> markRead(String id) async {
     try { await widget.api.markNotificationRead(id); await refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.errorLabel}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverNotifications), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.notificationLoadFailed}: ${snapshot.error}')));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotificationsYet));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
         padding: const EdgeInsets.all(12), itemCount: items.length, separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final item = Map<String,dynamic>.from(items[index] as Map);
           final unread = item['read_at'] == null;
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
-            title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+            title: Text(item['title']?.toString() ?? AppLocalizations.of(context)!.ethioBusUpdate, style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
-            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: const Text('Mark read')) : const Icon(Icons.check, size: 18),
+            trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markNotificationRead)) : const Icon(Icons.check, size: 18),
           );
         },
       ));
@@ -674,10 +712,10 @@ class _DriverTripPageState extends State<DriverTripPage> {
 
   String actionLabel(String status) {
     switch (status) {
-      case 'scheduled': return 'Start boarding';
-      case 'boarding': return 'Start trip';
-      case 'in_progress': return 'Complete trip';
-      default: return 'Trip completed';
+      case 'scheduled': return AppLocalizations.of(context)!.startBoarding;
+      case 'boarding': return AppLocalizations.of(context)!.startTrip;
+      case 'in_progress': return AppLocalizations.of(context)!.completeTrip;
+      default: return AppLocalizations.of(context)!.tripCompleted;
     }
   }
 
@@ -688,7 +726,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
       if (status == 'boarding' || status == 'in_progress') { await startLocationSharing(); } else { await stopLocationSharing(); }
       await refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Trip status updated to $status')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.driverTripStatusUpdated(status))),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -710,7 +748,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Trip operations'), actions: [IconButton(tooltip: 'Report incident', icon: const Icon(Icons.sos_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: widget.trip['id'].toString()))))]),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.tripOperations), actions: [IconButton(tooltip: AppLocalizations.of(context)!.reportIncident, icon: const Icon(Icons.sos_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IncidentReportPage(api: widget.api, tripId: widget.trip['id'].toString()))))]),
         body: FutureBuilder<Map<String, dynamic>>(
           future: future,
           builder: (context, snapshot) {
@@ -748,36 +786,36 @@ class _DriverTripPageState extends State<DriverTripPage> {
                   Card(child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                      _CountMetric(label: 'Confirmed', value: '$total'),
-                      _CountMetric(label: 'Boarded', value: '$boarded'),
-                      _CountMetric(label: 'Remaining', value: '${(total as num) - (boarded as num)}'),
+                      _CountMetric(label: AppLocalizations.of(context)!.confirmed, value: '$total'),
+                      _CountMetric(label: AppLocalizations.of(context)!.boarded, value: '$boarded'),
+                      _CountMetric(label: AppLocalizations.of(context)!.remaining, value: '${(total as num) - (boarded as num)}'),
                     ]),
                   )),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: status == 'boarding' || status == 'in_progress' ? scanTicket : null,
                     icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Scan passenger ticket'),
+                    label: Text(AppLocalizations.of(context)!.scanPassengerTicket),
                   ),
                   const SizedBox(height: 8),
                   if (next != null) FilledButton.tonal(
                     onPressed: updating ? null : () => advance(next),
                     child: Text(updating ? 'Updating…' : actionLabel(status)),
-                  ) else const ListTile(
+                  ) else ListTile(
                     leading: Icon(Icons.check_circle, color: Colors.green),
-                    title: Text('This trip is complete'),
+                    title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
                   const SizedBox(height: 20),
-                  if (status == 'boarding' || status == 'in_progress') Card(child: ListTile(leading: const Icon(Icons.my_location, color: Colors.green), title: const Text('Driver GPS sharing'), subtitle: Text(locationMessage ?? 'Waiting for GPS permission and first location fix.'), trailing: IconButton(tooltip: 'Retry GPS', onPressed: startLocationSharing, icon: const Icon(Icons.refresh)))),
-                  Text('Passenger manifest', style: Theme.of(context).textTheme.titleMedium),
+                  if (status == 'boarding' || status == 'in_progress') Card(child: ListTile(leading: const Icon(Icons.my_location, color: Colors.green), title: Text(AppLocalizations.of(context)!.driverGpsSharing), subtitle: Text(locationMessage ?? AppLocalizations.of(context)!.gpsWaiting), trailing: IconButton(tooltip: AppLocalizations.of(context)!.retryGps, onPressed: startLocationSharing, icon: const Icon(Icons.refresh)))),
+                  Text(AppLocalizations.of(context)!.passengerManifest, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  if (passengers.isEmpty) const Card(
-                    child: Padding(padding: EdgeInsets.all(16), child: Text('No confirmed passengers yet.')),
+                  if (passengers.isEmpty) Card(
+                    child: Padding(padding: EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noConfirmedPassengers)),
                   ),
                   ...passengers.map((passenger) => _PassengerTile(api: widget.api, passenger: passenger)),
                   const SizedBox(height: 24),
-                  const Text(
-                    'Boarding is recorded only after the server accepts a valid ticket scan. Keep the app online while scanning.',
+                  Text(
+                    AppLocalizations.of(context)!.boardingServerNote,
                     style: TextStyle(color: Colors.black54),
                   ),
                 ],
@@ -807,7 +845,7 @@ class _PassengerTile extends StatelessWidget {
         title: Text('${passenger['passenger_name'] ?? 'Passenger'}'),
         subtitle: Text(subtitle),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(tooltip: 'Message passenger', icon: const Icon(Icons.chat_bubble_outline),
+          IconButton(tooltip: AppLocalizations.of(context)!.messagePassenger, icon: const Icon(Icons.chat_bubble_outline),
             onPressed: passenger['booking_id'] == null ? null : () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => DriverBookingChatPage(api: api, bookingId: '${passenger['booking_id']}')))),
           Icon(boarded ? Icons.check_circle : Icons.confirmation_number_outlined,
@@ -852,14 +890,14 @@ class _DriverBookingChatPageState extends State<DriverBookingChatPage> {
     } finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Passenger messages')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.passengerMessages)),
     body: Column(children: [
-      const Padding(padding: EdgeInsets.all(10), child: Text('Use chat only for coordinating this trip. Never request passwords, OTPs or payment codes.', style: TextStyle(fontSize: 12))),
+      Padding(padding: const EdgeInsets.all(10), child: Text(AppLocalizations.of(context)!.driverChatSafetyNotice, style: const TextStyle(fontSize: 12))),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _ErrorView(message: widget.api.errorMessage(snapshot.error!), onRetry: refresh);
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No messages yet.'));
+        if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.driverNoMessagesYet));
         return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
           final message = Map<String, dynamic>.from(raw); final mine = message['sender_user_id'] == currentUserId;
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: Container(
@@ -869,7 +907,7 @@ class _DriverBookingChatPageState extends State<DriverBookingChatPage> {
           ));
         }).toList()));
       })),
-      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a trip message', border: OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
+      SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: AppLocalizations.of(context)!.driverWriteTripMessage, border: const OutlineInputBorder(), counterText: ''))), const SizedBox(width: 8), IconButton.filled(onPressed: sending ? null : send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send))]))),
     ]),
   );
 }
@@ -907,7 +945,7 @@ class _ErrorView extends StatelessWidget {
       const SizedBox(height: 12),
       Text(message, textAlign: TextAlign.center),
       const SizedBox(height: 12),
-      OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+      OutlinedButton(onPressed: onRetry, child: Text(AppLocalizations.of(context)!.tryAgain)),
     ]),
   ));
 }
@@ -962,7 +1000,7 @@ class _TicketScannerState extends State<TicketScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ticket verification')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.ticketVerification)),
     body: Column(children: [
       Expanded(child: MobileScanner(controller: controller, onDetect: handle)),
       Padding(
@@ -976,9 +1014,9 @@ class _TicketScannerState extends State<TicketScanner> {
               setState(() { verified = false; message = 'Align the passenger ticket QR inside the frame.'; resultColor = Colors.black; });
               await controller.start();
             },
-            icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan next ticket'),
+            icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
           ),
-          const Text('Offline scans are never accepted. Server confirmation is required for boarding.', textAlign: TextAlign.center),
+          Text(AppLocalizations.of(context)!.driverOfflineScanWarning, textAlign: TextAlign.center),
         ]),
       ),
     ]),
@@ -1020,38 +1058,38 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     } finally { if (mounted) setState(() => locating = false); }
   }
   Future<void> submit() async {
-    if (description.text.trim().length < 5) { setState(() => error = 'Describe the issue in at least 5 characters.'); return; }
+    if (description.text.trim().length < 5) { setState(() => error = AppLocalizations.of(context)!.describeIssueMin); return; }
     setState(() { sending = true; error = null; });
     try {
       Position? position;
       try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
       await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident report submitted to the safety team.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => sending = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Report a safety incident'), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: const Text('My reports'))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.reportSafetyIncident), actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyIncidentsPage(api: widget.api))), child: Text(AppLocalizations.of(context)!.myReports))]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       Text('Trip: ${widget.tripId}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Incident type', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'medical',child:Text('Medical emergency')),DropdownMenuItem(value:'accident',child:Text('Accident')),DropdownMenuItem(value:'safety',child:Text('Safety concern')),DropdownMenuItem(value:'vehicle_breakdown',child:Text('Vehicle breakdown')),DropdownMenuItem(value:'road_hazard',child:Text('Road hazard')),DropdownMenuItem(value:'other',child:Text('Other'))],
+      DropdownButtonFormField<String>(value: category, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.incidentType, border: OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'medical',child:Text(AppLocalizations.of(context)!.medicalEmergency)),DropdownMenuItem(value:'accident',child:Text(AppLocalizations.of(context)!.accident)),DropdownMenuItem(value:'safety',child:Text(AppLocalizations.of(context)!.safetyConcern)),DropdownMenuItem(value:'vehicle_breakdown',child:Text(AppLocalizations.of(context)!.vehicleBreakdown)),DropdownMenuItem(value:'road_hazard',child:Text(AppLocalizations.of(context)!.roadHazard)),DropdownMenuItem(value:'other',child:Text(AppLocalizations.of(context)!.other))],
         onChanged: (v) => setState(() => category = v ?? category)),
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: severity, decoration: const InputDecoration(labelText: 'Severity', border: OutlineInputBorder()),
-        items: const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'critical',child:Text('Critical'))],
+      DropdownButtonFormField<String>(value: severity, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.severity, border: OutlineInputBorder()),
+        items: [DropdownMenuItem(value:'low',child:Text(AppLocalizations.of(context)!.low)),DropdownMenuItem(value:'medium',child:Text(AppLocalizations.of(context)!.medium)),DropdownMenuItem(value:'high',child:Text(AppLocalizations.of(context)!.high)),DropdownMenuItem(value:'critical',child:Text(AppLocalizations.of(context)!.critical))],
         onChanged: (v) => setState(() => severity = v ?? severity)),
       const SizedBox(height: 8),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: const Text('Attach current GPS location'), subtitle: Text(locating ? 'Getting location…' : 'Optional; only attached to this incident report')),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: Text(AppLocalizations.of(context)!.attachCurrentGps), subtitle: Text(locating ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.optionalGpsOnly)),
       const SizedBox(height: 8),
-      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Describe the incident and where it occurred.', border: OutlineInputBorder())),
+      TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.whatHappened, hintText: AppLocalizations.of(context)!.incidentHint, border: OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? 'Submitting…' : 'Submit incident report')),
+      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitIncidentReport)),
       const SizedBox(height: 10),
-      const Text('If anyone is in immediate danger, contact local emergency services directly. This app report is not an emergency dispatch service.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      Text(AppLocalizations.of(context)!.emergencyNotice, style: TextStyle(fontSize: 12, color: Colors.black54)),
     ]),
   );
 }
@@ -1065,12 +1103,12 @@ class MyIncidentsPage extends StatefulWidget {
 class _MyIncidentsPageState extends State<MyIncidentsPage> {
   late Future<List<dynamic>> future = widget.api.myIncidents();
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My incident reports'), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.myIncidentReports), actions: [IconButton(onPressed: () => setState(() => future = widget.api.myIncidents()), icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not load reports: ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text(AppLocalizations.of(context)!.driverReportsLoadError(snapshot.error.toString())));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('You have not submitted any incident reports.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noIncidentReports));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         return Card(child: ListTile(isThreeLine: true, leading: const Icon(Icons.health_and_safety_outlined),
@@ -1172,42 +1210,42 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Driver application')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverApplication)),
     body: loading
       ? const Center(child: CircularProgressIndicator())
       : existing != null
         ? ListView(padding: const EdgeInsets.all(20), children: [
             const Icon(Icons.assignment_turned_in_outlined, size: 52, color: Color(0xff0F6F3A)),
             const SizedBox(height: 12),
-            Text('Application status: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
-            Text('Licence: ${existing!['license_number']} • Class ${existing!['license_class']}'),
-            Text('Experience: ${existing!['experience_years']} years'),
-            if (existing!['review_note'] != null) Text('Administrator note: ${existing!['review_note']}'),
+            Text('${AppLocalizations.of(context)!.applicationStatus}: ${existing!['status']}', style: Theme.of(context).textTheme.titleLarge),
+            Text('${AppLocalizations.of(context)!.drivingLicence}: ${existing!['license_number']} • ${AppLocalizations.of(context)!.licenceClass} ${existing!['license_class']}'),
+            Text('${AppLocalizations.of(context)!.drivingExperience}: ${existing!['experience_years']} ${AppLocalizations.of(context)!.yearsLabel}'),
+            if (existing!['review_note'] != null) Text('${AppLocalizations.of(context)!.administratorNote}: ${existing!['review_note']}'),
             const SizedBox(height: 12),
-            const Text('Your application is already on file. Contact support if your details need correction.'),
+            Text(AppLocalizations.of(context)!.driverApplicationAlreadyFiled),
           ])
         : Form(
             key: formKey,
             child: ListView(padding: const EdgeInsets.all(20), children: [
-              Text('Apply to drive with Ethio Bus', style: Theme.of(context).textTheme.headlineSmall),
+              Text(AppLocalizations.of(context)!.applyToDriveWithEthioBus, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
-              const Text('Use your own verified account. An administrator must review and approve your application before driver features are enabled.'),
+              Text(AppLocalizations.of(context)!.driverApplicationReviewNotice),
               const SizedBox(height: 18),
-              _field(licenseNumber, 'Driving licence number'),
-              _field(licenseClass, 'Licence class (e.g. B, C, D)'),
+              _field(licenseNumber, AppLocalizations.of(context)!.drivingLicenceNumber),
+              _field(licenseClass, AppLocalizations.of(context)!.licenceClassExample),
               OutlinedButton.icon(
                 onPressed: _chooseExpiry,
                 icon: const Icon(Icons.calendar_month),
-                label: Text('Licence expiry: ${expiryDate.toIso8601String().substring(0, 10)}'),
+                label: Text('${AppLocalizations.of(context)!.licenceExpiry}: ${expiryDate.toIso8601String().substring(0, 10)}'),
               ),
               const SizedBox(height: 12),
-              _field(experience, 'Driving experience (years)', type: TextInputType.number,
+              _field(experience, AppLocalizations.of(context)!.drivingExperienceYears, type: TextInputType.number,
                 validator: (value) {
                   final n = int.tryParse(value ?? '');
-                  return n == null || n < 0 || n > 60 ? 'Enter a number from 0 to 60' : null;
+                  return n == null || n < 0 || n > 60 ? AppLocalizations.of(context)!.enterExperienceRange : null;
                 }),
-              _field(phone, 'Contact phone', type: TextInputType.phone),
-              _field(notes, 'Additional information (optional)', lines: 3,
+              _field(phone, AppLocalizations.of(context)!.contactPhone,  type: TextInputType.phone),
+              _field(notes, AppLocalizations.of(context)!.additionalInformationOptional, lines: 3,
                 validator: (_) => null),
               if (error != null) Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -1216,7 +1254,7 @@ class _DriverApplicationPageState extends State<DriverApplicationPage> {
               FilledButton.icon(
                 onPressed: busy ? null : _submit,
                 icon: const Icon(Icons.send),
-                label: Text(busy ? 'Submitting…' : 'Submit for review'),
+                label: Text(busy ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitForReview),
               ),
               if (message != null) Padding(
                 padding: const EdgeInsets.only(top: 12),
