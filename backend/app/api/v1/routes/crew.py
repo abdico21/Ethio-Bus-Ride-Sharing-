@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_roles
+from app.core.auth import require_operator_owner, require_roles
 from app.core.db import get_session
 from app.notifications.service import dispatch_trip_status_push
 
@@ -50,7 +50,7 @@ async def list_driver_trips(
 
 @router.get("/operator/overview")
 async def get_operator_overview(
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Return organizations, fleet and trips belonging only to this operator owner."""
@@ -117,7 +117,7 @@ class OperatorTripCreate(BaseModel):
 
 @router.get("/operator/scheduling-options")
 async def get_operator_scheduling_options(
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Return only this operator's eligible routes, verified vehicles and active drivers."""
@@ -172,7 +172,7 @@ async def get_operator_scheduling_options(
 @router.post("/operator/trips", status_code=201)
 async def create_operator_trip(
     trip: OperatorTripCreate,
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Create a trip only for a vehicle owned by the authenticated operator."""
@@ -383,7 +383,7 @@ async def change_driver_trip_status(
 @router.get("/operator/trips/{trip_id}/manifest")
 async def get_operator_trip_manifest(
     trip_id: UUID,
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Return a read-only passenger and boarding view for an operator-owned trip."""
@@ -579,7 +579,7 @@ async def get_passenger_trip_tracking(
 @router.get("/operator/trips/{trip_id}/location")
 async def get_operator_trip_location(
     trip_id: UUID,
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """Return the latest GPS point for a trip owned by this operator."""
