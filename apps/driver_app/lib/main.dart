@@ -197,7 +197,7 @@ class DriverApp extends StatefulWidget {
 
 class _DriverAppState extends State<DriverApp> {
   Locale? _locale;
-  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -211,19 +211,12 @@ class _DriverAppState extends State<DriverApp> {
     await preferences.setString('app_locale', code);
     if (mounted) setState(() => _locale = Locale(code));
   }
-  StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
     _loadLocale();
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      if (!mounted) return;
-      setState(() => _hasSession = state.session != null);
-    });
   }
-  @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: driverNavigatorKey,
-    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus Driver',
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
     localizationsDelegates: [
@@ -302,8 +295,39 @@ class _DriverAppState extends State<DriverApp> {
         ),
       ],
     ),
-    home: _hasSession ? const DriverHomePage() : const SignInPage(),
+    home: const DriverAuthRouter(),
   );
+}
+
+class DriverAuthRouter extends StatefulWidget {
+  const DriverAuthRouter({super.key});
+  @override
+  State<DriverAuthRouter> createState() => _DriverAuthRouterState();
+}
+
+class _DriverAuthRouterState extends State<DriverAuthRouter> {
+  late bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+  StreamSubscription<AuthState>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (!mounted) return;
+      final next = state.session != null;
+      if (next != _hasSession) setState(() => _hasSession = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _hasSession ? const DriverHomePage() : const SignInPage();
 }
 
 class SignInPage extends StatefulWidget {

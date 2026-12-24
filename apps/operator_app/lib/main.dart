@@ -222,7 +222,7 @@ class OperatorApp extends StatefulWidget {
 
 class _OperatorAppState extends State<OperatorApp> {
   Locale? _locale;
-  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -236,31 +236,15 @@ class _OperatorAppState extends State<OperatorApp> {
     await preferences.setString('app_locale', code);
     if (mounted) setState(() => _locale = Locale(code));
   }
-  StreamSubscription<AuthState>? _authSubscription;
-
   @override
   void initState() {
     super.initState();
     _loadLocale();
-    // Supabase Flutter exchanges the incoming confirmation deep link and emits
-    // an auth event. Rebuild the root navigation so a cold/warm app launch
-    // does not remain stranded on the sign-in screen.
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((authState) {
-      if (!mounted) return;
-      setState(() => _hasSession = authState.session != null);
-    });
-  }
-
-  @override
-  void dispose() {
-    _authSubscription?.cancel();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         navigatorKey: operatorNavigatorKey,
-        key: ValueKey<bool>(_hasSession),
         title: 'Ethio Bus Operator',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -344,8 +328,39 @@ class _OperatorAppState extends State<OperatorApp> {
         ),
       ],
     ),
-        home: _hasSession ? const OperatorHome() : const OperatorSignIn(),
+        home: const OperatorAuthRouter(),
       );
+}
+
+class OperatorAuthRouter extends StatefulWidget {
+  const OperatorAuthRouter({super.key});
+  @override
+  State<OperatorAuthRouter> createState() => _OperatorAuthRouterState();
+}
+
+class _OperatorAuthRouterState extends State<OperatorAuthRouter> {
+  late bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+  StreamSubscription<AuthState>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (!mounted) return;
+      final next = state.session != null;
+      if (next != _hasSession) setState(() => _hasSession = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _hasSession ? const OperatorHome() : const OperatorSignIn();
 }
 
 class OperatorSignIn extends StatefulWidget {
