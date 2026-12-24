@@ -67,7 +67,7 @@ class ConfigErrorApp extends StatelessWidget {
   const ConfigErrorApp({super.key});
   @override
   Widget build(BuildContext context) => const MaterialApp(
-home: Scaffold(
+    home: Scaffold(
           body: Center(
             child: Padding(
               padding: EdgeInsets.all(24),
