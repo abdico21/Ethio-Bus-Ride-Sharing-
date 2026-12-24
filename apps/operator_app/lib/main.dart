@@ -85,7 +85,6 @@ class ConfigurationApp extends StatelessWidget {
   const ConfigurationApp({super.key});
   @override
   Widget build(BuildContext context) => const MaterialApp(
-            key: ValueKey<bool>(_hasSession),
 home: Scaffold(
           body: Center(
             child: Padding(
@@ -261,6 +260,7 @@ class _OperatorAppState extends State<OperatorApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
         navigatorKey: operatorNavigatorKey,
+        key: ValueKey<bool>(_hasSession),
         title: 'Ethio Bus Operator',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
