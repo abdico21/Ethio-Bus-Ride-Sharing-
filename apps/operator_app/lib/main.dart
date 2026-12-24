@@ -297,21 +297,59 @@ class _OperatorAppState extends State<OperatorApp> {
           bottom: 16,
           child: SafeArea(
             child: Material(
-              elevation: 4,
+              elevation: 5,
               color: Theme.of(context).colorScheme.surface,
-              shape: const CircleBorder(),
-              child: PopupMenuButton<String>(
-                tooltip: AppLocalizations.of(context)!.chooseLanguage,
-                icon: const Icon(Icons.translate),
-                onSelected: _setLocale,
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'en', child: Text('English')),
-                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
-                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
-                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
-                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
-                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
-                ],
+              shape: const StadiumBorder(),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () async {
+                  final navigatorContext = operatorNavigatorKey.currentState?.overlay?.context;
+                  if (navigatorContext == null) return;
+                  final selected = await showModalBottomSheet<String>(
+                    context: navigatorContext,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (sheetContext) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                            child: Text(
+                              AppLocalizations.of(sheetContext)!.chooseLanguage,
+                              style: Theme.of(sheetContext).textTheme.titleLarge,
+                            ),
+                          ),
+                          ...const [
+                            ('en', 'English'),
+                            ('am', 'አማርኛ'),
+                            ('om', 'Afaan Oromoo'),
+                            ('ti', 'ትግርኛ'),
+                            ('so', 'Soomaali'),
+                            ('aa', 'Qafar af'),
+                          ].map((language) => ListTile(
+                            leading: const Icon(Icons.language),
+                            title: Text(language.$2),
+                            onTap: () => Navigator.pop(sheetContext, language.$1),
+                          )),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  );
+                  if (selected != null) await _setLocale(selected);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.translate),
+                      const SizedBox(width: 8),
+                      Text(AppLocalizations.of(context)!.chooseLanguage),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -366,24 +404,24 @@ class _OperatorSignInState extends State<OperatorSignIn> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.directions_bus_filled, size: 64, color: brandGreen),
         const SizedBox(height: 12),
-        Text('Operator sign in', style: Theme.of(context).textTheme.headlineSmall),
+        Text(AppLocalizations.of(context)!.authOperatorSignIn, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 20),
         Wrap(spacing: 8, children: [
-          ChoiceChip(label: const Text('Email'), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; })),
-          ChoiceChip(label: const Text('Phone number'), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
+          ChoiceChip(label: Text(AppLocalizations.of(context)!.authEmail), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; })),
+          ChoiceChip(label: Text(AppLocalizations.of(context)!.authPhoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; })),
         ]),
         const SizedBox(height: 12),
-        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+251912345678 or 0912345678', border: OutlineInputBorder()))
-        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
+        if (usePhone) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPhoneNumber, hintText: AppLocalizations.of(context)!.authPhoneHint, border: OutlineInputBorder()))
+        else TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authEmail, border: OutlineInputBorder())),
         const SizedBox(height: 12),
-        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
+        TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.authPassword, border: OutlineInputBorder()), onSubmitted: (_) => busy ? null : signIn()),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
         ],
         const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : signIn, child: Text(busy ? 'Signing in…' : 'Sign in'))),
-        TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())), icon: const Icon(Icons.business_outlined), label: const Text('Register a transport association')),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : signIn, child: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.authSignIn))),
+        TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage())), icon: const Icon(Icons.business_outlined), label: Text(AppLocalizations.of(context)!.authRegisterAssociation)),
       ]),
     ))),
   );
@@ -543,21 +581,21 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Association registration')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.associationRegistrationTitle)),
     body: Form(
       key: formKey,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('Register your transport association', style: Theme.of(context).textTheme.headlineSmall),
+          Text(AppLocalizations.of(context)!.registerTransportAssociation, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
-          const Text('Create or sign in to your representative account. Applications remain pending until an administrator reviews them.'),
+          Text(AppLocalizations.of(context)!.operatorRepresentativeAccountNotice),
           const SizedBox(height: 18),
           if (Supabase.instance.client.auth.currentSession == null) ...[
             if (!awaitingPhoneOtp) ...[
               Wrap(spacing: 8, children: [
                 ChoiceChip(
-                  label: const Text('Email account'),
+                  label: Text(AppLocalizations.of(context)!.emailAccount),
                   selected: !usePhoneAccount,
                   onSelected: creating ? null : (_) => setState(() {
                     usePhoneAccount = false;
@@ -566,7 +604,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
                   }),
                 ),
                 ChoiceChip(
-                  label: const Text('Phone account'),
+                  label: Text(AppLocalizations.of(context)!.phoneAccount),
                   selected: usePhoneAccount,
                   onSelected: creating ? null : (_) => setState(() {
                     usePhoneAccount = true;
@@ -577,52 +615,52 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
               ]),
               const SizedBox(height: 12),
               if (usePhoneAccount)
-                field(phone, 'Representative phone', type: TextInputType.phone)
+                field(phone, AppLocalizations.of(context)!.representativePhone, type: TextInputType.phone)
               else
-                field(email, 'Representative email', type: TextInputType.emailAddress),
+                field(email, AppLocalizations.of(context)!.representativeEmail, type: TextInputType.emailAddress),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextFormField(
                   controller: password,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Account password', border: OutlineInputBorder()),
-                  validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters' : null,
+                  decoration: InputDecoration(labelText: AppLocalizations.of(context)!.accountPassword, border: const OutlineInputBorder()),
+                  validator: (value) => value == null || value.length < 8 ? AppLocalizations.of(context)!.passwordMinimumLength : null,
                 ),
               ),
               FilledButton(
                 onPressed: creating ? null : () async {
                   if (formKey.currentState!.validate()) await createAccount();
                 },
-                child: Text(creating ? 'Creating account…' : 'Create representative account'),
+                child: Text(creating ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.createRepresentativeAccount),
               ),
             ] else ...[
-              Text('Enter the SMS verification code sent to $normalizedPhone.'),
+              Text('${AppLocalizations.of(context)!.enterSmsCodeSentTo} $normalizedPhone.'),
               TextFormField(
                 controller: otp,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'SMS verification code', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: AppLocalizations.of(context)!.smsVerificationCode, border: const OutlineInputBorder()),
               ),
               FilledButton(
                 onPressed: creating ? null : verifyPhoneOtp,
-                child: Text(creating ? 'Verifying…' : 'Verify phone'),
+                child: Text(creating ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.authVerifyPhone),
               ),
-              TextButton(onPressed: creating ? null : resendPhoneOtp, child: const Text('Resend code')),
+              TextButton(onPressed: creating ? null : resendPhoneOtp, child: Text(AppLocalizations.of(context)!.resendCode)),
             ],
             const SizedBox(height: 8),
-            const Text('Association applications remain pending until an administrator reviews them.'),
+            Text(AppLocalizations.of(context)!.associationPendingReviewNotice),
           ] else ...[
-            field(email, 'Representative email', required: false, type: TextInputType.emailAddress),
+            field(email, AppLocalizations.of(context)!.representativeEmail, required: false, type: TextInputType.emailAddress),
           ],
           const Divider(height: 28),
-          field(legal, 'Association legal name'),
-          field(display, 'Association display name'),
-          field(registration, 'Registration number', required: false),
-          field(phone, 'Representative contact phone', type: TextInputType.phone),
-          field(notes, 'Additional information (optional)', required: false, lines: 3),
+          field(legal, AppLocalizations.of(context)!.associationLegalName),
+          field(display, AppLocalizations.of(context)!.associationDisplayName),
+          field(registration, AppLocalizations.of(context)!.registrationNumber, required: false),
+          field(phone, AppLocalizations.of(context)!.representativeContactPhone, type: TextInputType.phone),
+          field(notes, AppLocalizations.of(context)!.additionalInformationOptional, required: false, lines: 3),
           FilledButton.icon(
             onPressed: busy || Supabase.instance.client.auth.currentSession == null ? null : submit,
             icon: const Icon(Icons.send),
-            label: Text(busy ? 'Submitting…' : 'Submit application'),
+            label: Text(busy ? AppLocalizations.of(context)!.authPleaseWait : AppLocalizations.of(context)!.submitAssociationApplication),
           ),
           if (message != null)
             Padding(padding: const EdgeInsets.only(top: 14), child: Text(message!, style: const TextStyle(color: brandGreen))),
@@ -668,17 +706,17 @@ class _OperatorHomeState extends State<OperatorHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
-          actions: [IconButton(tooltip: 'Association registration', icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
-            IconButton(tooltip: 'Safety incidents', icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
-            IconButton(tooltip: 'Bank transfer review', icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
-            IconButton(tooltip: 'Schedule trip', icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
-            IconButton(onPressed: refresh, tooltip: 'Refresh fleet', icon: const Icon(Icons.refresh)),
-            IconButton(onPressed: signOut, tooltip: 'Sign out', icon: const Icon(Icons.logout)),
+          actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.operatorScheduleTrip, icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
+            IconButton(onPressed: refresh, tooltip: AppLocalizations.of(context)!.operatorRefreshFleet, icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: signOut, tooltip: AppLocalizations.of(context)!.operatorSignOut, icon: const Icon(Icons.logout)),
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorScanner(api: api))),
-          icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan ticket'),
+          icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.operatorScanTicket),
         ),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: future,
@@ -690,10 +728,10 @@ class _OperatorHomeState extends State<OperatorHome> {
               message: 'Could not load your fleet. ${friendlyApiError(snapshot.error!)}', onRetry: refresh,
             );
             final operators = snapshot.data ?? [];
-            if (operators.isEmpty) return const _EmptyPanel(
+            if (operators.isEmpty) return _EmptyPanel(
               icon: Icons.directions_bus_outlined,
-              title: 'No operator organization linked',
-              detail: 'Ask an administrator to link your operator account to an organization.',
+              title: AppLocalizations.of(context)!.operatorNoOrganization,
+              detail: AppLocalizations.of(context)!.operatorAskAdminLink,
             );
             final vehicles = operators.fold<int>(0, (sum, op) => sum + (op['vehicles'] as List).length);
             final trips = operators.fold<int>(0, (sum, op) => sum + (op['vehicles'] as List).fold<int>(0, (n, vehicle) => n + (vehicle['trips'] as List).length));
@@ -715,7 +753,7 @@ class _OperatorHomeState extends State<OperatorHome> {
                       if (saved == true && mounted) refresh();
                     },
                     icon: const Icon(Icons.add_road),
-                    label: const Text('Schedule a new trip'),
+                    label: Text(AppLocalizations.of(context)!.operatorScheduleNewTrip),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -724,11 +762,11 @@ class _OperatorHomeState extends State<OperatorHome> {
                 ),
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _MetricCard(label: 'Organizations', value: '${operators.length}', icon: Icons.business_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorOrganizations, value: '${operators.length}', icon: Icons.business_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Vehicles', value: '$vehicles', icon: Icons.directions_bus_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorVehicles, value: '$vehicles', icon: Icons.directions_bus_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Trips', value: '$trips', icon: Icons.route_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorTrips, value: '$trips', icon: Icons.route_outlined)),
                 ]),
                 const SizedBox(height: 20),
                 ...operators.map((operator) => _OperatorCard(operator: operator, onTripTap: (trip) {
@@ -779,15 +817,15 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
     final amount = double.tryParse(fare.text.trim());
     final codes = seats.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (!routeExists || vehicle == null || !driverExists || departure == null || amount == null || amount < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all required trip details.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripCompleteRequired)));
       return;
     }
     if (arrival != null && !arrival!.isAfter(departure!)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Arrival must be after departure.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripArrivalAfterDeparture)));
       return;
     }
     if (codes.length != (vehicle['seat_capacity'] as num).toInt() || codes.toSet().length != codes.length || codes.any((e) => e.isEmpty || e.length > 20)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter exactly ${vehicle['seat_capacity']} unique seat codes, each 1–20 characters.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSeatCountInvalid)));
       return;
     }
     setState(() => saving = true);
@@ -798,22 +836,22 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         arrivalEstimateAt: arrival, fareMinor: (amount * 100).round(), seatCodes: codes,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Trip saved successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.scheduleTripSaved)));
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Trip was not saved: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.scheduleTripSaveFailed}: $e')));
     } finally {
       if (mounted) setState(() => saving = false);
     }
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Schedule trip')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.scheduleTripTitle)),
     body: FutureBuilder<Map<String, dynamic>>(
       future: options,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return _ErrorPanel(message: 'Could not load scheduling options. ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
+        if (snapshot.hasError) return _ErrorPanel(message: '${AppLocalizations.of(context)!.scheduleTripLoadFailed} ${snapshot.error}', onRetry: () => setState(() => options = widget.api.schedulingOptions()));
         final data = snapshot.data!;
         final allRoutes = List<Map<String, dynamic>>.from((data['routes'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
         final vehicles = List<Map<String, dynamic>>.from((data['vehicles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
@@ -821,7 +859,7 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
         final routes = allRoutes.where((route) => vehicles.any((vehicle) =>
           route['operator_id'] == null || vehicle['operator_id'].toString() == route['operator_id'].toString()
         )).toList();
-        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: 'Scheduling requirements missing', detail: 'You need an active route, a verified vehicle owned by your organization, and an active driver account. Ask your administrator to complete any missing approvals.');
+        if (routes.isEmpty || vehicles.isEmpty || drivers.isEmpty) return _EmptyPanel(icon: Icons.event_busy, title: AppLocalizations.of(context)!.scheduleTripRequirementsMissing, detail: AppLocalizations.of(context)!.scheduleTripRequirementsDetail);
         routeId ??= routes.first['id'].toString();
         final compatibleVehicles = () {
           final selectedRoute = routes.firstWhere((route) => route['id'].toString() == routeId);
@@ -831,24 +869,23 @@ class _OperatorScheduleTripPageState extends State<OperatorScheduleTripPage> {
           vehicleId = compatibleVehicles().first['id'].toString();
         }
         driverId ??= drivers.first['id'].toString();
-        final selectedVehicle = compatibleVehicles().firstWhere((e) => e['id'].toString() == vehicleId);
         return ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Create a trip for a vehicle owned by your organization. All trip and seat data is saved on the server.'),
+          Text(AppLocalizations.of(context)!.scheduleTripIntro),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(value: routeId, decoration: const InputDecoration(labelText: 'Route'), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
+          DropdownButtonFormField<String>(value: routeId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripRoute), items: routes.map((r) => DropdownMenuItem(value: r['id'].toString(), child: Text('${r['origin_city']} • ${r['origin_station']} → ${r['destination_city']} • ${r['destination_station']}'))).toList(), onChanged: (v) => setState(() { routeId = v; final nextRoute = routes.firstWhere((route) => route['id'].toString() == v); final nextVehicles = vehicles.where((vehicle) => nextRoute['operator_id'] == null || vehicle['operator_id'].toString() == nextRoute['operator_id'].toString()).toList(); vehicleId = nextVehicles.first['id'].toString(); })),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: vehicleId, decoration: const InputDecoration(labelText: 'Verified vehicle'), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
+          DropdownButtonFormField<String>(value: vehicleId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripVerifiedVehicle), items: compatibleVehicles().map((v) => DropdownMenuItem(value: v['id'].toString(), child: Text('${v['plate_number']} • ${v['seat_capacity']} seats'))).toList(), onChanged: (v) => setState(() => vehicleId = v)),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(value: driverId, decoration: const InputDecoration(labelText: 'Active driver'), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
+          DropdownButtonFormField<String>(value: driverId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripActiveDriver), items: drivers.map((d) => DropdownMenuItem(value: d['id'].toString(), child: Text(d['full_name']?.toString() ?? 'Driver'))).toList(), onChanged: (v) => setState(() => driverId = v)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? 'Choose departure date and time' : 'Departure: ${departure!.toLocal()}')),
-          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? 'Optional arrival estimate' : 'Arrival: ${arrival!.toLocal()}')),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: false), icon: const Icon(Icons.calendar_month), label: Text(departure == null ? AppLocalizations.of(context)!.scheduleTripChooseDeparture : '${AppLocalizations.of(context)!.scheduleTripDeparture}: ${departure!.toLocal()}')),
+          OutlinedButton.icon(onPressed: () => pickDateTime(isArrival: true), icon: const Icon(Icons.event_available), label: Text(arrival == null ? AppLocalizations.of(context)!.scheduleTripOptionalArrival : '${AppLocalizations.of(context)!.scheduleTripArrival}: ${arrival!.toLocal()}')),
           const SizedBox(height: 12),
-          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Fare (ETB)', hintText: '250.00')),
+          TextField(controller: fare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripFare, hintText: '250.00')),
           const SizedBox(height: 12),
-          TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: 'Seat codes (comma-separated)', hintText: '1A, 1B, 2A, 2B', helperText: 'Enter exactly ${selectedVehicle['seat_capacity']} unique seat codes for this vehicle.')),
+          TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.scheduleTripSeatCodes, hintText: AppLocalizations.of(context)!.scheduleTripSeatCodesHint, helperText: AppLocalizations.of(context)!.scheduleTripSeatCodesHelper)),
           const SizedBox(height: 20),
-          FilledButton.icon(onPressed: saving ? null : () => submit(data), icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(saving ? 'Saving…' : 'Save trip')),
+          FilledButton.icon(onPressed: saving ? null : () => submit(data), icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(saving ? AppLocalizations.of(context)!.scheduleTripSaving : AppLocalizations.of(context)!.scheduleTripSave)),
         ]);
       },
     ),
@@ -866,13 +903,13 @@ class _OperatorAppNotificationsPageState extends State<OperatorAppNotificationsP
   Future<void> refresh() async { final next = widget.api.notifications(); setState(() => future = next); await next; }
   Future<void> markRead(String id) async {
     try { await widget.api.markNotificationRead(id); await refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update notification: $e'))); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.notificationUpdateFailed}: $e'))); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.notificationsTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load notifications: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.notificationLoadFailed}: ${snapshot.error}')));
       final items = snapshot.data ?? [];
       if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noNotifications));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
@@ -881,7 +918,7 @@ class _OperatorAppNotificationsPageState extends State<OperatorAppNotificationsP
           final item = Map<String,dynamic>.from(items[index] as Map);
           final unread = item['read_at'] == null;
           return ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? Colors.green : null),
-            title: Text(item['title']?.toString() ?? 'Ethio Bus update', style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+            title: Text(item['title']?.toString() ?? AppLocalizations.of(context)!.appTitle, style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
             subtitle: Text(item['body']?.toString() ?? ''),
             trailing: unread ? TextButton(onPressed: () => markRead(item['id'].toString()), child: Text(AppLocalizations.of(context)!.markRead)) : const Icon(Icons.check, size: 18),
           );
@@ -905,10 +942,10 @@ class _OperatorCard extends StatelessWidget {
       child: ExpansionTile(
         initiallyExpanded: true,
         leading: const CircleAvatar(backgroundColor: Color(0xffE7F4EB), child: Icon(Icons.business, color: brandGreen)),
-        title: Text(operator['display_name']?.toString() ?? 'Operator', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('Status: ${operator['status']} • ${vehicles.length} vehicles'),
+        title: Text(operator['display_name']?.toString() ?? AppLocalizations.of(context)!.operatorLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${AppLocalizations.of(context)!.operatorStatus}: ${operator['status']} • ${vehicles.length} ${AppLocalizations.of(context)!.vehicleCount}'),
         children: vehicles.isEmpty
-            ? [const ListTile(title: Text('No vehicles registered yet'))]
+            ? [ListTile(title: Text(AppLocalizations.of(context)!.noVehiclesRegistered))]
             : vehicles.map((vehicle) => _VehicleTile(vehicle: vehicle, onTripTap: onTripTap)).toList(),
       ),
     );
@@ -925,14 +962,14 @@ class _VehicleTile extends StatelessWidget {
     return ExpansionTile(
       tilePadding: const EdgeInsets.only(left: 24, right: 16),
       leading: const Icon(Icons.directions_bus_outlined),
-      title: Text(vehicle['plate_number']?.toString() ?? 'Vehicle'),
-      subtitle: Text('${vehicle['vehicle_type']} • ${vehicle['seat_capacity']} seats • ${vehicle['status']}'),
+      title: Text(vehicle['plate_number']?.toString() ?? AppLocalizations.of(context)!.vehicleLabel),
+      subtitle: Text('${vehicle['vehicle_type']} • ${vehicle['seat_capacity']} ${AppLocalizations.of(context)!.seatCountLabel} • ${vehicle['status']}'),
       children: trips.isEmpty
-          ? [const ListTile(title: Text('No trips scheduled for this vehicle'))]
+          ? [ListTile(title: Text(AppLocalizations.of(context)!.noTripsScheduledForVehicle))]
           : trips.map((trip) => ListTile(
               leading: const Icon(Icons.route, color: brandGreen),
-              title: Text('${trip['origin_city'] ?? 'Origin'} → ${trip['destination_city'] ?? 'Destination'}'),
-              subtitle: Text('${_date(trip['departure_at'])}\nDriver: ${trip['driver_name'] ?? 'Not assigned'}'),
+              title: Text('${trip['origin_city'] ?? AppLocalizations.of(context)!.originLabel} → ${trip['destination_city'] ?? AppLocalizations.of(context)!.destinationLabel}'),
+              subtitle: Text('${_date(trip['departure_at'])}\n${AppLocalizations.of(context)!.driverLabel}: ${trip['driver_name'] ?? AppLocalizations.of(context)!.notAssigned}'),
               isThreeLine: true,
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onTripTap({...trip, 'plate_number': vehicle['plate_number'], 'vehicle_type': vehicle['vehicle_type']}),
@@ -955,12 +992,12 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Trip operations'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.tripOperationsTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
         body: FutureBuilder<Map<String, dynamic>>(
           future: future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError) return _ErrorPanel(message: 'Unable to load trip manifest. ${snapshot.error}', onRetry: refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: '${AppLocalizations.of(context)!.tripManifestLoadFailed}: ${snapshot.error}', onRetry: refresh);
             final data = snapshot.data!;
             final trip = Map<String, dynamic>.from(data['trip'] as Map);
             final passengers = (data['passengers'] as List<dynamic>).cast<Map<String, dynamic>>();
@@ -980,22 +1017,22 @@ class _OperatorTripDetailState extends State<OperatorTripDetail> {
                 _InfoLine(icon: Icons.person_outline, text: 'Driver: ${trip['driver_name'] ?? 'Not assigned'}'),
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _MetricCard(label: 'Confirmed', value: '$total', icon: Icons.people_alt_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.confirmedLabel, value: '$total', icon: Icons.people_alt_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Boarded', value: '$boarded', icon: Icons.how_to_reg_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.boardedLabel, value: '$boarded', icon: Icons.how_to_reg_outlined)),
                   const SizedBox(width: 10),
-                  Expanded(child: _MetricCard(label: 'Remaining', value: '${total - boarded}', icon: Icons.event_seat_outlined)),
+                  Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.remainingLabel, value: '${total - boarded}', icon: Icons.event_seat_outlined)),
                 ]),
                 const SizedBox(height: 20),
-                OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OperatorTripMapPage(api: widget.api, tripId: widget.trip['id'].toString()))), icon: const Icon(Icons.map_outlined), label: const Text('Open live fleet map')),
+                OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OperatorTripMapPage(api: widget.api, tripId: widget.trip['id'].toString()))), icon: const Icon(Icons.map_outlined), label: Text(AppLocalizations.of(context)!.openLiveFleetMap)),
                 const SizedBox(height: 12),
-                Text('Passenger manifest', style: Theme.of(context).textTheme.titleLarge),
+                Text(AppLocalizations.of(context)!.passengerManifestTitle, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                if (passengers.isEmpty) const _EmptyPanel(
-                  icon: Icons.people_outline, title: 'No confirmed passengers', detail: 'Confirmed bookings will appear here.',
+                if (passengers.isEmpty) _EmptyPanel(
+                  icon: Icons.people_outline, title: AppLocalizations.of(context)!.noConfirmedPassengers, detail: AppLocalizations.of(context)!.confirmedBookingsAppearHere,
                 ) else ...passengers.map((passenger) => _PassengerTile(passenger: passenger)),
                 const SizedBox(height: 12),
-                const Text('This is a read-only operator view. Boarding is recorded by server-verified ticket scans.', style: TextStyle(color: Colors.black54)),
+                Text(AppLocalizations.of(context)!.operatorReadOnlyBoardingNotice, style: const TextStyle(color: Colors.black54)),
               ],
             ));
           },
@@ -1064,7 +1101,7 @@ class _OperatorScannerState extends State<OperatorScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Boarding ticket scan')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)!.boardingTicketScanTitle)),
         body: Column(children: [
           Expanded(child: MobileScanner(controller: controller, onDetect: detect)),
           Padding(padding: const EdgeInsets.all(20), child: Column(children: [
@@ -1075,10 +1112,10 @@ class _OperatorScannerState extends State<OperatorScanner> {
                 setState(() { message = 'Scan a passenger ticket QR.'; messageColor = Colors.black; });
                 await controller.start();
               },
-              icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan next'),
+              icon: const Icon(Icons.qr_code_scanner), label: Text(AppLocalizations.of(context)!.scanNextTicket),
             ),
             const SizedBox(height: 8),
-            const Text('Do not board a passenger until the server returns ACCEPTED.', textAlign: TextAlign.center),
+            Text(AppLocalizations.of(context)!.operatorBoardingSafetyNotice, textAlign: TextAlign.center),
           ])),
         ]),
       );
@@ -1129,7 +1166,7 @@ class _ErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
     const Icon(Icons.cloud_off, size: 44, color: Colors.redAccent), const SizedBox(height: 12),
     Text(message, textAlign: TextAlign.center), const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+    OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(AppLocalizations.of(context)!.tryAgainLabel)),
   ])));
 }
 
@@ -1154,16 +1191,16 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
   @override void dispose() { timer?.cancel(); super.dispose(); }
   Future<void> refresh() async { final next = widget.api.tripLocation(widget.tripId); setState(() => future = next); await next; }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live fleet location'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveFleetLocationTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load fleet location: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorFleetLocationLoadError(snapshot.error.toString()))));
       final data = snapshot.data!;
       final lat = (data['latitude'] as num?)?.toDouble(); final lon = (data['longitude'] as num?)?.toDouble();
       final hasPoint = lat != null && lon != null; final point = hasPoint ? LatLng(lat, lon) : const LatLng(9.03, 38.74);
       final fresh = data['location_is_fresh'] == true;
       return ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, children: [Chip(label: Text('Trip ${data['trip_status']}')), Chip(label: Text(!hasPoint ? 'No GPS yet' : fresh ? 'Live location' : 'Stale location'))]),
+        Wrap(spacing: 8, children: [Chip(label: Text(AppLocalizations.of(context)!.operatorTripStatusLabel(data['trip_status']?.toString() ?? ''))), Chip(label: Text(!hasPoint ? AppLocalizations.of(context)!.operatorNoGpsYet : fresh ? AppLocalizations.of(context)!.operatorLiveLocation : AppLocalizations.of(context)!.operatorStaleLocation))]),
         const SizedBox(height: 12),
         SizedBox(height: 420, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6), children: [
           TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'org.ethiobus.operator'),
@@ -1171,8 +1208,8 @@ class _OperatorTripMapPageState extends State<OperatorTripMapPage> {
           RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
         ]))),
         const SizedBox(height: 12),
-        Text(hasPoint ? 'Last update: ${data['recorded_at'] ?? data['captured_at'] ?? 'Unknown'}' : 'The assigned driver has not shared a GPS position yet.'),
-        const Text('This map refreshes every 20 seconds while open. GPS sharing requires the driver app to remain active.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(hasPoint ? AppLocalizations.of(context)!.operatorLastGpsUpdate((data['recorded_at'] ?? data['captured_at'] ?? 'Unknown').toString()) : AppLocalizations.of(context)!.operatorDriverGpsMissing),
+        Text(AppLocalizations.of(context)!.operatorFleetMapRefreshNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)),
       ]);
     }),
   );
@@ -1202,7 +1239,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
           : 'Explain why this transfer could not be verified. The booking will not be confirmed.'),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, maxLength: 1000,
-          decoration: const InputDecoration(labelText: 'Review note (required)', border: OutlineInputBorder())),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.reviewNoteRequired, border: const OutlineInputBorder())),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -1221,7 +1258,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
         : 'Transfer rejected. Booking was not confirmed.')));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorReviewFailed(e.toString()))));
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> viewProof(String objectPath) async {
@@ -1239,11 +1276,11 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Private payment proof', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(AppLocalizations.of(context)!.privatePaymentProof, style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
                 const SizedBox(height: 8),
-                TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+                TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(AppLocalizations.of(context)!.closeLabel)),
               ],
             ),
           ),
@@ -1251,7 +1288,7 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open private proof image: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.operatorPrivateProofOpenFailed(e.toString()))),
       );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -1259,24 +1296,24 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Bank transfer review'), actions: [
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.operatorBankTransferReview), actions: [
       IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
     ]),
     body: Column(children: [
-      const MaterialBanner(
-        content: Text('Verify every transfer against your official bank statement. A screenshot or passenger message alone is not proof of settlement.'),
+      MaterialBanner(
+        content: Text(AppLocalizations.of(context)!.operatorVerifyTransferBankStatement),
         actions: [SizedBox.shrink()],
       ),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load transfer queue: ${snapshot.error}')));
+        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.operatorCouldNotLoadTransferQueue}: ${snapshot.error}')));
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No bank transfers are awaiting review.')));
+        if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview)));
         return RefreshIndicator(onRefresh: refresh, child: ListView.builder(
           padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
             final item = Map<String, dynamic>.from(items[index] as Map);
             final amount = ((item['declared_amount_minor'] as num) / 100).toStringAsFixed(2);
-            final departure = item['departure_at'] == null ? 'Departure unavailable' : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(item['departure_at']).toLocal());
+            final departure = item['departure_at'] == null ? AppLocalizations.of(context)!.operatorDepartureUnavailable : DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(item['departure_at']).toLocal());
             return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Icon(Icons.account_balance, color: brandGreen),
@@ -1284,26 +1321,26 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
                 Expanded(child: Text('${item['origin_city']} → ${item['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold))),
                 Chip(label: Text(item['status'].toString())),
               ]),
-              Text('Passenger: ${item['passenger_name'] ?? 'Passenger'}'),
-              Text('Seat ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
-              Text('Sending bank: ${item['sender_bank_name'] ?? 'Unknown (legacy app)'}'),
-              Text('Transfer reference: ${item['transfer_reference']}'),
-              Text('Sender: ${item['sender_name']} • account ending ${item['sender_account_last4']}'),
-              Text('Submitted: ${item['created_at']}'),
-              Text('Departure: $departure'),
+              Text('${AppLocalizations.of(context)!.operatorPassengerLabel}: ${item['passenger_name'] ?? AppLocalizations.of(context)!.operatorPassengerLabel}'),
+              Text('${AppLocalizations.of(context)!.operatorSeatLabel} ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
+              Text('${AppLocalizations.of(context)!.operatorSendingBankLabel}: ${item['sender_bank_name'] ?? AppLocalizations.of(context)!.operatorUnknownLegacyBank}'),
+              Text('${AppLocalizations.of(context)!.operatorTransferReferenceLabel}: ${item['transfer_reference']}'),
+              Text('${AppLocalizations.of(context)!.operatorSenderLabel}: ${item['sender_name']} • ${AppLocalizations.of(context)!.operatorAccountEndingLabel} ${item['sender_account_last4']}'),
+              Text('${AppLocalizations.of(context)!.operatorSubmittedLabel}: ${item['created_at']}'),
+              Text('${AppLocalizations.of(context)!.operatorDepartureLabel}: $departure'),
               if (item['proof_object_path'] != null)
                 OutlinedButton.icon(
                   onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()),
                   icon: const Icon(Icons.image_search_outlined),
-                  label: const Text('View private proof image'),
+                  label: Text(AppLocalizations.of(context)!.viewPrivateProofImage),
                 )
               else
-                const Text('No receipt image attached', style: TextStyle(fontSize: 12, color: Colors.black54)),
-              if (item['booking_status'] != null) Text('Booking status: ${item['booking_status']}'),
-              if (item['review_note'] != null) Text('Review note: ${item['review_note']}'),
+                Text(AppLocalizations.of(context)!.noReceiptImageAttached, style: TextStyle(fontSize: 12, color: Colors.black54)),
+              if (item['booking_status'] != null) Text('${AppLocalizations.of(context)!.operatorBookingStatusLabel}: ${item['booking_status']}'),
+              if (item['review_note'] != null) Text('${AppLocalizations.of(context)!.operatorReviewNoteLabel}: ${item['review_note']}'),
               if (item['status'] == 'pending') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
-                OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: const Text('Reject')),
-                FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: const Text('Verify deposit')),
+                OutlinedButton(onPressed: busy ? null : () => review(item, 'rejected'), child: Text(AppLocalizations.of(context)!.rejectLabel)),
+                FilledButton(onPressed: busy ? null : () => review(item, 'approved'), child: Text(AppLocalizations.of(context)!.verifyDeposit)),
               ]),
             ])));
           },
@@ -1330,19 +1367,19 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
     setState(() => busy = true);
     try {
       await widget.api.acknowledgeIncident(id);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Incident acknowledged.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorIncidentAcknowledged)));
       await refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not acknowledge incident: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.operatorIncidentAcknowledgeFailed(e.toString()))));
     } finally { if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Fleet safety incidents'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.fleetSafetyIncidents), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load fleet incidents: ${snapshot.error}')));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.operatorIncidentsLoadFailed(snapshot.error.toString()))));
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return const Center(child: Text('No incidents reported for your fleet.'));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.operatorNoFleetIncidents));
       return RefreshIndicator(onRefresh: refresh, child: ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, i) {
         final item = Map<String,dynamic>.from(items[i]);
         final open = item['status'] == 'open';
@@ -1351,8 +1388,8 @@ class _OperatorIncidentsPageState extends State<OperatorIncidentsPage> {
           Row(children: [Icon(item['severity'] == 'critical' ? Icons.warning_amber : Icons.health_and_safety, color: item['severity'] == 'critical' ? Colors.red : brandGreen), const SizedBox(width: 8), Expanded(child: Text('${item['category']} • ${item['severity']}', style: const TextStyle(fontWeight: FontWeight.bold))), Chip(label: Text(item['status'].toString()))]),
           Text('${item['origin_city']} → ${item['destination_city']} • ${item['plate_number']}'),
           const SizedBox(height: 6), Text(item['description']?.toString() ?? ''),
-          if (hasGps) TextButton.icon(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('GPS coordinates: ${item['latitude']}, ${item['longitude']}'))), icon: const Icon(Icons.location_on_outlined), label: const Text('Show reported GPS coordinates')),
-          if (open) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: busy ? null : () => acknowledge(item['id'].toString()), icon: const Icon(Icons.check_circle_outline), label: const Text('Acknowledge incident'))),
+          if (hasGps) TextButton.icon(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.gpsCoordinates('${item['latitude']}', '${item['longitude']}')))), icon: const Icon(Icons.location_on_outlined), label: Text(AppLocalizations.of(context)!.showReportedGpsCoordinates)),
+          if (open) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: busy ? null : () => acknowledge(item['id'].toString()), icon: const Icon(Icons.check_circle_outline), label: Text(AppLocalizations.of(context)!.acknowledgeIncident))),
         ])));
       }));
     }),
