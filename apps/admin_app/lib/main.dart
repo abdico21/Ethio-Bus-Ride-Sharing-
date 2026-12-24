@@ -66,6 +66,7 @@ class EthioBusAdminApp extends StatefulWidget {
 
 class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
   Locale? _locale;
+  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -85,16 +86,15 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
     _loadLocale();
     if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
       _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-        if (state.event != AuthChangeEvent.signedOut) return;
-        adminNavigatorKey.currentState?.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const AdminLogin()), (_) => false,
-        );
+        if (!mounted) return;
+        setState(() => _hasSession = state.session != null);
       });
     }
   }
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: adminNavigatorKey,
+    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     localizationsDelegates: [
@@ -174,7 +174,7 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
       ],
     ),
     home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
-      Supabase.instance.client.auth.currentSession == null ? const AdminLogin() : const AdminGate(),
+      _hasSession ? const AdminGate() : const AdminLogin(),
   );
 }
 

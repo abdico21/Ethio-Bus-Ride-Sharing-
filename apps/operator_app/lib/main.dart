@@ -85,7 +85,7 @@ class ConfigurationApp extends StatelessWidget {
   const ConfigurationApp({super.key});
   @override
   Widget build(BuildContext context) => const MaterialApp(
-        home: Scaffold(
+home: Scaffold(
           body: Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -222,6 +222,7 @@ class OperatorApp extends StatefulWidget {
 
 class _OperatorAppState extends State<OperatorApp> {
   Locale? _locale;
+  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -244,24 +245,10 @@ class _OperatorAppState extends State<OperatorApp> {
     // Supabase Flutter exchanges the incoming confirmation deep link and emits
     // an auth event. Rebuild the root navigation so a cold/warm app launch
     // does not remain stranded on the sign-in screen.
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
-      (authState) {
-        final navigator = operatorNavigatorKey.currentState;
-        if (navigator == null) return;
-        if (authState.event == AuthChangeEvent.signedIn &&
-            authState.session != null) {
-          navigator.pushAndRemoveUntil(
-            MaterialPageRoute<void>(builder: (_) => const OperatorHome()),
-            (_) => false,
-          );
-        } else if (authState.event == AuthChangeEvent.signedOut) {
-          navigator.pushAndRemoveUntil(
-            MaterialPageRoute<void>(builder: (_) => const OperatorSignIn()),
-            (_) => false,
-          );
-        }
-      },
-    );
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((authState) {
+      if (!mounted) return;
+      setState(() => _hasSession = authState.session != null);
+    });
   }
 
   @override
@@ -273,6 +260,7 @@ class _OperatorAppState extends State<OperatorApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
         navigatorKey: operatorNavigatorKey,
+        key: ValueKey<bool>(_hasSession),
         title: 'Ethio Bus Operator',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -356,9 +344,7 @@ class _OperatorAppState extends State<OperatorApp> {
         ),
       ],
     ),
-        home: Supabase.instance.client.auth.currentSession == null
-            ? const OperatorSignIn()
-            : const OperatorHome(),
+        home: _hasSession ? const OperatorHome() : const OperatorSignIn(),
       );
 }
 
