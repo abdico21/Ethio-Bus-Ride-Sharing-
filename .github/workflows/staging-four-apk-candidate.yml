@@ -155,8 +155,18 @@ jobs:
         working-directory: ${{ matrix.path }}
         env:
           CI: true
+        shell: bash
         run: |
-          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+          set -euo pipefail
+          # Use the source commit timestamp as a globally increasing Android versionCode.
+          # This keeps staging candidates installable over Release 42 and later staging builds.
+          version_code="$(git log -1 --format=%ct)"
+          if [[ ! "$version_code" =~ ^[0-9]+$ ]] || (( version_code <= 42 || version_code > 2100000000 )); then
+            echo "::error::Unsafe Android versionCode derived from source commit: $version_code"
+            exit 1
+          fi
+          echo "Android versionCode for this exact source commit: $version_code"
+          flutter build apk --release --build-number="$version_code" \
             --dart-define=API_BASE_URL="${API_BASE_URL}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
