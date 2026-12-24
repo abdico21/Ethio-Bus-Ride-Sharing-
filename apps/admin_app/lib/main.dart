@@ -117,9 +117,43 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
               elevation: 5,
               color: Theme.of(context).colorScheme.surface,
               shape: const StadiumBorder(),
-              child: PopupMenuButton<String>(
-                tooltip: AppLocalizations.of(context)!.chooseLanguage,
-                onSelected: _setLocale,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () async {
+                  final selected = await showModalBottomSheet<String>(
+                    context: context,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (sheetContext) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                            child: Text(
+                              AppLocalizations.of(context)!.chooseLanguage,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                          ...const [
+                            ('en', 'English'),
+                            ('am', 'አማርኛ'),
+                            ('om', 'Afaan Oromoo'),
+                            ('ti', 'ትግርኛ'),
+                            ('so', 'Soomaali'),
+                            ('aa', 'Qafar af'),
+                          ].map((language) => ListTile(
+                            leading: const Icon(Icons.language),
+                            title: Text(language.$2),
+                            onTap: () => Navigator.pop(sheetContext, language.$1),
+                          )),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  );
+                  if (selected != null) await _setLocale(selected);
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   child: Row(
@@ -131,14 +165,6 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
                     ],
                   ),
                 ),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'en', child: Text('English')),
-                  PopupMenuItem(value: 'am', child: Text('አማርኛ')),
-                  PopupMenuItem(value: 'om', child: Text('Afaan Oromoo')),
-                  PopupMenuItem(value: 'ti', child: Text('ትግርኛ')),
-                  PopupMenuItem(value: 'so', child: Text('Soomaali')),
-                  PopupMenuItem(value: 'aa', child: Text('Qafar af')),
-                ],
               ),
             ),
           ),
