@@ -3,7 +3,9 @@ name: Android Passenger APK (staging v2)
 # Zero-cost staging build trigger: 2026-12-13
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - staging
 
 permissions:
   contents: read
