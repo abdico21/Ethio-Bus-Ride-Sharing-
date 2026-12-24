@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.core.auth import require_roles
+from app.core.auth import require_operator_owner_or_admin, require_roles
 from app.core.db import get_session
 from app.payments.registry import PaymentProviderRegistry
 from app.payments.router import create_payment_router
@@ -33,7 +33,7 @@ api_router.include_router(jobs.router, prefix="/internal/jobs", tags=["internal 
 payment_router = create_payment_router(
     get_db_session=get_session,
     require_passenger=require_roles("passenger"),
-    require_operator=require_roles("operator", "admin"),
+    require_operator=require_operator_owner_or_admin,
     user_id_getter=lambda principal: principal["user_id"],
     providers=PaymentProviderRegistry(),
 )
