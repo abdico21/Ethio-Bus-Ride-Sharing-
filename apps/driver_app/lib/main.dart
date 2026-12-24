@@ -197,6 +197,7 @@ class DriverApp extends StatefulWidget {
 
 class _DriverAppState extends State<DriverApp> {
   Locale? _locale;
+  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -215,17 +216,8 @@ class _DriverAppState extends State<DriverApp> {
     super.initState();
     _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      final navigator = driverNavigatorKey.currentState;
-      if (navigator == null) return;
-      if (state.event == AuthChangeEvent.signedIn && state.session != null) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const DriverHomePage()), (_) => false,
-        );
-      } else if (state.event == AuthChangeEvent.signedOut) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false,
-        );
-      }
+      if (!mounted) return;
+      setState(() => _hasSession = state.session != null);
     });
   }
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
@@ -309,7 +301,7 @@ class _DriverAppState extends State<DriverApp> {
         ),
       ],
     ),
-    home: Supabase.instance.client.auth.currentSession == null ? const SignInPage() : const DriverHomePage(),
+    home: _hasSession ? const DriverHomePage() : const SignInPage(),
   );
 }
 
