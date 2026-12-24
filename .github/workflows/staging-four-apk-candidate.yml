@@ -226,7 +226,7 @@ jobs:
           fi
           cmdline_tools="$(dirname "$sdkmanager")"
           export PATH="$cmdline_tools:$sdk_root/platform-tools:$sdk_root/emulator:$PATH"
-          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --licenses < <(yes) >/dev/null
           "$sdkmanager" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
           avdmanager="$(find "$sdk_root" -type f -name avdmanager -print -quit)"
           emulator_bin="$(find "$sdk_root" -type f -name emulator -perm -u+x -print -quit)"
