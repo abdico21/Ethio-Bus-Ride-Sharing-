@@ -185,7 +185,7 @@ jobs:
     name: Verify all four APKs install on Android 15
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - name: Download all four candidate APK artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -194,22 +194,41 @@ jobs:
           path: candidate-apks
           merge-multiple: false
 
-      - name: Verify APK alignment and signatures
+      - name: Verify APK alignment, signatures, and Android package metadata
         shell: bash
         run: |
           set -euo pipefail
-          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          build_tools="$(find "$sdk_root/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -x "$build_tools/zipalign"
           test -x "$build_tools/apksigner"
+          test -x "$build_tools/aapt"
           mapfile -t apks < <(find candidate-apks -type f -name '*.apk' | sort)
           test "${#apks[@]}" -eq 4
           for apk in "${apks[@]}"; do
             echo "Checking $apk"
             "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
             "$build_tools/apksigner" verify --verbose "$apk"
+            "$build_tools/aapt" dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          done
+          declare -A expected=(
+            [passenger]="et.ethiobus.staging.ethio_bus_passenger_v2"
+            [driver]="et.ethiobus.staging.ethio_bus_driver_v2"
+            [operator]="et.ethiobus.staging.ethio_bus_operator_v3"
+            [admin]="et.ethiobus.staging.ethio_bus_admin_v3"
+          )
+          for app in passenger driver operator admin; do
+            apk="$(find "candidate-apks/ethio-bus-${app}-localization-candidate" -type f -name '*.apk' -print -quit)"
+            test -n "$apk"
+            actual="$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
+            if [[ "$actual" != "${expected[$app]}" ]]; then
+              echo "::error::Unexpected ${app} applicationId: ${actual:-missing}; expected ${expected[$app]}"
+              exit 1
+            fi
           done
 
       - name: Install Android 15 emulator
+        timeout-minutes: 30
         shell: bash
         run: |
           set -euo pipefail
@@ -219,30 +238,45 @@ jobs:
             exit 1
           fi
           sdkmanager="$(find "$sdk_root" -type f -name sdkmanager -print -quit)"
-          if [[ -z "$sdkmanager" ]]; then
-            echo "::error::Android command-line tools (sdkmanager) were not found under $sdk_root."
-            find "$sdk_root" -maxdepth 4 -type d | head -80
+          avdmanager="$(find "$sdk_root" -type f -name avdmanager -print -quit)"
+          if [[ -z "$sdkmanager" || -z "$avdmanager" ]]; then
+            echo "::error::Android command-line tools were not found under $sdk_root."
+            find "$sdk_root" -maxdepth 5 -type f \( -name sdkmanager -o -name avdmanager \) -print
             exit 1
           fi
-          cmdline_tools="$(dirname "$sdkmanager")"
-          export PATH="$cmdline_tools:$sdk_root/platform-tools:$sdk_root/emulator:$PATH"
-          "$sdkmanager" --licenses < <(yes) >/dev/null
-          "$sdkmanager" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          avdmanager="$(find "$sdk_root" -type f -name avdmanager -print -quit)"
-          emulator_bin="$(find "$sdk_root" -type f -name emulator -perm -u+x -print -quit)"
-          test -n "$avdmanager"
-          test -n "$emulator_bin"
+          export PATH="$(dirname "$sdkmanager"):$sdk_root/platform-tools:$sdk_root/emulator:$PATH"
+          echo "Android SDK root: $sdk_root"
+          echo "Installed SDK packages before setup:"
+          "$sdkmanager" --sdk_root="$sdk_root" --list_installed | sed -n '1,100p'
+          # Accept licenses without making a broken-pipe from yes fail the job.
+          timeout 2m bash -c 'yes | "$1" --sdk_root="$2" --licenses' _ "$sdkmanager" "$sdk_root"
+          packages=()
+          [[ -x "$sdk_root/platform-tools/adb" ]] || packages+=("platform-tools")
+          [[ -x "$sdk_root/emulator/emulator" ]] || packages+=("emulator")
+          [[ -d "$sdk_root/system-images/android-35/google_apis/x86_64" ]] || packages+=("system-images;android-35;google_apis;x86_64")
+          if (( ${#packages[@]} )); then
+            echo "Installing only missing Android SDK packages: ${packages[*]}"
+            timeout 22m "$sdkmanager" --sdk_root="$sdk_root" --verbose --install "${packages[@]}"
+          else
+            echo "Android 15 emulator packages are already installed; skipping SDK downloads."
+          fi
+          emulator_bin="$sdk_root/emulator/emulator"
+          test -x "$emulator_bin"
           echo "no" | "$avdmanager" create avd --force --name ethio-bus-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
           "$emulator_bin" -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb wait-for-device
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 120); do
             booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [[ "$booted" == "1" ]]; then
               break
             fi
             sleep 5
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]]; then
+            echo "::error::Android emulator did not finish booting. Emulator log tail:"
+            tail -100 "$RUNNER_TEMP/emulator.log" || true
+            exit 1
+          fi
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
