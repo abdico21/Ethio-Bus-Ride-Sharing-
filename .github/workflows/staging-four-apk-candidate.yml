@@ -327,6 +327,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$sdk_root" || ! -x "$sdk_root/platform-tools/adb" ]]; then
+            echo "::error::Android platform-tools/adb was not found under $sdk_root"
+            exit 1
+          fi
+          export PATH="$sdk_root/platform-tools:$PATH"
+          adb version
           while IFS= read -r apk; do
             echo "Installing $apk"
             adb install -r "$apk"
