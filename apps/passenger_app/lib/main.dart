@@ -319,7 +319,28 @@ class _AuthPageState extends State<AuthPage> {
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
-    Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 24),
+    Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 16),
+    DropdownButtonFormField<String>(
+      value: Localizations.localeOf(context).languageCode,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: AppLocalizations.of(context)!.chooseLanguage,
+        prefixIcon: const Icon(Icons.language),
+        border: const OutlineInputBorder(),
+      ),
+      items: const [
+        DropdownMenuItem(value: 'en', child: Text('English')),
+        DropdownMenuItem(value: 'am', child: Text('አማርኛ')),
+        DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
+        DropdownMenuItem(value: 'ti', child: Text('ትግርኛ')),
+        DropdownMenuItem(value: 'so', child: Text('Soomaali')),
+        DropdownMenuItem(value: 'aa', child: Text('Qafar af')),
+      ],
+      onChanged: busy ? null : (code) async {
+        if (code != null) await passengerLocaleSetter?.call(code);
+      },
+    ),
+    const SizedBox(height: 16),
     Wrap(spacing: 8, children: [
         ChoiceChip(label: Text(AppLocalizations.of(context)!.email), selected: !usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = false; error = null; info = null; })),
         ChoiceChip(label: Text(AppLocalizations.of(context)!.phoneNumber), selected: usePhone, onSelected: busy ? null : (_) => setState(() { usePhone = true; error = null; info = null; })),
@@ -650,18 +671,34 @@ class _BookingsPageState extends State<BookingsPage> {
               )),
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
-              final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const []).map((raw) => Map<String, dynamic>.from(raw as Map));
-              final available = methods.any((method) => method['code'] == 'bank_transfer' && method['enabled'] == true);
-              if (!available) return const SizedBox.shrink();
+              final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const [])
+                  .map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+              final matching = methods.where((method) => method['code'] == 'bank_transfer').toList();
+              final bankTransfer = matching.isEmpty ? <String, dynamic>{} : matching.first;
+              final available = bankTransfer['enabled'] == true;
               final instructions = methodsSnapshot.data?['bank_transfer_instructions'] as Map<String, dynamic>?;
-              return Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
-                onPressed: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => PassengerBankTransferPage(api: widget.api, booking: b, instructions: instructions ?? const {})));
-                  if (mounted) refresh();
-                },
-                icon: const Icon(Icons.account_balance),
-                label: Text(AppLocalizations.of(context)!.submitBankTransfer),
-              ));
+              final statusNote = bankTransfer['note']?.toString();
+              return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
+                  onPressed: available ? () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => PassengerBankTransferPage(api: widget.api, booking: b, instructions: instructions ?? const {})));
+                    if (mounted) refresh();
+                  } : null,
+                  icon: const Icon(Icons.account_balance),
+                  label: Text(available
+                      ? AppLocalizations.of(context)!.submitBankTransfer
+                      : '${AppLocalizations.of(context)!.bankTransfer} • ${AppLocalizations.of(context)!.setupRequired}'),
+                )),
+                if (!available)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      statusNote ?? AppLocalizations.of(context)!.refreshToCheckSetup,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ),
+              ]);
             }),
             if (expired) Text(AppLocalizations.of(context)!.expiredHoldNotice, style: const TextStyle(color: Colors.orange, fontSize: 12)),
           ])));
