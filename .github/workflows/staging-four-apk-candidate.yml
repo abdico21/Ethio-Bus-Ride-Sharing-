@@ -274,17 +274,30 @@ jobs:
           test -x "$emulator_bin"
           echo "no" | "$avdmanager" create avd --force --name ethio-bus-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
           "$emulator_bin" -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
+          emulator_pid=$!
+          if ! timeout 3m adb wait-for-device; then
+            echo "::error::ADB did not detect the Android emulator within 3 minutes."
+            tail -120 "$RUNNER_TEMP/emulator.log" || true
+            ps -ef | grep -E '[e]mulator|[q]emu' || true
+            exit 1
+          fi
+          booted_ok=false
           for attempt in $(seq 1 120); do
-            booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            booted="$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [[ "$booted" == "1" ]]; then
+              booted_ok=true
+              break
+            fi
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "::error::Android emulator process exited before boot completed."
               break
             fi
             sleep 5
           done
-          if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]]; then
+          if [[ "$booted_ok" != "true" ]]; then
             echo "::error::Android emulator did not finish booting. Emulator log tail:"
-            tail -100 "$RUNNER_TEMP/emulator.log" || true
+            tail -120 "$RUNNER_TEMP/emulator.log" || true
+            adb devices -l || true
             exit 1
           fi
           adb shell settings put global window_animation_scale 0
