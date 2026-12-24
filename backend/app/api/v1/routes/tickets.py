@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_roles
+from app.core.auth import require_driver_or_operator_owner, require_roles
 from app.core.db import get_session
 from app.core.config import settings
 from app.tickets.service import verify_signed_qr_payload
@@ -70,7 +70,7 @@ class TicketScanRequest(BaseModel):
 @router.post("/scan")
 async def scan_ticket(
     payload: TicketScanRequest,
-    user: dict = Depends(require_roles("driver", "operator")),
+    user: dict = Depends(require_driver_or_operator_owner),
     session: AsyncSession = Depends(get_session),
 ):
     """Validate a boarding QR and atomically consume its one-time admission."""
@@ -115,7 +115,7 @@ async def scan_ticket(
         # A driver may scan only their assigned trip. An operator may scan trips
         # operated by an organization they own. Roles alone never grant global access.
         is_driver = "driver" in user["roles"] and ticket["driver_user_id"] == user["user_id"]
-        is_operator = "operator" in user["roles"] and ticket["operator_owner_user_id"] == user["user_id"]
+        is_operator = ticket["operator_owner_user_id"] == user["user_id"]
         if not (is_driver or is_operator):
             await session.rollback()
             raise HTTPException(status_code=403, detail="You are not assigned to this trip")

@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_roles
+from app.core.auth import require_operator_owner, require_roles
 from app.core.db import get_session
 from app.notifications.service import create_notification, dispatch_push
 
@@ -201,7 +201,7 @@ async def update_incident_status(
 @router.patch("/{incident_id}/acknowledge")
 async def operator_acknowledge_incident(
     incident_id: UUID,
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
 ):
     """Allow only the owning operator to acknowledge an incident for its fleet."""
@@ -238,7 +238,7 @@ async def operator_acknowledge_incident(
 
 @router.get("/operator")
 async def operator_incidents(
-    user: dict = Depends(require_roles("operator")),
+    user: dict = Depends(require_operator_owner),
     session: AsyncSession = Depends(get_session),
     status: str | None = Query(default=None, pattern=r"^(open|acknowledged|resolved)$"),
     limit: int = Query(default=50, ge=1, le=100),
