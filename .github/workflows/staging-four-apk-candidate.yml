@@ -272,7 +272,18 @@ jobs:
           fi
           emulator_bin="$sdk_root/emulator/emulator"
           test -x "$emulator_bin"
+          # Keep AVD creation and emulator lookup on the same explicit directory.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "Creating Android 15 AVD in $ANDROID_AVD_HOME"
           echo "no" | "$avdmanager" create avd --force --name ethio-bus-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+          avd_config="$ANDROID_AVD_HOME/ethio-bus-api35.ini"
+          if [[ ! -s "$avd_config" ]]; then
+            echo "::error::AVD creation did not produce $avd_config"
+            find "$HOME/.android" -maxdepth 4 -type f -print || true
+            "$avdmanager" list avd || true
+            exit 1
+          fi
           "$emulator_bin" -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           if ! timeout 3m adb wait-for-device; then
