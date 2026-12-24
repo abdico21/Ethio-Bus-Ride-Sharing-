@@ -80,17 +80,21 @@ void main() {
     expect(find.text(english.password), findsOneWidget);
     expect(find.text(english.signIn), findsOneWidget);
 
-    await tester.tap(find.text(english.newPassengerCreateAccount));
-    await tester.pump();
+    final createAccountToggle = find.text(english.newPassengerCreateAccount);
+    await tester.ensureVisible(createAccountToggle);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccountToggle);
+    await tester.pumpAndSettle();
 
     expect(find.text(english.createPassengerAccount), findsOneWidget);
     expect(find.text(english.alreadyHaveAccount), findsOneWidget);
   });
+
   test('loads all six supported localization catalogs', () async {
     final localeCodes = AppLocalizations.supportedLocales
         .map((locale) => locale.languageCode)
         .toSet();
-    expect(localeCodes, containsAll(<String>["aa","am","en","om","so","ti"]));
+    expect(localeCodes, containsAll(<String>['aa', 'am', 'en', 'om', 'so', 'ti']));
     expect(localeCodes, hasLength(6));
 
     for (final locale in AppLocalizations.supportedLocales) {
@@ -99,5 +103,4 @@ void main() {
           reason: 'Missing app title for ${locale.languageCode}');
     }
   });
-
 }
