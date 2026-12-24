@@ -2,7 +2,9 @@
 name: Android Admin APK (staging v3)
 # Staging signing diagnostic refresh: 2026-12-09
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - staging
 
 permissions:
   contents: read
