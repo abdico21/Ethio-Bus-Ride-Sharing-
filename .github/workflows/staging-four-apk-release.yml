@@ -3,13 +3,6 @@ name: Staging — Build and release all four Android APKs
 on:
   push:
     branches: [staging]
-    paths:
-      - 'apps/passenger_app/**'
-      - 'apps/driver_app/**'
-      - 'apps/operator_app/**'
-      - 'apps/admin_app/**'
-      - '.github/scripts/**'
-      - '.github/workflows/staging-four-apk-release.yml'
 
 permissions:
   contents: write
