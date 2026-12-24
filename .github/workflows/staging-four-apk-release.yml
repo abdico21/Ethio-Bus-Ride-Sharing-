@@ -1,14 +1,9 @@
 name: Staging — Automatically build and release all four Android APKs
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - staging
-    paths:
-      - 'apps/**'
-      - '.github/scripts/**'
-      - '.github/workflows/staging-four-apk-release.yml'
 
 permissions:
   contents: write
@@ -31,8 +26,8 @@ jobs:
           EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          if [[ ( "$EVENT_NAME" != "push" && "$EVENT_NAME" != "workflow_dispatch" ) || "$EVENT_REF" != "refs/heads/staging" ]]; then
-            echo "::error::APK releases are permitted only from pushes or manual dispatches on staging."
+          if [[ "$EVENT_NAME" != "push" || "$EVENT_REF" != "refs/heads/staging" ]]; then
+            echo "::error::APK releases are permitted only from pushes to staging."
             exit 1
           fi
 
