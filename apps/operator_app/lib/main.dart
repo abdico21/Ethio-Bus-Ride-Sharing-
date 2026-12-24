@@ -56,7 +56,7 @@ const brandGreen = Color(0xff0F6F3A);
 const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
 final operatorNavigatorKey = GlobalKey<NavigatorState>();
 
-String _friendlyApiError(Object error) {
+String friendlyApiError(Object error) {
   if (error is DioException) {
     final status = error.response?.statusCode;
     final data = error.response?.data;
@@ -687,7 +687,7 @@ class _OperatorHomeState extends State<OperatorHome> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) return _ErrorPanel(
-              message: 'Could not load your fleet. ${_friendlyApiError(snapshot.error!)}', onRetry: refresh,
+              message: 'Could not load your fleet. ${friendlyApiError(snapshot.error!)}', onRetry: refresh,
             );
             final operators = snapshot.data ?? [];
             if (operators.isEmpty) return const _EmptyPanel(
