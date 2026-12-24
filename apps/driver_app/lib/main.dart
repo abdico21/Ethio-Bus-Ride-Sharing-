@@ -67,7 +67,6 @@ class ConfigErrorApp extends StatelessWidget {
   const ConfigErrorApp({super.key});
   @override
   Widget build(BuildContext context) => const MaterialApp(
-            key: ValueKey<bool>(_hasSession),
 home: Scaffold(
           body: Center(
             child: Padding(
@@ -224,6 +223,7 @@ class _DriverAppState extends State<DriverApp> {
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: driverNavigatorKey,
+    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus Driver',
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
     localizationsDelegates: [
