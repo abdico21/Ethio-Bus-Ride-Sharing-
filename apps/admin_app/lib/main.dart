@@ -94,6 +94,7 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: adminNavigatorKey,
+    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     localizationsDelegates: [
