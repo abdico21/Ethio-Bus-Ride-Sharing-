@@ -194,9 +194,17 @@ jobs:
           CI: true
         run: |
           set -euo pipefail
+          # Derive a globally increasing Android versionCode from the immutable source commit.
+          # The same rule is used by test candidates and published staging releases.
+          version_code="$(git log -1 --format=%ct)"
+          if [[ ! "$version_code" =~ ^[0-9]+$ ]] || (( version_code <= 42 || version_code > 2100000000 )); then
+            echo "::error::Unsafe Android versionCode derived from source commit: $version_code"
+            exit 1
+          fi
+          echo "Android versionCode for this exact source commit: $version_code"
           # Retry once if an Android SDK/NDK archive download is interrupted or corrupted.
           for attempt in 1 2; do
-            if flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}" \
+            if flutter build apk --release --build-number="$version_code" \
               --dart-define=API_BASE_URL="${API_BASE_URL}" \
               --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
               --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; then
