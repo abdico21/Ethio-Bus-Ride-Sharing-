@@ -66,7 +66,7 @@ class EthioBusAdminApp extends StatefulWidget {
 
 class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
   Locale? _locale;
-  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -80,21 +80,12 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
     await preferences.setString('app_locale', code);
     if (mounted) setState(() => _locale = Locale(code));
   }
-  StreamSubscription<AuthState>? _authSubscription;
   @override void initState() {
     super.initState();
     _loadLocale();
-    if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
-      _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-        if (!mounted) return;
-        setState(() => _hasSession = state.session != null);
-      });
-    }
   }
-  @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: adminNavigatorKey,
-    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     localizationsDelegates: [
@@ -174,7 +165,7 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
       ],
     ),
     home: supabaseUrl.isEmpty || supabaseAnonKey.isEmpty ? const ConfigError() :
-      _hasSession ? const AdminGate() : const AdminLogin(),
+      const AdminAuthRouter(),
   );
 }
 
@@ -296,6 +287,37 @@ class AdminApi {
 
 }
 
+class AdminAuthRouter extends StatefulWidget {
+  const AdminAuthRouter({super.key});
+  @override
+  State<AdminAuthRouter> createState() => _AdminAuthRouterState();
+}
+
+class _AdminAuthRouterState extends State<AdminAuthRouter> {
+  late bool _hasSession = Supabase.instance.client.auth.currentSession != null;
+  StreamSubscription<AuthState>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (!mounted) return;
+      final next = state.session != null;
+      if (next != _hasSession) setState(() => _hasSession = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _hasSession ? const AdminGate() : const AdminLogin();
+}
+
 class AdminLogin extends StatefulWidget { const AdminLogin({super.key}); @override State<AdminLogin> createState() => _AdminLoginState(); }
 class _AdminLoginState extends State<AdminLogin> {
   final email = TextEditingController(), phone = TextEditingController(), password = TextEditingController(), otp = TextEditingController();
@@ -323,7 +345,7 @@ class _AdminLoginState extends State<AdminLogin> {
         } else {
           await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
         }
-        if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate()));
+
       }
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
@@ -333,7 +355,7 @@ class _AdminLoginState extends State<AdminLogin> {
     setState(() { busy = true; error = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(phone: normalizedPhone, token: otp.text.trim(), type: OtpType.sms);
-      if (mounted) { setState(() { awaitingOtp = false; info = 'Phone verified. Admin role approval is still required; account creation does not grant administrator access.'; }); Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminGate())); }
+      if (mounted) setState(() { awaitingOtp = false; info = 'Phone verified. Admin role approval is still required; account creation does not grant administrator access.'; });
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
