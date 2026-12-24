@@ -212,6 +212,7 @@ class PassengerApp extends StatefulWidget {
 
 class _PassengerAppState extends State<PassengerApp> {
   Locale? _locale;
+  bool _hasSession = Supabase.instance.client.auth.currentSession != null;
   Future<void> _loadLocale() async {
     final preferences = await SharedPreferences.getInstance();
     final code = preferences.getString('app_locale');
@@ -231,17 +232,8 @@ class _PassengerAppState extends State<PassengerApp> {
     passengerLocaleSetter = _setLocale;
     _loadLocale();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      final navigator = passengerNavigatorKey.currentState;
-      if (navigator == null) return;
-      if (state.event == AuthChangeEvent.signedIn && state.session != null) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const PassengerHome()), (_) => false,
-        );
-      } else if (state.event == AuthChangeEvent.signedOut) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const AuthPage()), (_) => false,
-        );
-      }
+      if (!mounted) return;
+      setState(() => _hasSession = state.session != null);
     });
   }
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
@@ -258,7 +250,7 @@ class _PassengerAppState extends State<PassengerApp> {
     supportedLocales: AppLocalizations.supportedLocales,
     locale: _locale,
     builder: (context, child) => child ?? const SizedBox.shrink(),
-    home: Supabase.instance.client.auth.currentSession == null ? const AuthPage() : const PassengerHome(),
+    home: _hasSession ? const PassengerHome() : const AuthPage(),
   );
 }
 
