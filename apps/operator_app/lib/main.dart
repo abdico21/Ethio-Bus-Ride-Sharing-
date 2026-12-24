@@ -56,6 +56,20 @@ const brandGreen = Color(0xff0F6F3A);
 const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
 final operatorNavigatorKey = GlobalKey<NavigatorState>();
 
+String friendlyApiError(Object error) {
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+    final data = error.response?.data;
+    final detail = data is Map ? (data['detail'] ?? data['error']) : null;
+    if (detail is String && detail.isNotEmpty) {
+      return status == null ? detail : 'HTTP $status: $detail';
+    }
+    if (status != null) return 'HTTP $status: ${error.message ?? 'Request failed'}';
+  }
+  return error.toString();
+}
+
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
@@ -711,7 +725,7 @@ class _OperatorHomeState extends State<OperatorHome> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) return _ErrorPanel(
-              message: 'Could not load your fleet. ${snapshot.error}', onRetry: refresh,
+              message: 'Could not load your fleet. ${friendlyApiError(snapshot.error!)}', onRetry: refresh,
             );
             final operators = snapshot.data ?? [];
             if (operators.isEmpty) return _EmptyPanel(
