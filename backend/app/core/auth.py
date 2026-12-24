@@ -192,6 +192,41 @@ async def require_active_user(
     return user
 
 
+async def require_operator_owner(
+    user: dict[str, Any] = Depends(require_active_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Allow active operator-role users or active users who own an operator organization.
+
+    Ownership is checked against the authenticated subject, never a client-supplied
+    organization ID. This safely tolerates a missing/stale role row without granting
+    access to another operator's fleet.
+    """
+    if "operator" in user.get("roles", []):
+        return user
+
+    result = await session.execute(
+        text(
+            """
+            select exists (
+                select 1
+                from public.operators
+                where owner_user_id = :user_id
+            ) as is_operator_owner
+            """
+        ),
+        {"user_id": user["user_id"]},
+    )
+    row = result.mappings().one()
+    if row["is_operator_owner"]:
+        return user
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="This active account is not assigned to an operator organization.",
+    )
+
+
 def require_roles(*allowed_roles: str) -> Callable[..., Any]:
     allowed = frozenset(allowed_roles)
     if not allowed:
