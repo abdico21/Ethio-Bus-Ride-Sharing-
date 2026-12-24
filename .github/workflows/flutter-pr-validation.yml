@@ -1,5 +1,7 @@
 name: Flutter PR validation (staging)
 on:
+  push:
+    branches: [fix/dashboard-after-signin-all-apps-2026-12-24]
   pull_request:
     branches: [staging]
     paths:
