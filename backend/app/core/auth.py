@@ -192,19 +192,7 @@ async def require_active_user(
     return user
 
 
-async def require_operator_owner(
-    user: dict[str, Any] = Depends(require_active_user),
-    session: AsyncSession = Depends(get_session),
-) -> dict[str, Any]:
-    """Allow active operator-role users or active users who own an operator organization.
-
-    Ownership is checked against the authenticated subject, never a client-supplied
-    organization ID. This safely tolerates a missing/stale role row without granting
-    access to another operator's fleet.
-    """
-    if "operator" in user.get("roles", []):
-        return user
-
+async def _is_operator_owner(session: AsyncSession, user_id: str) -> bool:
     result = await session.execute(
         text(
             """
@@ -215,15 +203,53 @@ async def require_operator_owner(
             ) as is_operator_owner
             """
         ),
-        {"user_id": user["user_id"]},
+        {"user_id": user_id},
     )
-    row = result.mappings().one()
-    if row["is_operator_owner"]:
-        return user
+    return bool(result.mappings().one()["is_operator_owner"])
 
+
+async def require_operator_owner(
+    user: dict[str, Any] = Depends(require_active_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Allow an active operator-role user or the authenticated owner of an operator organization."""
+    if "operator" in user.get("roles", []):
+        return user
+    if await _is_operator_owner(session, user["user_id"]):
+        return user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="This active account is not assigned to an operator organization.",
+    )
+
+
+async def require_driver_or_operator_owner(
+    user: dict[str, Any] = Depends(require_active_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Allow drivers, operators, or an active owner of an operator organization."""
+    if {"driver", "operator"}.intersection(user.get("roles", [])):
+        return user
+    if await _is_operator_owner(session, user["user_id"]):
+        return user
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="This account is not assigned as a driver or operator owner.",
+    )
+
+
+async def require_operator_owner_or_admin(
+    user: dict[str, Any] = Depends(require_active_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Allow admins, operator-role users, or active owners of operator organizations."""
+    if {"admin", "operator"}.intersection(user.get("roles", [])):
+        return user
+    if await _is_operator_owner(session, user["user_id"]):
+        return user
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="This account is not assigned to an operator organization.",
     )
 
 
