@@ -256,8 +256,10 @@ class _DriverAppState extends State<DriverApp> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(28),
                 onTap: () async {
+                  final navigatorContext = driverNavigatorKey.currentState?.overlay?.context;
+                  if (navigatorContext == null) return;
                   final selected = await showModalBottomSheet<String>(
-                    context: context,
+                    context: navigatorContext,
                     showDragHandle: true,
                     isScrollControlled: true,
                     builder: (sheetContext) => SafeArea(
@@ -267,8 +269,8 @@ class _DriverAppState extends State<DriverApp> {
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                             child: Text(
-                              AppLocalizations.of(context)!.chooseLanguage,
-                              style: Theme.of(context).textTheme.titleLarge,
+                              AppLocalizations.of(sheetContext)!.chooseLanguage,
+                              style: Theme.of(sheetContext).textTheme.titleLarge,
                             ),
                           ),
                           ...const [
