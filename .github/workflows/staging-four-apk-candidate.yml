@@ -284,7 +284,15 @@ jobs:
             "$avdmanager" list avd || true
             exit 1
           fi
-          "$emulator_bin" -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # GitHub-hosted Linux runners may expose KVM with restrictive group permissions.
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod 666 /dev/kvm
+            ls -l /dev/kvm
+          else
+            echo "::error::This runner does not expose /dev/kvm; x86_64 Android emulator cannot start."
+            exit 1
+          fi
+          "$emulator_bin" -avd ethio-bus-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           if ! timeout 3m adb wait-for-device; then
             echo "::error::ADB did not detect the Android emulator within 3 minutes."
