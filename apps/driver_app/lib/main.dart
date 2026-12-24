@@ -250,13 +250,23 @@ class _DriverAppState extends State<DriverApp> {
           bottom: 16,
           child: SafeArea(
             child: Material(
-              elevation: 4,
+              elevation: 5,
               color: Theme.of(context).colorScheme.surface,
-              shape: const CircleBorder(),
+              shape: const StadiumBorder(),
               child: PopupMenuButton<String>(
                 tooltip: AppLocalizations.of(context)!.chooseLanguage,
-                icon: const Icon(Icons.translate),
                 onSelected: _setLocale,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.translate),
+                      const SizedBox(width: 8),
+                      Text(AppLocalizations.of(context)!.chooseLanguage),
+                    ],
+                  ),
+                ),
                 itemBuilder: (context) => const [
                   PopupMenuItem(value: 'en', child: Text('English')),
                   PopupMenuItem(value: 'am', child: Text('አማርኛ')),
