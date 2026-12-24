@@ -81,4 +81,89 @@ class _FallbackCupertinoLocalizationsDelegate extends LocalizationsDelegate<Cupe
   }
   @override
   bool shouldReload(_FallbackCupertinoLocalizationsDelegate old) => false;
+
+  testWidgets('switching Ethiopian locales preserves page navigation', (tester) async {
+    var locale = const Locale('en');
+    late StateSetter updateLocale;
+
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, setState) {
+        updateLocale = setState;
+        return WidgetsApp(
+          color: const Color(0xFF0F6F3A),
+          locale: locale,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            _FallbackMaterialLocalizationsDelegate(),
+            GlobalWidgetsLocalizations.delegate,
+            _FallbackCupertinoLocalizationsDelegate(),
+            ...AppLocalizations.localizationsDelegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                Builder(builder: (homeContext) {
+              final homeL10n = AppLocalizations.of(homeContext)!;
+              return Column(
+                children: [
+                  Text(homeL10n.appTitle),
+                  TextButton(
+                    key: const ValueKey('open-localized-page'),
+                    onPressed: () {
+                      Navigator.of(homeContext).push(
+                        PageRouteBuilder<void>(
+                          pageBuilder: (context, animation, secondaryAnimation) =>
+                              Builder(builder: (pageContext) {
+                            final pageL10n = AppLocalizations.of(pageContext)!;
+                            return Column(
+                              children: [
+                                Text(pageL10n.chooseLanguage),
+                                TextButton(
+                                  key: const ValueKey('back-from-localized-page'),
+                                  onPressed: () => Navigator.of(pageContext).pop(),
+                                  child: const Text('Back'),
+                                ),
+                              ],
+                            );
+                          }),
+                        ),
+                      );
+                    },
+                    child: const Text('Open page'),
+                  ),
+                ],
+              );
+            }),
+          ),
+        );
+      },
+    ));
+
+    for (final code in <String>['en', 'am', 'om', 'ti', 'so', 'aa']) {
+      updateLocale(() => locale = Locale(code));
+      await tester.pumpAndSettle();
+      final expected = await AppLocalizations.delegate.load(Locale(code));
+      expect(
+        find.text(expected.appTitle),
+        findsOneWidget,
+        reason: 'Home page should render in $code.',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('open-localized-page')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(expected.chooseLanguage),
+        findsOneWidget,
+        reason: 'Pushed page should render in $code.',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('back-from-localized-page')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(expected.appTitle),
+        findsOneWidget,
+        reason: 'Back navigation should return to the localized home page in $code.',
+      );
+    }
+  });
+
 }
