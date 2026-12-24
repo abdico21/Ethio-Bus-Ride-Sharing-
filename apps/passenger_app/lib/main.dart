@@ -239,6 +239,7 @@ class _PassengerAppState extends State<PassengerApp> {
   @override void dispose() { _authSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: passengerNavigatorKey,
+    key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
     localizationsDelegates: [
