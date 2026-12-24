@@ -73,6 +73,8 @@ void main() {
     await tester.pumpAndSettle();
     final english = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(english.appTitle), findsOneWidget);
+    expect(find.text(english.chooseLanguage), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
     expect(find.text(english.emailAddress), findsOneWidget);
     expect(find.text(english.password), findsOneWidget);
