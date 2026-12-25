@@ -303,5 +303,8 @@
   "walletDepositPending": "Review sugta",
   "walletPayBooking": "Walletih ku bixi",
   "walletBookingPaid": "Booking walletih ku bixime",
-  "walletInsufficientBalance": "Walletih lacag ku filta male"
+  "walletInsufficientBalance": "Walletih lacag ku filta male",
+  "walletAttachProofPrompt": "Bank transfer receipt add ku rabtaa?",
+  "walletAttachProofAction": "Receipt add",
+  "walletProofAttached": "Receipt si fiican u addime."
 }
