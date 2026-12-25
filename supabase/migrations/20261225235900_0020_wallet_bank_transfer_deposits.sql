@@ -112,6 +112,10 @@ as $function$
               where ur.user_id = (select auth.uid()) and ur.role = 'admin'
             )
             or exists (
+              select 1 from public.user_roles ur
+              where ur.user_id = (select auth.uid()) and ur.role = 'operator'
+            )
+            or exists (
               select 1 from public.operators op
               where op.owner_user_id = (select auth.uid())
             )
