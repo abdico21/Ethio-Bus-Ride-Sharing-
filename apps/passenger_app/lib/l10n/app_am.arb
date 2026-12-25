@@ -306,5 +306,22 @@
   "walletInsufficientBalance": "በቦርሳው በቂ ቀሪ ሂሳብ የለም",
   "walletAttachProofPrompt": "የባንክ ዝውውር ደረሰኝ አሁን ማያያዝ ይፈልጋሉ?",
   "walletAttachProofAction": "ደረሰኝ ያያይዙ",
-  "walletProofAttached": "ደረሰኙ በተሳካ ሁኔታ ተያይዟል።"
+  "walletProofAttached": "ደረሰኙ በተሳካ ሁኔታ ተያይዟል።",
+  "bookingReceiptTitle": "የቦታ ማስያዣ ክፍያ ደረሰኝ",
+  "bookingReceiptAfterApproval": "የቦታ ማስያዣ ደረሰኝ ክፍያው ከተረጋገጠ በኋላ በራስ-ሰር ይፈጠራል።",
+  "shareBookingReceipt": "ደረሰኝ አጋራ",
+  "receiptPassenger": "ተሳፋሪ",
+  "receiptBookingId": "የቦታ ማስያዣ መለያ",
+  "receiptTicketCode": "የትኬት ኮድ",
+  "receiptRoute": "መነሻ እና መድረሻ",
+  "receiptDeparture": "መነሻ ጊዜ",
+  "receiptSeat": "ወንበር",
+  "receiptPaymentMethod": "የክፍያ ዘዴ",
+  "receiptPaymentReference": "የክፍያ ማጣቀሻ",
+  "receiptAmountPaid": "የተከፈለ መጠን",
+  "receiptPaidAt": "የተከፈለበት ጊዜ",
+  "receiptWallet": "ዋሌት",
+  "receiptBankTransfer": "የባንክ ዝውውር",
+  "receiptNotAvailable": "አይገኝም",
+  "ticketReadyNotice": "ትኬትዎና የQR መሳፈሪያ ማረጋገጫዎ ዝግጁ ናቸው።"
 }
