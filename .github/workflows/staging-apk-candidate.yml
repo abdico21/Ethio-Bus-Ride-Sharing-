@@ -100,7 +100,8 @@ jobs:
         run: |
           set -euo pipefail
           command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1 || { echo "::error::ImageMagick is required to render launcher icon density assets."; exit 1; }
-          python3 .github/scripts/apply_staging_app_icon.py "${{ matrix.label }}" "${{ matrix.path }}"
+          role="$(printf '%s' "${{ matrix.label }}" | tr '[:upper:]' '[:lower:]')"
+          python3 .github/scripts/apply_staging_app_icon.py "$role" "${{ matrix.path }}"
 
       - name: Configure app auth callback
         shell: bash
