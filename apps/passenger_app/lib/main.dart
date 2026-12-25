@@ -102,6 +102,28 @@ class ApiClient {
   }
   Future<List<dynamic>> bookings() async { await authorize(); final r = await dio.get('/bookings/me'); return r.data['items'] as List<dynamic>; }
   Future<Map<String, dynamic>> wallet() async { await authorize(); final r = await dio.get('/wallet/me'); return Map<String, dynamic>.from(r.data); }
+  Future<Map<String, dynamic>> createWalletDeposit({
+    required String bankName,
+    required String senderName,
+    required String accountLast4,
+    required String transferReference,
+    required int amountMinor,
+  }) async {
+    await authorize();
+    final r = await dio.post('/wallet/deposits', data: {
+      'sender_bank_name': bankName,
+      'sender_name': senderName,
+      'sender_account_last4': accountLast4,
+      'transfer_reference': transferReference,
+      'amount_minor': amountMinor,
+    });
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<Map<String, dynamic>> payBookingFromWallet(String bookingId, String idempotencyKey) async {
+    await authorize();
+    final r = await dio.post('/wallet/bookings/$bookingId/pay', options: Options(headers: {'Idempotency-Key': idempotencyKey}));
+    return Map<String, dynamic>.from(r.data);
+  }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -1161,11 +1183,62 @@ class WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<WalletPage> {
   late Future<Map<String, dynamic>> future = widget.api.wallet();
+  bool submittingDeposit = false;
 
   Future<void> refresh() async {
     final next = widget.api.wallet();
     setState(() => future = next);
     await next;
+  }
+
+  Future<void> requestDeposit() async {
+    final bank = TextEditingController();
+    final sender = TextEditingController();
+    final last4 = TextEditingController();
+    final reference = TextEditingController();
+    final amount = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(context)!.walletDepositButton),
+      content: SingleChildScrollView(child: Form(
+        key: formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
+          const SizedBox(height: 12),
+          TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
+          TextFormField(controller: sender, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
+          TextFormField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderLast4), validator: (v) => (v == null || !RegExp(r'^\\d{4}$').hasMatch(v.trim())) ? 'Enter 4 digits' : null),
+          TextFormField(controller: reference, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference), validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null),
+          TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount), validator: (v) { final n = double.tryParse((v ?? '').trim()); return n == null || n <= 0 ? 'Enter a valid amount' : null; }),
+        ]),
+      )),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+        FilledButton(onPressed: () { if (formKey.currentState?.validate() == true) Navigator.pop(dialogContext, true); }, child: Text(AppLocalizations.of(context)!.walletSubmitDeposit)),
+      ],
+    ));
+    if (accepted == true && mounted) {
+      setState(() => submittingDeposit = true);
+      try {
+        final amountMinor = (double.parse(amount.text.trim()) * 100).round();
+        await widget.api.createWalletDeposit(
+          bankName: bank.text.trim(),
+          senderName: sender.text.trim(),
+          accountLast4: last4.text.trim(),
+          transferReference: reference.text.trim(),
+          amountMinor: amountMinor,
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletDepositPending)));
+          await refresh();
+        }
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit deposit: $e')));
+      } finally {
+        if (mounted) setState(() => submittingDeposit = false);
+      }
+    }
+    bank.dispose(); sender.dispose(); last4.dispose(); reference.dispose(); amount.dispose();
   }
 
   @override Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
@@ -1180,14 +1253,34 @@ class _WalletPageState extends State<WalletPage> {
       final wallet = snapshot.data!;
       final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
       final entries = List<dynamic>.from(wallet['entries'] ?? const []);
+      final deposits = List<dynamic>.from(wallet['deposits'] ?? const []);
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(AppLocalizations.of(context)!.availableWalletBalance),
           const SizedBox(height: 8),
           Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
           const SizedBox(height: 8),
-          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletFundingDisabled),
+          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletDepositVerificationNotice),
         ]))),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: submittingDeposit ? null : requestDeposit,
+          icon: submittingDeposit ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+          label: Text(AppLocalizations.of(context)!.walletDepositButton),
+        ),
+        const SizedBox(height: 16),
+        Text(AppLocalizations.of(context)!.walletDepositButton, style: Theme.of(context).textTheme.titleLarge),
+        if (deposits.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
+        ...deposits.map((raw) {
+          final d = Map<String, dynamic>.from(raw as Map);
+          final amount = ((d['amount_minor'] as num) / 100).toStringAsFixed(2);
+          final status = d['status'] == 'pending' ? AppLocalizations.of(context)!.walletDepositPending : d['status'].toString();
+          return Card(child: ListTile(
+            leading: Icon(d['status'] == 'approved' ? Icons.check_circle : d['status'] == 'rejected' ? Icons.cancel : Icons.hourglass_top, color: d['status'] == 'approved' ? brandGreen : Colors.orange),
+            title: Text('${d['currency']} $amount • $status'),
+            subtitle: Text('${d['sender_bank_name']} • ${d['transfer_reference']}'),
+          ));
+        }),
         const SizedBox(height: 16),
         Text(AppLocalizations.of(context)!.walletHistory, style: Theme.of(context).textTheme.titleLarge),
         if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
@@ -1199,7 +1292,7 @@ class _WalletPageState extends State<WalletPage> {
           return Card(child: ListTile(
             leading: Icon(credit ? Icons.south_west : Icons.north_east, color: credit ? brandGreen : Colors.orange),
             title: Text('${credit ? '+' : '-'}${entry['currency']} $amount'),
-            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\n$date'),
+            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\\n$date'),
           ));
         }),
         const SizedBox(height: 12),
