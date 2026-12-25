@@ -333,6 +333,20 @@ async def pay_booking_from_wallet(
         booking = booking_result.mappings().first()
         if not booking:
             raise HTTPException(404, "Booking not found")
+        if booking["status"] == "confirmed":
+            prior_payment = await session.execute(text("""
+                select id::text from public.wallet_journals
+                where reference_type = 'booking_payment' and reference_id = :booking_id
+                limit 1
+            """), {"booking_id": str(booking_id)})
+            if prior_payment.scalar_one_or_none():
+                ticket = await issue_ticket_for_confirmed_booking(
+                    session, booking_id=str(booking_id),
+                    signing_secret=settings.ticket_signing_secret,
+                )
+                await session.commit()
+                return {"booking_id": str(booking_id), "status": "confirmed", "ticket_id": ticket["id"], "replayed": True}
+
         journal_key = f"wallet-booking:{booking_id}:{idempotency_key}"
         existing = await session.execute(text("""
             select id::text from public.wallet_journals
