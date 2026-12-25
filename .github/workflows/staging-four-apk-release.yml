@@ -152,6 +152,13 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
 
+      - name: Install ImageMagick for launcher icon rendering
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes imagemagick
+          command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1
+
       - name: Apply the supplied role-specific app launcher icon
         run: |
           set -euo pipefail
