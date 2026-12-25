@@ -291,5 +291,17 @@
   "requestPending": "ይጽበ ኣሎ",
   "requestInProgress": "ኣብ ምክያድ ኣሎ",
   "requestCompleted": "ተዛዚሙ",
-  "requestRejected": "ተነጺጉ"
+  "requestRejected": "ተነጺጉ",
+  "walletDepositButton": "ብባንኪ ምትሕልላፍ ገንዘብ ወስኹ",
+  "walletSenderBank": "ባንኪ ለኣኺ",
+  "walletSenderName": "ስም ለኣኺ",
+  "walletSenderLast4": "ናይ ሒሳብ መወዳእታ 4 ቁጽሪ",
+  "walletTransferReference": "መወከሲ ምትሕልላፍ ባንኪ",
+  "walletDepositAmount": "መጠን ተቐማጢ (ETB)",
+  "walletSubmitDeposit": "ንምርመራ ኣቕርብ",
+  "walletDepositVerificationNotice": "ባንኪ ምትሕልላፍ ብኦፕሬተር ወይ ኣመሓዳሪ ድሕሪ ምርግጋጽ ጥራይ እዩ ዋሌትካ ዝውስኽ።",
+  "walletDepositPending": "ምርመራ ይጽበ",
+  "walletPayBooking": "ብዋሌት ክፈል",
+  "walletBookingPaid": "ቦታ ምሕዛዝ ብዋሌት ተኸፊሉ",
+  "walletInsufficientBalance": "ኣብ ዋሌት ዝኣክል ቀሪ ገንዘብ የለን"
 }
