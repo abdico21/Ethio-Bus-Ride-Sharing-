@@ -999,7 +999,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproveQuestion : AppLocalizations.of(context)!.adminAssociationRejectQuestion),
       content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminReviewNoteOptional, border: OutlineInputBorder())),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : AppLocalizations.of(context)!.walletDepositReject))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
     if (confirmed != true) { note.dispose(); return; }
     setState(() => busy = true);
@@ -1033,7 +1033,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
           const SizedBox(height: 8),
           if (busy) const LinearProgressIndicator() else Wrap(spacing: 8, children: [
             FilledButton.icon(onPressed: () => review(item, 'approved'), icon: const Icon(Icons.check), label: Text(AppLocalizations.of(context)!.adminApproveLabel)),
-            OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text(AppLocalizations.of(context)!.walletDepositReject)),
+            OutlinedButton.icon(onPressed: () => review(item, 'rejected'), icon: const Icon(Icons.close), label: const Text('Reject')),
           ]),
         ])));
       }),
