@@ -56,10 +56,10 @@ class WalletSession:
 
 @pytest.mark.asyncio
 async def test_wallet_returns_ledger_balance_and_configured_bank_instructions(monkeypatch):
-    wallet.settings.bank_transfer_submissions_enabled = True
-    wallet.settings.bank_transfer_bank_name = 'Commercial Bank of Ethiopia'
-    wallet.settings.bank_transfer_account_name = 'Ethio Bus Staging'
-    wallet.settings.bank_transfer_account_number = '0000000000000'
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_submissions_enabled', True)
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_bank_name', 'Commercial Bank of Ethiopia')
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_account_name', 'Ethio Bus Staging')
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_account_number', '0000000000000')
     created = datetime.now(timezone.utc)
     session = WalletSession(
         balance=12500,
