@@ -303,5 +303,8 @@
   "walletDepositPending": "ግምገማ በመጠባበቅ ላይ",
   "walletPayBooking": "በቦርሳ ይክፈሉ",
   "walletBookingPaid": "ቦታ ማስያዣው ከቦርሳ ተከፍሏል",
-  "walletInsufficientBalance": "በቦርሳው በቂ ቀሪ ሂሳብ የለም"
+  "walletInsufficientBalance": "በቦርሳው በቂ ቀሪ ሂሳብ የለም",
+  "walletAttachProofPrompt": "የባንክ ዝውውር ደረሰኝ አሁን ማያያዝ ይፈልጋሉ?",
+  "walletAttachProofAction": "ደረሰኝ ያያይዙ",
+  "walletProofAttached": "ደረሰኙ በተሳካ ሁኔታ ተያይዟል።"
 }
