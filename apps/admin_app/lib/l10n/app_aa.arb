@@ -342,5 +342,20 @@
   "adminChangeTripStatus": "Gexsih xaali bayis",
   "adminIncidentStatusOpen": "Fakkim",
   "adminIncidentStatusAcknowledged": "Aqbalime",
-  "adminIncidentStatusResolved": "Fayyime"
+  "adminIncidentStatusResolved": "Fayyime",
+  "walletDepositReviewTitle": "Wallet deposit review",
+  "walletDepositVerifyNotice": "Mabluq xawishih reference hinnay amount sax bank statement kee xaqiiji; approval wallet rakaabih ku dabalta.",
+  "walletDepositReviewNote": "Review note",
+  "walletDepositApproveCredit": "Approve, wallet ku dabal",
+  "walletDepositReject": "Reject",
+  "walletDepositNoPending": "Wallet deposit pending male.",
+  "walletDepositViewProof": "Transfer proof view",
+  "walletDepositProofTitle": "Private wallet deposit proof",
+  "walletDepositProofClose": "Close",
+  "walletDepositReviewFailed": "Wallet deposit review failed",
+  "walletDepositApprovedNotice": "Deposit approve ak wallet credited.",
+  "walletDepositRejectedNotice": "Deposit reject.",
+  "walletDepositReference": "Reference",
+  "walletDepositSenderAccount": "Sender account last digits",
+  "walletDepositSender": "Sender"
 }

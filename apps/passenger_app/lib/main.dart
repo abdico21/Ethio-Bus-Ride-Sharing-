@@ -15,6 +15,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -102,6 +105,32 @@ class ApiClient {
   }
   Future<List<dynamic>> bookings() async { await authorize(); final r = await dio.get('/bookings/me'); return r.data['items'] as List<dynamic>; }
   Future<Map<String, dynamic>> wallet() async { await authorize(); final r = await dio.get('/wallet/me'); return Map<String, dynamic>.from(r.data); }
+  Future<Map<String, dynamic>> createWalletDeposit({
+    required String bankName,
+    required String senderName,
+    required String accountLast4,
+    required String transferReference,
+    required int amountMinor,
+  }) async {
+    await authorize();
+    final r = await dio.post('/wallet/deposits', data: {
+      'sender_bank_name': bankName,
+      'sender_name': senderName,
+      'sender_account_last4': accountLast4,
+      'transfer_reference': transferReference,
+      'amount_minor': amountMinor,
+    });
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<void> attachWalletDepositProof(String depositId, String objectPath) async {
+    await authorize();
+    await dio.patch('/wallet/deposits/$depositId/proof', data: {'proof_object_path': objectPath});
+  }
+  Future<Map<String, dynamic>> payBookingFromWallet(String bookingId, String idempotencyKey) async {
+    await authorize();
+    final r = await dio.post('/wallet/bookings/$bookingId/pay', options: Options(headers: {'Idempotency-Key': idempotencyKey}));
+    return Map<String, dynamic>.from(r.data);
+  }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -514,11 +543,28 @@ class _BookingsPageState extends State<BookingsPage> {
   late Future<List<dynamic>> remindersFuture = widget.api.tripReminders();
   late Future<Map<String, dynamic>> walletFuture = widget.api.wallet();
   final Set<String> cancelling = {};
+  final Set<String> walletPaying = {};
   final Set<String> requestingCancellation = {};
 
   Future<void> refresh() async {
     setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); walletFuture = widget.api.wallet(); });
     await future;
+  }
+
+  Future<void> payFromWallet(Map<String, dynamic> booking) async {
+    final id = booking['id'].toString();
+    setState(() => walletPaying.add(id));
+    try {
+      final key = 'wallet-pay-$id-${DateTime.now().microsecondsSinceEpoch}';
+      await widget.api.payBookingFromWallet(id, key);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletBookingPaid)));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.walletInsufficientBalance}: $e')));
+    } finally {
+      if (mounted) setState(() => walletPaying.remove(id));
+    }
   }
 
   Future<void> cancel(Map<String, dynamic> booking) async {
@@ -662,6 +708,13 @@ class _BookingsPageState extends State<BookingsPage> {
                   : const Icon(Icons.assignment_return_outlined),
                 label: Text(b['cancellation_request_status'] == 'rejected' ? AppLocalizations.of(context)!.requestAgain : AppLocalizations.of(context)!.requestCancellationRefund),
               )),
+            if (pending) Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
+              onPressed: walletPaying.contains(b['id'].toString()) ? null : () => payFromWallet(b),
+              icon: walletPaying.contains(b['id'].toString())
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.account_balance_wallet_outlined),
+              label: Text(AppLocalizations.of(context)!.walletPayBooking),
+            )),
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const [])
@@ -750,10 +803,8 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   final last4 = TextEditingController();
   final otherSendingBank = TextEditingController();
   String? selectedSendingBank;
-  final picker = ImagePicker();
-  bool busy = false, proofBusy = false, proofAttached = false, objectUploaded = false;
-  String? error, submissionId, operatorId, pendingObjectPath;
-  XFile? selectedProof;
+  bool busy = false;
+  String? error, submissionId;
 
   @override void dispose() {
     reference.dispose();
@@ -794,7 +845,6 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (!mounted) return;
       setState(() {
         submissionId = result['id']?.toString();
-        operatorId = result['operator_id']?.toString();
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(AppLocalizations.of(context)!.transferSubmittedNotice),
@@ -803,59 +853,6 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (mounted) setState(() => error = e.toString());
     } finally {
       if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> chooseProof() async {
-    try {
-      final file = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 78,
-        maxWidth: 1600,
-        maxHeight: 1600,
-      );
-      if (file == null || !mounted) return;
-      final ext = file.name.split('.').last.toLowerCase();
-      if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
-        setState(() => error = AppLocalizations.of(context)!.chooseImageFormat);
-        return;
-      }
-      setState(() { selectedProof = file; error = null; pendingObjectPath = null; objectUploaded = false; });
-    } catch (e) {
-      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.couldNotSelectImage}: $e');
-    }
-  }
-
-  Future<void> uploadProof() async {
-    final file = selectedProof;
-    final submission = submissionId;
-    final operator = operatorId;
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (file == null || submission == null || operator == null || userId == null) return;
-    setState(() { proofBusy = true; error = null; });
-    try {
-      final ext = file.name.split('.').last.toLowerCase();
-      final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
-      final objectPath = pendingObjectPath ?? '$userId/$operator/${widget.booking['id']}/${const Uuid().v4()}.$ext';
-      pendingObjectPath = objectPath;
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) throw Exception(AppLocalizations.of(context)!.imageSizeLimit);
-      if (!objectUploaded) {
-        await Supabase.instance.client.storage.from('bank-transfer-proofs').uploadBinary(
-          objectPath,
-          bytes,
-          fileOptions: FileOptions(contentType: mime, upsert: false),
-        );
-        objectUploaded = true;
-      }
-      await widget.api.attachBankTransferProof(submission, objectPath);
-      if (!mounted) return;
-      setState(() => proofAttached = true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
-    } catch (e) {
-      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.proofUploadFailed}: $e');
-    } finally {
-      if (mounted) setState(() => proofBusy = false);
     }
   }
 
@@ -910,38 +907,166 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             title: Text(AppLocalizations.of(context)!.transferSubmittedForReview),
             subtitle: Text(AppLocalizations.of(context)!.bookingStillPending),
           ),
-          if (proofAttached)
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
-          else ...[
-            OutlinedButton.icon(
-              onPressed: proofBusy ? null : chooseProof,
-              icon: const Icon(Icons.image_outlined),
-              label: Text(selectedProof == null ? AppLocalizations.of(context)!.choosePaymentReceipt : AppLocalizations.of(context)!.changeSelectedImage),
-            ),
-            if (selectedProof != null) Text('${AppLocalizations.of(context)!.selectedFile}: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
-            FilledButton.icon(
-              onPressed: proofBusy || selectedProof == null ? null : uploadProof,
-              icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-              label: Text(proofBusy ? AppLocalizations.of(context)!.uploadingPrivately : AppLocalizations.of(context)!.uploadProofImage),
-            ),
-          ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.receipt_long_outlined, color: brandGreen),
+            title: Text(AppLocalizations.of(context)!.bookingReceiptAfterApproval),
+          ),
           OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.done)),
         ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 10),
-        Text(AppLocalizations.of(context)!.receiptEvidenceNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]),
     );
   }
 }
 
-class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
-class _TicketsPageState extends State<TicketsPage> { late Future<List<dynamic>> future = widget.api.tickets(); @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
-  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
-  final items = snapshot.data ?? []; if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
-  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)), Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('${AppLocalizations.of(context)!.departureLabel}: ${t['departure_at'] ?? '—'}'), Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))]))); }).toList()));
-}); }
+class TicketsPage extends StatefulWidget {
+  const TicketsPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<TicketsPage> createState() => _TicketsPageState();
+}
 
+class _TicketsPageState extends State<TicketsPage> {
+  late Future<List<dynamic>> future = widget.api.tickets();
+  final Set<String> sharing = {};
+
+  Future<void> refresh() async {
+    final next = widget.api.tickets();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> shareReceipt(Map<String, dynamic> ticket) async {
+    final id = ticket['id'].toString();
+    if (sharing.contains(id)) return;
+    setState(() => sharing.add(id));
+    try {
+      final l = AppLocalizations.of(context)!;
+      final doc = pw.Document();
+      final method = ticket['payment_method'] == 'wallet'
+          ? l.receiptWallet
+          : ticket['payment_method'] == 'bank_transfer'
+              ? l.receiptBankTransfer
+              : ticket['payment_method']?.toString() ?? l.receiptNotAvailable;
+      final departure = ticket['departure_at'] == null
+          ? l.receiptNotAvailable
+          : DateFormat.yMMMd().add_jm().format(DateTime.parse(ticket['departure_at']).toLocal());
+      final paidAt = ticket['paid_at'] == null
+          ? l.receiptNotAvailable
+          : DateFormat.yMMMd().add_jm().format(DateTime.parse(ticket['paid_at']).toLocal());
+      final amount = '${ticket['currency']} ${((ticket['amount_minor'] as num) / 100).toStringAsFixed(2)}';
+      final route = '${ticket['origin_city'] ?? l.receiptNotAvailable} → ${ticket['destination_city'] ?? l.receiptNotAvailable}';
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('Ethio Bus Ride Sharing', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 6),
+            pw.Text(l.bookingReceiptTitle, style: const pw.TextStyle(fontSize: 17)),
+            pw.SizedBox(height: 18),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400), borderRadius: pw.BorderRadius.circular(8)),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                _receiptPdfRow(l.receiptPassenger, ticket['passenger_name']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptBookingId, ticket['booking_id'].toString()),
+                _receiptPdfRow(l.receiptTicketCode, ticket['public_ticket_code'].toString()),
+                _receiptPdfRow(l.receiptRoute, route),
+                _receiptPdfRow(l.receiptDeparture, departure),
+                _receiptPdfRow(l.receiptSeat, ticket['seat_code']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptPaymentMethod, method),
+                _receiptPdfRow(l.receiptPaymentReference, ticket['payment_reference']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptAmountPaid, amount),
+                _receiptPdfRow(l.receiptPaidAt, paidAt),
+              ]),
+            ),
+            pw.SizedBox(height: 20),
+            pw.Center(child: pw.BarcodeWidget(
+              barcode: pw.Barcode.qrCode(),
+              data: ticket['qr_payload'].toString(),
+              width: 130,
+              height: 130,
+            )),
+            pw.SizedBox(height: 8),
+            pw.Center(child: pw.Text(l.keepQrPrivate, textAlign: pw.TextAlign.center, style: const pw.TextStyle(fontSize: 9))),
+            pw.Spacer(),
+            pw.Divider(),
+            pw.Text(l.ticketReadyNotice, style: const pw.TextStyle(fontSize: 10)),
+            pw.Text('Generated by Ethio Bus Ride Sharing', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+          ],
+        ),
+      ));
+      final bytes = await doc.save();
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'Ethio-Bus-Receipt-${ticket['public_ticket_code']}.pdf',
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: $e')));
+    } finally {
+      if (mounted) setState(() => sharing.remove(id));
+    }
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(children: items.map((raw) {
+          final t = Map<String, dynamic>.from(raw as Map);
+          final amount = '${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}';
+          final departure = t['departure_at'] == null ? AppLocalizations.of(context)!.receiptNotAvailable : DateFormat.yMMMd().add_jm().format(DateTime.parse(t['departure_at']).toLocal());
+          final id = t['id'].toString();
+          return Card(
+            margin: const EdgeInsets.all(12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                if (t['revoked_at'] == null)
+                  QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190)
+                else
+                  Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)),
+                Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • $amount'),
+                Text('${AppLocalizations.of(context)!.departureLabel}: $departure'),
+                const SizedBox(height: 8),
+                if (t['booking_status'] == 'confirmed' && t['revoked_at'] == null)
+                  FilledButton.icon(
+                    onPressed: sharing.contains(id) ? null : () => shareReceipt(t),
+                    icon: sharing.contains(id)
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(AppLocalizations.of(context)!.shareBookingReceipt),
+                  ),
+                Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
+          );
+        }).toList()),
+      );
+    },
+  );
+}
+
+pw.Widget _receiptPdfRow(String label, String value) => pw.Padding(
+  padding: const pw.EdgeInsets.symmetric(vertical: 4),
+  child: pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.SizedBox(width: 125, child: pw.Text(label, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9))),
+      pw.Expanded(child: pw.Text(value, style: const pw.TextStyle(fontSize: 9))),
+    ],
+  ),
+);
 
 class NotificationsPage extends StatefulWidget { const NotificationsPage({super.key, required this.api}); final ApiClient api; @override State<NotificationsPage> createState() => _NotificationsPageState(); }
 class _NotificationsPageState extends State<NotificationsPage> {
@@ -1161,11 +1286,87 @@ class WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<WalletPage> {
   late Future<Map<String, dynamic>> future = widget.api.wallet();
+  bool submittingDeposit = false;
 
   Future<void> refresh() async {
     final next = widget.api.wallet();
     setState(() => future = next);
     await next;
+  }
+
+  Future<void> requestDeposit() async {
+    final bank = TextEditingController();
+    final sender = TextEditingController();
+    final last4 = TextEditingController();
+    final reference = TextEditingController();
+    final amount = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(context)!.walletDepositButton),
+      content: SingleChildScrollView(child: Form(
+        key: formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
+          const SizedBox(height: 12),
+          TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
+          TextFormField(controller: sender, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
+          TextFormField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderLast4), validator: (v) => (v == null || !RegExp(r'^\d{4}$').hasMatch(v.trim())) ? 'Enter 4 digits' : null),
+          TextFormField(controller: reference, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference), validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null),
+          TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount), validator: (v) { final n = double.tryParse((v ?? '').trim()); return n == null || n <= 0 ? 'Enter a valid amount' : null; }),
+        ]),
+      )),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+        FilledButton(onPressed: () { if (formKey.currentState?.validate() == true) Navigator.pop(dialogContext, true); }, child: Text(AppLocalizations.of(context)!.walletSubmitDeposit)),
+      ],
+    ));
+    if (accepted == true && mounted) {
+      setState(() => submittingDeposit = true);
+      try {
+        final amountMinor = (double.parse(amount.text.trim()) * 100).round();
+        final deposit = await widget.api.createWalletDeposit(
+          bankName: bank.text.trim(),
+          senderName: sender.text.trim(),
+          accountLast4: last4.text.trim(),
+          transferReference: reference.text.trim(),
+          amountMinor: amountMinor,
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletDepositPending)));
+          final attachProof = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            content: Text(AppLocalizations.of(context)!.walletAttachProofPrompt),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context)!.walletAttachProofAction)),
+            ],
+          ));
+          if (attachProof == true && mounted) {
+            final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+            if (picked != null) {
+              final bytes = await picked.readAsBytes();
+              if (bytes.length > 5 * 1024 * 1024) throw Exception('Receipt image must be 5 MB or smaller');
+              final userId = Supabase.instance.client.auth.currentUser?.id;
+              if (userId == null) throw Exception('Sign in again before uploading proof');
+              final ext = picked.name.split('.').last.toLowerCase();
+              final safeExt = ['jpg', 'jpeg', 'png', 'webp'].contains(ext) ? ext : 'jpg';
+              final contentType = safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg';
+              final objectPath = '$userId/${deposit['id']}/${const Uuid().v4()}.$safeExt';
+              await Supabase.instance.client.storage.from('wallet-deposit-proofs').uploadBinary(
+                objectPath, bytes, fileOptions: FileOptions(contentType: contentType, upsert: false),
+              );
+              await widget.api.attachWalletDepositProof(deposit['id'].toString(), objectPath);
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletProofAttached)));
+            }
+          }
+          await refresh();
+        }
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit deposit: $e')));
+      } finally {
+        if (mounted) setState(() => submittingDeposit = false);
+      }
+    }
+    bank.dispose(); sender.dispose(); last4.dispose(); reference.dispose(); amount.dispose();
   }
 
   @override Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
@@ -1180,14 +1381,41 @@ class _WalletPageState extends State<WalletPage> {
       final wallet = snapshot.data!;
       final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
       final entries = List<dynamic>.from(wallet['entries'] ?? const []);
+      final deposits = List<dynamic>.from(wallet['deposits'] ?? const []);
+      final instructions = wallet['deposit_instructions'] is Map ? Map<String, dynamic>.from(wallet['deposit_instructions']) : null;
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(AppLocalizations.of(context)!.availableWalletBalance),
           const SizedBox(height: 8),
           Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
           const SizedBox(height: 8),
-          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletFundingDisabled),
+          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletDepositVerificationNotice),
         ]))),
+        if (instructions != null) Card(child: ListTile(
+          leading: const Icon(Icons.account_balance, color: brandGreen),
+          title: Text(instructions['bank_name']?.toString() ?? ''),
+          subtitle: Text('${instructions['account_name']}\\n${instructions['account_number']}'),
+          isThreeLine: true,
+        )),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: submittingDeposit || wallet['funding_enabled'] != true ? null : requestDeposit,
+          icon: submittingDeposit ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+          label: Text(AppLocalizations.of(context)!.walletDepositButton),
+        ),
+        const SizedBox(height: 16),
+        Text(AppLocalizations.of(context)!.walletDepositButton, style: Theme.of(context).textTheme.titleLarge),
+        if (deposits.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
+        ...deposits.map((raw) {
+          final d = Map<String, dynamic>.from(raw as Map);
+          final amount = ((d['amount_minor'] as num) / 100).toStringAsFixed(2);
+          final status = d['status'] == 'pending' ? AppLocalizations.of(context)!.walletDepositPending : d['status'].toString();
+          return Card(child: ListTile(
+            leading: Icon(d['status'] == 'approved' ? Icons.check_circle : d['status'] == 'rejected' ? Icons.cancel : Icons.hourglass_top, color: d['status'] == 'approved' ? brandGreen : Colors.orange),
+            title: Text('${d['currency']} $amount • $status'),
+            subtitle: Text('${d['sender_bank_name']} • ${d['transfer_reference']}'),
+          ));
+        }),
         const SizedBox(height: 16),
         Text(AppLocalizations.of(context)!.walletHistory, style: Theme.of(context).textTheme.titleLarge),
         if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
@@ -1199,7 +1427,7 @@ class _WalletPageState extends State<WalletPage> {
           return Card(child: ListTile(
             leading: Icon(credit ? Icons.south_west : Icons.north_east, color: credit ? brandGreen : Colors.orange),
             title: Text('${credit ? '+' : '-'}${entry['currency']} $amount'),
-            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\n$date'),
+            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\\n$date'),
           ));
         }),
         const SizedBox(height: 12),

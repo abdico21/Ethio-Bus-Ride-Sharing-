@@ -265,7 +265,9 @@ class AdminApi {
     final approvedStatus = kind == 'vehicle' && status == 'active' ? 'verified' : status;
     await dio.patch(path, data: {'status': approvedStatus, 'reason': 'Reviewed in Ethio Bus Admin App'});
   }
-  Future<List<dynamic>> paymentReconciliation() async { await auth(); final r = await dio.get('/admin/payment-reconciliation'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> walletDeposits() async { await auth(); final r = await dio.get('/wallet/deposits/pending'); return List<dynamic>.from(r.data['items']); }
+  Future<void> reviewWalletDeposit(String id, String action, String note) async { await auth(); await dio.post('/wallet/deposits/$id/review', data: {'action': action, 'review_note': note}); }
+    Future<List<dynamic>> paymentReconciliation() async { await auth(); final r = await dio.get('/admin/payment-reconciliation'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> refundReconciliation({String? status}) async {
     await auth();
     final r = await dio.get('/admin/refund-reconciliation', queryParameters: {if (status != null) 'status': status});
@@ -419,7 +421,7 @@ class _AdminHomeState extends State<AdminHome> {
   }
   @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminWalletDepositsPage(api: widget.api)))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
     body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: AppLocalizations.of(context)!.adminNavOverview), NavigationDestination(icon: const Icon(Icons.people_outline), label: AppLocalizations.of(context)!.adminNavUsers), NavigationDestination(icon: const Icon(Icons.directions_bus), label: AppLocalizations.of(context)!.adminNavFleet), NavigationDestination(icon: const Icon(Icons.route), label: AppLocalizations.of(context)!.adminNavTrips), NavigationDestination(icon: const Icon(Icons.history), label: AppLocalizations.of(context)!.adminNavActivity), NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), label: AppLocalizations.of(context)!.adminNavSafety), NavigationDestination(icon: const Icon(Icons.assignment_outlined), label: AppLocalizations.of(context)!.adminNavApplications), NavigationDestination(icon: const Icon(Icons.drive_eta_outlined), label: AppLocalizations.of(context)!.adminNavDrivers), NavigationDestination(icon: const Icon(Icons.support_agent), label: AppLocalizations.of(context)!.adminNavCallCenter)]),
   );
@@ -480,6 +482,80 @@ class _DashboardPageState extends State<DashboardPage> {
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
     ]));
   });
+}
+
+class AdminWalletDepositsPage extends StatefulWidget {
+  const AdminWalletDepositsPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<AdminWalletDepositsPage> createState() => _AdminWalletDepositsPageState();
+}
+class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
+  late Future<List<dynamic>> future = widget.api.walletDeposits();
+  bool busy = false;
+  Future<void> refresh() async { final next = widget.api.walletDeposits(); setState(() => future = next); await next; }
+  Future<void> review(Map<String, dynamic> item, String action) async {
+    final note = TextEditingController();
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositReviewTitle : AppLocalizations.of(context)!.walletDepositReviewTitle),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(AppLocalizations.of(context)!.walletDepositVerifyNotice),
+        const SizedBox(height: 12),
+        TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApproveCredit : AppLocalizations.of(context)!.walletDepositReject)),
+      ],
+    ));
+    if (accepted != true) { note.dispose(); return; }
+    setState(() => busy = true);
+    try {
+      await widget.api.reviewWalletDeposit(item['id'].toString(), action, note.text.trim());
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApprovedNotice : AppLocalizations.of(context)!.walletDepositRejectedNotice)));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.walletDepositReviewFailed}: $e')));
+    } finally { note.dispose(); if (mounted) setState(() => busy = false); }
+  }
+  Future<void> viewProof(String path) async {
+    setState(() => busy = true);
+    try {
+      final bytes = await Supabase.instance.client.storage.from('wallet-deposit-proofs').download(path);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (ctx) => Dialog(child: Padding(
+        padding: const EdgeInsets.all(12), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(AppLocalizations.of(context)!.walletDepositProofTitle),
+          SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)!.walletDepositProofClose)),
+        ]),
+      )));
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open proof: $e'))); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
+      final items = snap.data ?? [];
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.walletDepositNoPending));
+      return ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
+        final item = Map<String, dynamic>.from(raw as Map);
+        final amount = ((item['amount_minor'] as num) / 100).toStringAsFixed(2);
+        return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item['passenger_name']?.toString() ?? item['passenger_user_id'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${item['currency']} $amount • ${item['sender_bank_name']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']} • ${AppLocalizations.of(context)!.walletDepositSenderAccount} ${item['sender_account_last4']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositReference}: ${item['transfer_reference']}'),
+          if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: Text(AppLocalizations.of(context)!.walletDepositViewProof)),
+          Wrap(spacing: 8, children: [
+            OutlinedButton(onPressed: busy ? null : () => review(item, 'reject'), child: Text(AppLocalizations.of(context)!.walletDepositReject)),
+            FilledButton(onPressed: busy ? null : () => review(item, 'approve'), child: Text(AppLocalizations.of(context)!.walletDepositApproveCredit)),
+          ]),
+        ])));
+      }).toList());
+    }),
+  );
 }
 
 class MetricCard extends StatelessWidget { const MetricCard(this.label, this.value, {super.key}); final String label; final dynamic value; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${value ?? 0}', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: green)), const SizedBox(height: 4), Text(label, maxLines: 2, overflow: TextOverflow.ellipsis)]))); }

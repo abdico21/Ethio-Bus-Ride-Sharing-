@@ -226,5 +226,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletDepositReviewTitle": "Gama kuusaa walleti",
+  "walletDepositVerifyNotice": "Osoo hin mirkaneessin dura wabii dabarsaa fi hamma sirrii galmee baankii fudhataa waliin mirkaneessi. Mirkaneessuun wallet imaltootaa ni dabala.",
+  "walletDepositReviewNote": "Yaadannoo qorannoo",
+  "walletDepositApproveCredit": "Mirkaneessi; wallet dabali",
+  "walletDepositReject": "Didee",
+  "walletDepositNoPending": "Kuusaan walletii eegaa jiru hin jiru.",
+  "walletDepositViewProof": "Ragaa dabarsaa ilaali",
+  "walletDepositProofTitle": "Ragaa kuusaa walletii dhuunfaa",
+  "walletDepositProofClose": "Cufi",
+  "walletDepositReviewFailed": "Qorannoon kuusaa walletii hin milkoofne",
+  "walletDepositApprovedNotice": "Kuusaan mirkanaa'e; wallet irratti dabalame.",
+  "walletDepositRejectedNotice": "Kuusaan didame.",
+  "walletDepositReference": "Wabii",
+  "walletDepositSenderAccount": "Herrega ergaa xumurame",
+  "walletDepositSender": "Ergaa"
 }

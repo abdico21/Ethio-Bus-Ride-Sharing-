@@ -204,6 +204,17 @@ class OperatorApi {
     return List<dynamic>.from(response.data['items']);
   }
 
+  Future<List<dynamic>> walletDeposits() async {
+    await _authorize();
+    final response = await dio.get('/wallet/deposits/pending');
+    return List<dynamic>.from(response.data['items']);
+  }
+
+  Future<void> reviewWalletDeposit(String id, String action, String note) async {
+    await _authorize();
+    await dio.post('/wallet/deposits/$id/review', data: {'action': action, 'review_note': note});
+  }
+
   Future<void> reviewBankTransfer(String id, String decision, String note) async {
     await _authorize();
     await dio.patch('/payments/operator/bank-transfers/$id', data: {
@@ -710,6 +721,7 @@ class _OperatorHomeState extends State<OperatorHome> {
           actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
+            IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.operatorScheduleTrip, icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
             IconButton(onPressed: refresh, tooltip: AppLocalizations.of(context)!.operatorRefreshFleet, icon: const Icon(Icons.refresh)),
             IconButton(onPressed: signOut, tooltip: AppLocalizations.of(context)!.operatorSignOut, icon: const Icon(Icons.logout)),
@@ -1350,6 +1362,98 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
     ]),
   );
 }
+
+class OperatorWalletDepositsPage extends StatefulWidget {
+  const OperatorWalletDepositsPage({super.key, required this.api});
+  final OperatorApi api;
+  @override State<OperatorWalletDepositsPage> createState() => _OperatorWalletDepositsPageState();
+}
+
+class _OperatorWalletDepositsPageState extends State<OperatorWalletDepositsPage> {
+  late Future<List<dynamic>> future = widget.api.walletDeposits();
+  bool busy = false;
+
+  Future<void> refresh() async {
+    final next = widget.api.walletDeposits();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> review(Map<String, dynamic> item, String action) async {
+    final note = TextEditingController();
+    final entered = await showDialog<String>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositReviewTitle : AppLocalizations.of(context)!.walletDepositReviewTitle),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(AppLocalizations.of(context)!.walletDepositVerifyNotice),
+        const SizedBox(height: 12),
+        TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote, border: const OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () { if (note.text.trim().length >= 3) Navigator.pop(dialogContext, note.text.trim()); },
+          child: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApproveCredit : AppLocalizations.of(context)!.walletDepositReject)),
+      ],
+    ));
+    note.dispose();
+    if (entered == null || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.reviewWalletDeposit(item['id'].toString(), action, entered);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApprovedNotice : AppLocalizations.of(context)!.walletDepositRejectedNotice)));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.walletDepositReviewFailed}: $e')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> viewProof(String path) async {
+    setState(() => busy = true);
+    try {
+      final bytes = await Supabase.instance.client.storage.from('wallet-deposit-proofs').download(path);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (ctx) => Dialog(
+        child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(AppLocalizations.of(context)!.walletDepositProofTitle, style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)!.walletDepositProofClose)),
+        ])),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open proof: $e')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.walletDepositReviewFailed}: ${snapshot.error}'));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.walletDepositNoPending));
+      return ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
+        final item = Map<String, dynamic>.from(raw as Map);
+        final amount = ((item['amount_minor'] as num) / 100).toStringAsFixed(2);
+        return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item['passenger_name']?.toString() ?? item['passenger_user_id'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${item['currency']} $amount • ${item['sender_bank_name']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']} • ${AppLocalizations.of(context)!.walletDepositSenderAccount} ${item['sender_account_last4']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositReference}: ${item['transfer_reference']}'),
+          if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: Text(AppLocalizations.of(context)!.walletDepositViewProof)),
+          Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+            OutlinedButton(onPressed: busy ? null : () => review(item, 'reject'), child: const Text('Reject')),
+            FilledButton(onPressed: busy ? null : () => review(item, 'approve'), child: const Text('Approve and credit')),
+          ]),
+        ])));
+      }).toList());
+    }),
+  );
+}
+
 
 class OperatorIncidentsPage extends StatefulWidget {
   const OperatorIncidentsPage({super.key, required this.api});

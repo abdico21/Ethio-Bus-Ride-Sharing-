@@ -43,6 +43,8 @@ class WalletSession:
             return Result(scalar_value=self.balance)
         if "from public.wallet_entries e" in sql:
             return Result(rows=self.entries)
+        if "from public.wallet_deposit_requests" in sql:
+            return Result(rows=[])
         raise AssertionError(f"Unexpected SQL: {sql}")
 
     async def commit(self):
@@ -53,7 +55,11 @@ class WalletSession:
 
 
 @pytest.mark.asyncio
-async def test_wallet_returns_ledger_balance_and_disables_unconfigured_money_flows():
+async def test_wallet_returns_ledger_balance_and_configured_bank_instructions(monkeypatch):
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_submissions_enabled', True)
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_bank_name', 'Commercial Bank of Ethiopia')
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_account_name', 'Ethio Bus Staging')
+    monkeypatch.setattr(wallet.settings, 'bank_transfer_account_number', '0000000000000')
     created = datetime.now(timezone.utc)
     session = WalletSession(
         balance=12500,
@@ -77,18 +83,22 @@ async def test_wallet_returns_ledger_balance_and_disables_unconfigured_money_flo
     assert result["balance_minor"] == 12500
     assert result["currency"] == "ETB"
     assert result["entries"][0]["direction"] == "credit"
-    assert result["funding_enabled"] is False
+    assert result["funding_enabled"] is True
+    assert result["deposit_instructions"]["bank_name"] == "Commercial Bank of Ethiopia"
     assert result["withdrawals_enabled"] is False
     assert result["transfers_enabled"] is False
+    assert result["deposits"] == []
     assert session.commits == 1
     assert session.rollbacks == 0
     assert any("on conflict (user_id, currency) do nothing" in sql for sql, _ in session.calls)
     history_query, history_params = next((sql, params) for sql, params in session.calls if "from public.wallet_entries e" in sql)
-    assert "e.currency = :currency" in history_query
-    assert history_params["currency"] == "ETB"
+    assert "e.currency = 'etb'" in history_query
+    assert history_params["account_id"] == "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
 def test_wallet_route_is_mounted():
     from app.api.v1.router import api_router
 
     assert any(route.path == "/wallet/me" and "GET" in (route.methods or set()) for route in api_router.routes)
+    assert any(route.path == "/wallet/deposits" and "POST" in (route.methods or set()) for route in api_router.routes)
+    assert any(route.path == "/wallet/bookings/{booking_id}/pay" and "POST" in (route.methods or set()) for route in api_router.routes)

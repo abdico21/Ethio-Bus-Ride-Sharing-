@@ -3,11 +3,12 @@
 ## Issuance
 
 1. A passenger booking starts as `pending`; this is only a temporary seat hold.
-2. The payment webhook must pass provider signature verification and a server-to-server transaction lookup.
-3. The backend compares provider reference, configured merchant account, amount, and currency with the stored payment attempt.
-4. Only a successful payment for a still-valid pending booking changes the booking to `confirmed` and creates a ticket in the same database transaction.
+2. For manual bank transfer, an authorized Operator/Admin verifies the transfer reference and exact amount against the receiving bank statement; approval changes the payment to `succeeded`.
+3. For wallet payment, the backend atomically posts balanced immutable ledger entries, debits the passenger wallet, and confirms the booking.
+4. Only a verified bank transfer approval or successful wallet debit for a valid pending booking changes the booking to `confirmed` and creates a signed ticket in the same database transaction.
 5. The existing unique constraint on `tickets.booking_id` ensures at most one ticket per booking. Repeated verified events reuse the existing ticket.
-6. Late payment success is recorded for reconciliation/refund review and does not create a ticket.
+6. Passengers can generate and share a PDF booking receipt from the issued ticket. The receipt includes booking, route, seat, payment method/reference, amount and the signed boarding QR. It is not accepted as payment evidence; payment verification remains server-side.
+7. Unverified, rejected, expired, or late payment submissions do not create a ticket or a payment receipt.
 
 ## QR format
 

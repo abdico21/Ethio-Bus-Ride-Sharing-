@@ -226,5 +226,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletDepositReviewTitle": "Dib-u-eegista dhigaalka wallet-ka",
+  "walletDepositVerifyNotice": "Ka hor oggolaanshaha, la xaqiiji tixraaca iyo qadarka saxda ah warbixinta bangiga qaataha. Oggolaanshuhu wuxuu kordhiyaa wallet-ka rakaabka.",
+  "walletDepositReviewNote": "Qoraalka dib-u-eegista",
+  "walletDepositApproveCredit": "Oggolow oo wallet ku dar",
+  "walletDepositReject": "Diid",
+  "walletDepositNoPending": "Ma jiraan dhigaallo wallet oo sugaya.",
+  "walletDepositViewProof": "Arag caddeynta wareejinta",
+  "walletDepositProofTitle": "Caddeyn gaar ah oo dhigaalka wallet-ka ah",
+  "walletDepositProofClose": "Xir",
+  "walletDepositReviewFailed": "Dib-u-eegista dhigaalka wallet-ka way fashilantay",
+  "walletDepositApprovedNotice": "Dhigaalka waa la oggolaaday; wallet-ka waa la kordhiyay.",
+  "walletDepositRejectedNotice": "Dhigaalka waa la diiday.",
+  "walletDepositReference": "Tixraac",
+  "walletDepositSenderAccount": "Akoonka diraha oo ku dhammaada",
+  "walletDepositSender": "Diraha"
 }

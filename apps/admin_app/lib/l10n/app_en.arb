@@ -342,5 +342,20 @@
   "adminChangeTripStatus": "Change trip status",
   "adminIncidentStatusOpen": "Open",
   "adminIncidentStatusAcknowledged": "Acknowledged",
-  "adminIncidentStatusResolved": "Resolved"
+  "adminIncidentStatusResolved": "Resolved",
+  "walletDepositReviewTitle": "Wallet deposit review",
+  "walletDepositVerifyNotice": "Verify the transfer reference and exact amount against the official receiving bank statement before approval. Approval credits the passenger wallet.",
+  "walletDepositReviewNote": "Review note",
+  "walletDepositApproveCredit": "Approve and credit wallet",
+  "walletDepositReject": "Reject",
+  "walletDepositNoPending": "No pending wallet deposits.",
+  "walletDepositViewProof": "View transfer proof",
+  "walletDepositProofTitle": "Private wallet deposit proof",
+  "walletDepositProofClose": "Close",
+  "walletDepositReviewFailed": "Wallet deposit review failed",
+  "walletDepositApprovedNotice": "Deposit approved; wallet credited.",
+  "walletDepositRejectedNotice": "Deposit rejected.",
+  "walletDepositReference": "Reference",
+  "walletDepositSenderAccount": "Sender account ending",
+  "walletDepositSender": "Sender"
 }
