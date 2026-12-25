@@ -324,11 +324,13 @@ async def pay_booking_from_wallet(
     """Atomically debit wallet, confirm the owned booking, and issue its signed ticket."""
     try:
         booking_result = await session.execute(text("""
-            select id::text as id, passenger_user_id::text as passenger_user_id,
-                   status::text as status, amount_minor, currency
-            from public.bookings
-            where id = :booking_id and passenger_user_id = :user_id
-            for update
+            select b.id::text as id, b.passenger_user_id::text as passenger_user_id,
+                   b.status::text as status, b.amount_minor, b.currency, b.created_at,
+                   t.status::text as trip_status, t.departure_at
+            from public.bookings b
+            join public.bus_trips t on t.id = b.trip_id
+            where b.id = :booking_id and b.passenger_user_id = :user_id
+            for update of b, t
         """), {"booking_id": str(booking_id), "user_id": str(user["user_id"])})
         booking = booking_result.mappings().first()
         if not booking:
@@ -363,6 +365,21 @@ async def pay_booking_from_wallet(
             raise HTTPException(409, "Wallet payment exists but booking needs reconciliation")
         if booking["status"] != "pending":
             raise HTTPException(409, "Only pending bookings can be paid from the wallet")
+        if booking["trip_status"] not in {"scheduled", "boarding"}:
+            raise HTTPException(409, "This trip is no longer accepting payment")
+        if booking["departure_at"] <= __import__("datetime").datetime.now(__import__("datetime").timezone.utc):
+            raise HTTPException(409, "This trip has already departed")
+        if booking["created_at"] <= __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - __import__("datetime").timedelta(minutes=10):
+            raise HTTPException(409, "The seat hold expired; create a new booking")
+        active_payment = await session.execute(text("""
+            select exists (
+              select 1 from public.payments p
+              where p.booking_id = :booking_id
+                and p.status::text in ('initiated', 'pending', 'succeeded')
+            )
+        """), {"booking_id": str(booking_id)})
+        if active_payment.scalar():
+            raise HTTPException(409, "Another payment is in progress or already succeeded for this booking")
         if booking["currency"] != "ETB":
             raise HTTPException(409, "Wallet payments currently support ETB bookings only")
 
