@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -367,9 +368,9 @@ async def pay_booking_from_wallet(
             raise HTTPException(409, "Only pending bookings can be paid from the wallet")
         if booking["trip_status"] not in {"scheduled", "boarding"}:
             raise HTTPException(409, "This trip is no longer accepting payment")
-        if booking["departure_at"] <= __import__("datetime").datetime.now(__import__("datetime").timezone.utc):
+        if booking["departure_at"] <= datetime.now(timezone.utc):
             raise HTTPException(409, "This trip has already departed")
-        if booking["created_at"] <= __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - __import__("datetime").timedelta(minutes=10):
+        if booking["created_at"] <= datetime.now(timezone.utc) - timedelta(minutes=10):
             raise HTTPException(409, "The seat hold expired; create a new booking")
         active_payment = await session.execute(text("""
             select exists (
