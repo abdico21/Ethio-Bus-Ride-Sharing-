@@ -92,8 +92,8 @@ async def test_wallet_returns_ledger_balance_and_configured_bank_instructions(mo
     assert session.rollbacks == 0
     assert any("on conflict (user_id, currency) do nothing" in sql for sql, _ in session.calls)
     history_query, history_params = next((sql, params) for sql, params in session.calls if "from public.wallet_entries e" in sql)
-    assert "e.currency = :currency" in history_query
-    assert history_params["currency"] == "ETB"
+    assert "e.currency = 'etb'" in history_query
+    assert history_params["account_id"] == "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
 def test_wallet_route_is_mounted():
