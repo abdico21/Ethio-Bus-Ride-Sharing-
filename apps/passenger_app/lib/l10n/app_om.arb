@@ -291,5 +291,17 @@
   "requestPending": "Eegaa jira",
   "requestInProgress": "Adeemsa irra jira",
   "requestCompleted": "Xumurameera",
-  "requestRejected": "Kufaa ta'eera"
+  "requestRejected": "Kufaa ta'eera",
+  "walletDepositButton": "Maallaqa karaa baankii dabali",
+  "walletSenderBank": "Baankii ergaa",
+  "walletSenderName": "Maqaa ergaa",
+  "walletSenderLast4": "Lakkoofsa herregaa ergaa keessaa lakkoofsa 4 dhumaa",
+  "walletTransferReference": "Wabii dabarsa baankii",
+  "walletDepositAmount": "Hanga maallaqa galchuu (ETB)",
+  "walletSubmitDeposit": "Galmii mirkaneessaaf ergi",
+  "walletDepositVerificationNotice": "Dabarsi baankii hojjetaa ykn bulchaan erga mirkaneessee booda qofa wallet kee keessatti galma'a.",
+  "walletDepositPending": "Mirkaneessa eeggachaa jira",
+  "walletPayBooking": "Walletiin kaffali",
+  "walletBookingPaid": "Kaffaltiin booking wallet irraa raawwatame",
+  "walletInsufficientBalance": "Wallet keessatti maallaqni gahaan hin jiru"
 }
