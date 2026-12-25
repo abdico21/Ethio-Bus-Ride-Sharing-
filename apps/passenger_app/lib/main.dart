@@ -1326,7 +1326,7 @@ class _WalletPageState extends State<WalletPage> {
         )),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: submittingDeposit ? null : requestDeposit,
+          onPressed: submittingDeposit || wallet['funding_enabled'] != true ? null : requestDeposit,
           icon: submittingDeposit ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
           label: Text(AppLocalizations.of(context)!.walletDepositButton),
         ),
