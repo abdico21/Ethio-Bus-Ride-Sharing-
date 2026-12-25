@@ -545,8 +545,10 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
         final amount = ((item['amount_minor'] as num) / 100).toStringAsFixed(2);
         return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item['passenger_name']?.toString() ?? item['passenger_user_id'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text('${item['currency']} $amount • ${item['sender_bank_name']}'),
-          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']} • ${AppLocalizations.of(context)!.walletDepositSenderAccount} ${item['sender_account_last4']}'),
+          Text('${item['sender_bank_name']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSenderAccount}: ${item['sender_account_last4']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']}'),
+          Text('${AppLocalizations.of(context)!.amountLabel}: ${item['currency']} $amount'),
           Text('${AppLocalizations.of(context)!.walletDepositReference}: ${item['transfer_reference']}'),
           if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: Text(AppLocalizations.of(context)!.walletDepositViewProof)),
           Wrap(spacing: 8, children: [
