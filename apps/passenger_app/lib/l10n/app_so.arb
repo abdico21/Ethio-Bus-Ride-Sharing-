@@ -303,5 +303,8 @@
   "walletDepositPending": "Dib-u-eegis sugaya",
   "walletPayBooking": "Wallet ku bixi",
   "walletBookingPaid": "Boos celinta waxaa laga bixiyay wallet-ka",
-  "walletInsufficientBalance": "Haraaga wallet-ka kuma filna"
+  "walletInsufficientBalance": "Haraaga wallet-ka kuma filna",
+  "walletAttachProofPrompt": "Ma rabtaa inaad hadda ku lifaaqdo rasiidka wareejinta bangiga?",
+  "walletAttachProofAction": "Ku lifaaq rasiid",
+  "walletProofAttached": "Rasiidka si guul leh ayaa loo lifaaqay."
 }
