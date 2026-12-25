@@ -303,5 +303,8 @@
   "walletDepositPending": "Mirkaneessa eeggachaa jira",
   "walletPayBooking": "Walletiin kaffali",
   "walletBookingPaid": "Kaffaltiin booking wallet irraa raawwatame",
-  "walletInsufficientBalance": "Wallet keessatti maallaqni gahaan hin jiru"
+  "walletInsufficientBalance": "Wallet keessatti maallaqni gahaan hin jiru",
+  "walletAttachProofPrompt": "Ragaa dabarsa baankii amma maxxansuu barbaaddaa?",
+  "walletAttachProofAction": "Ragaa maxxansi",
+  "walletProofAttached": "Ragaan milkaa'inaan maxxanfame."
 }
