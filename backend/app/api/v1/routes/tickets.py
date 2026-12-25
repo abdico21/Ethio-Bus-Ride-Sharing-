@@ -20,15 +20,42 @@ async def list_my_tickets(
 ):
     result = await session.execute(
         text("""
-            select t.id, t.booking_id, t.public_ticket_code, t.qr_payload_version,
-                   t.qr_payload, t.issued_at, t.revoked_at,
-                   b.trip_id, b.seat_id, b.status::text as booking_status,
-                   b.amount_minor, b.currency, ts.seat_code, bt.departure_at
+            select t.id::text as id, t.booking_id::text as booking_id,
+                   t.public_ticket_code, t.qr_payload_version, t.qr_payload,
+                   t.issued_at, t.revoked_at,
+                   b.trip_id::text as trip_id, b.seat_id::text as seat_id,
+                   b.status::text as booking_status, b.amount_minor, b.currency,
+                   ts.seat_code, bt.departure_at,
+                   passenger.full_name as passenger_name,
+                   origin_city.name as origin_city,
+                   destination_city.name as destination_city,
+                   case when exists (
+                     select 1 from public.wallet_journals wj
+                     where wj.reference_type = 'booking_payment'
+                       and wj.reference_id = b.id::text
+                   ) then 'wallet' else coalesce(successful_payment.provider, 'unknown') end as payment_method,
+                   transfer.transfer_reference as payment_reference,
+                   coalesce(successful_payment.updated_at, t.issued_at) as paid_at
             from public.tickets t
             join public.bookings b on b.id = t.booking_id
             left join public.trip_seats ts on ts.id = b.seat_id
             left join public.bus_trips bt on bt.id = b.trip_id
+            left join public.profiles passenger on passenger.id = b.passenger_user_id
+            left join public.routes route on route.id = bt.route_id
+            left join public.stations origin_station on origin_station.id = route.origin_station_id
+            left join public.cities origin_city on origin_city.id = origin_station.city_id
+            left join public.stations destination_station on destination_station.id = route.destination_station_id
+            left join public.cities destination_city on destination_city.id = destination_station.city_id
+            left join lateral (
+              select p.id, p.provider, p.updated_at
+              from public.payments p
+              where p.booking_id = b.id and p.status::text = 'succeeded'
+              order by p.updated_at desc limit 1
+            ) successful_payment on true
+            left join public.bank_transfer_submissions transfer
+              on transfer.payment_id = successful_payment.id and transfer.status = 'approved'
             where b.passenger_user_id = :user_id
+              and b.status::text = 'confirmed'
             order by t.issued_at desc
         """),
         {"user_id": user["user_id"]},
