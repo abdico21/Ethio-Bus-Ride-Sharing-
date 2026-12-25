@@ -15,6 +15,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -800,10 +803,8 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   final last4 = TextEditingController();
   final otherSendingBank = TextEditingController();
   String? selectedSendingBank;
-  final picker = ImagePicker();
-  bool busy = false, proofBusy = false, proofAttached = false, objectUploaded = false;
-  String? error, submissionId, operatorId, pendingObjectPath;
-  XFile? selectedProof;
+  bool busy = false;
+  String? error, submissionId;
 
   @override void dispose() {
     reference.dispose();
@@ -844,7 +845,6 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (!mounted) return;
       setState(() {
         submissionId = result['id']?.toString();
-        operatorId = result['operator_id']?.toString();
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(AppLocalizations.of(context)!.transferSubmittedNotice),
@@ -853,59 +853,6 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
       if (mounted) setState(() => error = e.toString());
     } finally {
       if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> chooseProof() async {
-    try {
-      final file = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 78,
-        maxWidth: 1600,
-        maxHeight: 1600,
-      );
-      if (file == null || !mounted) return;
-      final ext = file.name.split('.').last.toLowerCase();
-      if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
-        setState(() => error = AppLocalizations.of(context)!.chooseImageFormat);
-        return;
-      }
-      setState(() { selectedProof = file; error = null; pendingObjectPath = null; objectUploaded = false; });
-    } catch (e) {
-      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.couldNotSelectImage}: $e');
-    }
-  }
-
-  Future<void> uploadProof() async {
-    final file = selectedProof;
-    final submission = submissionId;
-    final operator = operatorId;
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (file == null || submission == null || operator == null || userId == null) return;
-    setState(() { proofBusy = true; error = null; });
-    try {
-      final ext = file.name.split('.').last.toLowerCase();
-      final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
-      final objectPath = pendingObjectPath ?? '$userId/$operator/${widget.booking['id']}/${const Uuid().v4()}.$ext';
-      pendingObjectPath = objectPath;
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) throw Exception(AppLocalizations.of(context)!.imageSizeLimit);
-      if (!objectUploaded) {
-        await Supabase.instance.client.storage.from('bank-transfer-proofs').uploadBinary(
-          objectPath,
-          bytes,
-          fileOptions: FileOptions(contentType: mime, upsert: false),
-        );
-        objectUploaded = true;
-      }
-      await widget.api.attachBankTransferProof(submission, objectPath);
-      if (!mounted) return;
-      setState(() => proofAttached = true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.privateProofUploaded)));
-    } catch (e) {
-      if (mounted) setState(() => error = '${AppLocalizations.of(context)!.proofUploadFailed}: $e');
-    } finally {
-      if (mounted) setState(() => proofBusy = false);
     }
   }
 
@@ -960,26 +907,15 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             title: Text(AppLocalizations.of(context)!.transferSubmittedForReview),
             subtitle: Text(AppLocalizations.of(context)!.bookingStillPending),
           ),
-          if (proofAttached)
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified, color: brandGreen), title: Text(AppLocalizations.of(context)!.privateProofAttached))
-          else ...[
-            OutlinedButton.icon(
-              onPressed: proofBusy ? null : chooseProof,
-              icon: const Icon(Icons.image_outlined),
-              label: Text(selectedProof == null ? AppLocalizations.of(context)!.choosePaymentReceipt : AppLocalizations.of(context)!.changeSelectedImage),
-            ),
-            if (selectedProof != null) Text('${AppLocalizations.of(context)!.selectedFile}: ${selectedProof!.name}', style: const TextStyle(fontSize: 12)),
-            FilledButton.icon(
-              onPressed: proofBusy || selectedProof == null ? null : uploadProof,
-              icon: proofBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-              label: Text(proofBusy ? AppLocalizations.of(context)!.uploadingPrivately : AppLocalizations.of(context)!.uploadProofImage),
-            ),
-          ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.receipt_long_outlined, color: brandGreen),
+            title: Text(AppLocalizations.of(context)!.bookingReceiptAfterApproval),
+          ),
           OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context)!.done)),
         ],
         if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 10),
-        Text(AppLocalizations.of(context)!.receiptEvidenceNotice, style: const TextStyle(fontSize: 12, color: Colors.black54)), 
       ]),
     );
   }
