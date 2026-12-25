@@ -536,11 +536,28 @@ class _BookingsPageState extends State<BookingsPage> {
   late Future<List<dynamic>> remindersFuture = widget.api.tripReminders();
   late Future<Map<String, dynamic>> walletFuture = widget.api.wallet();
   final Set<String> cancelling = {};
+  final Set<String> walletPaying = {};
   final Set<String> requestingCancellation = {};
 
   Future<void> refresh() async {
     setState(() { future = widget.api.bookings(); providersFuture = widget.api.paymentProviders(); methodsFuture = widget.api.paymentMethods(); remindersFuture = widget.api.tripReminders(); walletFuture = widget.api.wallet(); });
     await future;
+  }
+
+  Future<void> payFromWallet(Map<String, dynamic> booking) async {
+    final id = booking['id'].toString();
+    setState(() => walletPaying.add(id));
+    try {
+      final key = 'wallet-pay-$id-${DateTime.now().microsecondsSinceEpoch}';
+      await widget.api.payBookingFromWallet(id, key);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletBookingPaid)));
+      await refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.walletInsufficientBalance}: $e')));
+    } finally {
+      if (mounted) setState(() => walletPaying.remove(id));
+    }
   }
 
   Future<void> cancel(Map<String, dynamic> booking) async {
@@ -684,6 +701,13 @@ class _BookingsPageState extends State<BookingsPage> {
                   : const Icon(Icons.assignment_return_outlined),
                 label: Text(b['cancellation_request_status'] == 'rejected' ? AppLocalizations.of(context)!.requestAgain : AppLocalizations.of(context)!.requestCancellationRefund),
               )),
+            if (pending) Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(
+              onPressed: walletPaying.contains(b['id'].toString()) ? null : () => payFromWallet(b),
+              icon: walletPaying.contains(b['id'].toString())
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.account_balance_wallet_outlined),
+              label: Text(AppLocalizations.of(context)!.walletPayBooking),
+            )),
             if (pending) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: cancelling.contains(b['id'].toString()) ? null : () => cancel(b), icon: cancelling.contains(b['id'].toString()) ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cancel_outlined), label: Text(AppLocalizations.of(context)!.cancelSeatHold))),
             if (pending) FutureBuilder<Map<String, dynamic>>(future: methodsFuture, builder: (context, methodsSnapshot) {
               final methods = (methodsSnapshot.data?['items'] as List<dynamic>? ?? const [])
