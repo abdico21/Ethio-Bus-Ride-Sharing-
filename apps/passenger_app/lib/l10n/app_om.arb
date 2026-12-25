@@ -306,5 +306,22 @@
   "walletInsufficientBalance": "Wallet keessatti maallaqni gahaan hin jiru",
   "walletAttachProofPrompt": "Ragaa dabarsa baankii amma maxxansuu barbaaddaa?",
   "walletAttachProofAction": "Ragaa maxxansi",
-  "walletProofAttached": "Ragaan milkaa'inaan maxxanfame."
+  "walletProofAttached": "Ragaan milkaa'inaan maxxanfame.",
+  "bookingReceiptTitle": "Ragaa kaffaltii booking",
+  "bookingReceiptAfterApproval": "Ragaan booking kaffaltiin erga mirkanaa'ee booda ofumaan ni uumama.",
+  "shareBookingReceipt": "Ragaa qoodi",
+  "receiptPassenger": "Imaltuu",
+  "receiptBookingId": "ID booking",
+  "receiptTicketCode": "Koodii tikitii",
+  "receiptRoute": "Daandii",
+  "receiptDeparture": "Yeroo ka'umsaa",
+  "receiptSeat": "Teessoo",
+  "receiptPaymentMethod": "Mala kaffaltii",
+  "receiptPaymentReference": "Wabii kaffaltii",
+  "receiptAmountPaid": "Hamma kaffalame",
+  "receiptPaidAt": "Yeroo kaffalame",
+  "receiptWallet": "Wallet",
+  "receiptBankTransfer": "Dabarsa baankii",
+  "receiptNotAvailable": "Hin jiru",
+  "ticketReadyNotice": "Tikitii fi QR boarding pass kee qophaa'aniiru."
 }
