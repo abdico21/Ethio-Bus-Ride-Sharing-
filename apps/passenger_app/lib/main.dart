@@ -1278,6 +1278,7 @@ class _WalletPageState extends State<WalletPage> {
       final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
       final entries = List<dynamic>.from(wallet['entries'] ?? const []);
       final deposits = List<dynamic>.from(wallet['deposits'] ?? const []);
+      final instructions = wallet['deposit_instructions'] is Map ? Map<String, dynamic>.from(wallet['deposit_instructions']) : null;
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(AppLocalizations.of(context)!.availableWalletBalance),
@@ -1286,6 +1287,12 @@ class _WalletPageState extends State<WalletPage> {
           const SizedBox(height: 8),
           Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletDepositVerificationNotice),
         ]))),
+        if (instructions != null) Card(child: ListTile(
+          leading: const Icon(Icons.account_balance, color: brandGreen),
+          title: Text(instructions['bank_name']?.toString() ?? ''),
+          subtitle: Text('${instructions['account_name']}\\n${instructions['account_number']}'),
+          isThreeLine: true,
+        )),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: submittingDeposit ? null : requestDeposit,
