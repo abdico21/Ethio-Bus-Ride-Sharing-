@@ -8,6 +8,9 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
+import pytest
+from fastapi import HTTPException
+
 from app.payments.registry import PaymentProviderRegistry
 from app.payments.router import BankTransferDecisionBody, create_payment_router
 
@@ -55,7 +58,7 @@ class ApprovalSession:
         self.rollbacks += 1
 
 
-def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
+def _approval_case(monkeypatch, **overrides):
     import app.payments.router as payments_router
 
     now = datetime.now(timezone.utc)
@@ -76,6 +79,7 @@ def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
         "departure_at": now + timedelta(hours=4),
         "operator_owner": "operator-owner-test",
     }
+    row.update(overrides)
     issued = []
 
     async def fake_issue_ticket(db, *, booking_id, signing_secret):
@@ -88,7 +92,6 @@ def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
     monkeypatch.setattr(
         payments_router.settings, "ticket_signing_secret", "test-only-signing-secret"
     )
-
     session = ApprovalSession(row)
     router = create_payment_router(
         get_db_session=lambda: None,
@@ -101,6 +104,11 @@ def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
         route.endpoint for route in router.routes
         if route.path == "/payments/operator/bank-transfers/{submission_id}"
     )
+    return row, issued, session, endpoint
+
+
+def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
+    _, issued, session, endpoint = _approval_case(monkeypatch)
     body = BankTransferDecisionBody(
         decision="approved",
         review_note="Matched against isolated test bank statement",
@@ -121,3 +129,59 @@ def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
     assert any("insert into public.audit_logs" in item for item in sql)
     assert session.commits == 1
     assert session.rollbacks == 0
+
+
+def test_operator_rejection_fails_payment_without_confirming_booking_or_issuing_ticket(monkeypatch):
+    _, issued, session, endpoint = _approval_case(monkeypatch)
+    body = BankTransferDecisionBody(
+        decision="rejected",
+        review_note="Transfer reference was not found in statement",
+    )
+
+    result = asyncio.run(endpoint(SUBMISSION_ID, body, Operator(), session))
+
+    assert result == {
+        "id": str(SUBMISSION_ID),
+        "status": "rejected",
+        "ticket_issued": False,
+    }
+    sql = [statement.lower() for statement, _ in session.statements]
+    assert any("update public.payments set status = 'failed'" in item for item in sql)
+    assert not any("update public.payments set status = 'succeeded'" in item for item in sql)
+    assert not any("update public.bookings set status = 'confirmed'" in item for item in sql)
+    assert not any("insert into public.tickets" in item for item in sql)
+    assert issued == []
+    assert session.commits == 1
+    assert session.rollbacks == 0
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_status"),
+    [
+        ({"operator_owner": "different-operator"}, 404),
+        ({"declared_amount_minor": 25001}, 409),
+        ({"currency": "USD"}, 409),
+        ({"expires_at": datetime.now(timezone.utc) - timedelta(seconds=1)}, 409),
+        ({"booking_status": "confirmed"}, 409),
+        ({"trip_status": "cancelled"}, 409),
+        ({"departure_at": datetime.now(timezone.utc) - timedelta(minutes=1)}, 409),
+        ({"submission_status": "approved"}, 409),
+        ({"payment_status": "succeeded"}, 409),
+    ],
+)
+def test_operator_approval_rejects_unsafe_or_unauthorized_review(
+    monkeypatch, overrides, expected_status
+):
+    _, issued, session, endpoint = _approval_case(monkeypatch, **overrides)
+    body = BankTransferDecisionBody(
+        decision="approved",
+        review_note="Attempted approval against an invalid review fixture",
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(endpoint(SUBMISSION_ID, body, Operator(), session))
+
+    assert error.value.status_code == expected_status
+    assert issued == []
+    assert session.commits == 0
+    assert session.rollbacks == 1
