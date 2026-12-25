@@ -303,5 +303,8 @@
   "walletDepositPending": "Pending review",
   "walletPayBooking": "Pay with wallet",
   "walletBookingPaid": "Booking paid from wallet",
-  "walletInsufficientBalance": "Insufficient wallet balance"
+  "walletInsufficientBalance": "Insufficient wallet balance",
+  "walletAttachProofPrompt": "Would you like to attach a bank transfer receipt now?",
+  "walletAttachProofAction": "Attach receipt",
+  "walletProofAttached": "Receipt attached successfully."
 }
