@@ -367,7 +367,6 @@ def create_payment_router(
             if not exists.scalar():
                 raise HTTPException(404, "Uploaded proof image was not found in private storage")
 
-            review_stage = "update_submission_review"
             await db.execute(text("""
                 update public.bank_transfer_submissions
                 set proof_object_path = :object_path, updated_at = now()
