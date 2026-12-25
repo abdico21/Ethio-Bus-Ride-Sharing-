@@ -500,7 +500,7 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(AppLocalizations.of(context)!.walletDepositVerifyNotice),
         const SizedBox(height: 12),
-        TextField(controller: note, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
+        TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -524,21 +524,21 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       if (!mounted) return;
       await showDialog<void>(context: context, builder: (ctx) => Dialog(child: Padding(
         padding: const EdgeInsets.all(12), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text(AppLocalizations.of(context)!.walletDepositProofTitle),
+          Text(AppLocalizations.of(context)!.walletDepositProofTitle),
           SizedBox(width: 420, height: 520, child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(AppLocalizations.of(context)!.walletDepositProofClose)),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)!.walletDepositProofClose)),
         ]),
       )));
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open proof: $e'))); }
     finally { if (mounted) setState(() => busy = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(AppLocalizations.of(context)!.walletDepositReviewTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snap) {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
       final items = snap.data ?? [];
-      if (items.isEmpty) return const Center(child: Text(AppLocalizations.of(context)!.walletDepositNoPending));
+      if (items.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.walletDepositNoPending));
       return ListView(padding: const EdgeInsets.all(12), children: items.map((raw) {
         final item = Map<String, dynamic>.from(raw as Map);
         final amount = ((item['amount_minor'] as num) / 100).toStringAsFixed(2);
@@ -547,10 +547,10 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
           Text('${item['currency']} $amount • ${item['sender_bank_name']}'),
           Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']} • ${AppLocalizations.of(context)!.walletDepositSenderAccount} ${item['sender_account_last4']}'),
           Text('${AppLocalizations.of(context)!.walletDepositReference}: ${item['transfer_reference']}'),
-          if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: const Text(AppLocalizations.of(context)!.walletDepositViewProof)),
+          if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: Text(AppLocalizations.of(context)!.walletDepositViewProof)),
           Wrap(spacing: 8, children: [
-            OutlinedButton(onPressed: busy ? null : () => review(item, 'reject'), child: const Text(AppLocalizations.of(context)!.walletDepositReject)),
-            FilledButton(onPressed: busy ? null : () => review(item, 'approve'), child: const Text(AppLocalizations.of(context)!.walletDepositApproveCredit)),
+            OutlinedButton(onPressed: busy ? null : () => review(item, 'reject'), child: Text(AppLocalizations.of(context)!.walletDepositReject)),
+            FilledButton(onPressed: busy ? null : () => review(item, 'approve'), child: Text(AppLocalizations.of(context)!.walletDepositApproveCredit)),
           ]),
         ])));
       }).toList());
