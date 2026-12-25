@@ -1335,10 +1335,12 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
                 Chip(label: Text(item['status'].toString())),
               ]),
               Text('${AppLocalizations.of(context)!.operatorPassengerLabel}: ${item['passenger_name'] ?? AppLocalizations.of(context)!.operatorPassengerLabel}'),
-              Text('${AppLocalizations.of(context)!.operatorSeatLabel} ${item['seat_code'] ?? '—'} • ${item['currency']} $amount'),
+              Text('${AppLocalizations.of(context)!.operatorSeatLabel} ${item['seat_code'] ?? '—'}'),
               Text('${AppLocalizations.of(context)!.operatorSendingBankLabel}: ${item['sender_bank_name'] ?? AppLocalizations.of(context)!.operatorUnknownLegacyBank}'),
+              Text('${AppLocalizations.of(context)!.operatorAccountEndingLabel}: ${item['sender_account_last4']}'),
+              Text('${AppLocalizations.of(context)!.operatorSenderLabel}: ${item['sender_name']}'),
+              Text('${AppLocalizations.of(context)!.amountLabel}: ${item['currency']} $amount'),
               Text('${AppLocalizations.of(context)!.operatorTransferReferenceLabel}: ${item['transfer_reference']}'),
-              Text('${AppLocalizations.of(context)!.operatorSenderLabel}: ${item['sender_name']} • ${AppLocalizations.of(context)!.operatorAccountEndingLabel} ${item['sender_account_last4']}'),
               Text('${AppLocalizations.of(context)!.operatorSubmittedLabel}: ${item['created_at']}'),
               Text('${AppLocalizations.of(context)!.operatorDepartureLabel}: $departure'),
               if (item['proof_object_path'] != null)
@@ -1440,8 +1442,10 @@ class _OperatorWalletDepositsPageState extends State<OperatorWalletDepositsPage>
         final amount = ((item['amount_minor'] as num) / 100).toStringAsFixed(2);
         return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item['passenger_name']?.toString() ?? item['passenger_user_id'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text('${item['currency']} $amount • ${item['sender_bank_name']}'),
-          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']} • ${AppLocalizations.of(context)!.walletDepositSenderAccount} ${item['sender_account_last4']}'),
+          Text('${item['sender_bank_name']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSenderAccount}: ${item['sender_account_last4']}'),
+          Text('${AppLocalizations.of(context)!.walletDepositSender}: ${item['sender_name']}'),
+          Text('${AppLocalizations.of(context)!.amountLabel}: ${item['currency']} $amount'),
           Text('${AppLocalizations.of(context)!.walletDepositReference}: ${item['transfer_reference']}'),
           if (item['proof_object_path'] != null) TextButton.icon(onPressed: busy ? null : () => viewProof(item['proof_object_path'].toString()), icon: const Icon(Icons.receipt_long), label: Text(AppLocalizations.of(context)!.walletDepositViewProof)),
           Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
