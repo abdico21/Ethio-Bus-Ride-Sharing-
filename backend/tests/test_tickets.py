@@ -303,3 +303,40 @@ async def test_passenger_ticket_http_routes_scope_reads_to_authenticated_owner()
         "ticket_id": ticket_id,
         "user_id": "passenger-owner-a",
     }
+
+
+
+def test_passenger_ticket_list_contains_verified_receipt_payment_details():
+    import asyncio
+
+    from app.api.v1.routes.tickets import list_my_tickets
+
+    class MappingResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return [{
+                "booking_id": "booking-test",
+                "booking_status": "confirmed",
+                "payment_method": "wallet",
+                "amount_minor": 25000,
+                "currency": "ETB",
+            }]
+
+    class Session:
+        def __init__(self):
+            self.sql = ""
+
+        async def execute(self, statement, params=None):
+            self.sql = str(statement)
+            return MappingResult()
+
+    session = Session()
+    result = asyncio.run(list_my_tickets(user={"user_id": "passenger-test"}, session=session))
+
+    assert result["items"][0]["payment_method"] == "wallet"
+    assert "public.wallet_journals" in session.sql
+    assert "public.bank_transfer_submissions" in session.sql
+    assert "public.profiles" in session.sql
+    assert "b.status::text = 'confirmed'" in session.sql
