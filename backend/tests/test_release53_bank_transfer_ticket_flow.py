@@ -127,6 +127,9 @@ def test_operator_approval_confirms_booking_and_issues_ticket(monkeypatch):
     assert any("update public.bookings set status = 'confirmed'" in item for item in sql)
     assert any("update public.bank_transfer_submissions" in item for item in sql)
     assert any("insert into public.audit_logs" in item for item in sql)
+    audit_sql = next(item for item in sql if "insert into public.audit_logs" in item)
+    assert "cast(:decision as text)" in audit_sql
+    assert "cast(:note as text)" in audit_sql
     assert session.commits == 1
     assert session.rollbacks == 0
 
