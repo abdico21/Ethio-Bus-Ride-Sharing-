@@ -21,7 +21,6 @@ class WalletDepositCreate(BaseModel):
     sender_account_last4: str = Field(pattern=r"^[0-9]{4}$")
     transfer_reference: str = Field(min_length=6, max_length=100)
     amount_minor: int = Field(gt=0, le=100_000_000)
-    proof_object_path: str | None = Field(default=None, max_length=500)
 
     @field_validator("sender_bank_name", "sender_name", "transfer_reference")
     @classmethod
@@ -131,22 +130,17 @@ async def create_wallet_deposit(
 ):
     """Create a pending bank-transfer deposit request; never credit the wallet here."""
     try:
-        if payload.proof_object_path and not payload.proof_object_path.startswith(
-            f"{user['user_id']}/"
-        ):
-            raise HTTPException(422, "Proof path must belong to the authenticated passenger")
         result = await session.execute(text("""
             insert into public.wallet_deposit_requests
               (passenger_user_id, sender_bank_name, sender_name, sender_account_last4,
-               transfer_reference, amount_minor, currency, proof_object_path)
+               transfer_reference, amount_minor, currency)
             values
-              (:user_id, :bank, :sender, :last4, :reference, :amount, 'ETB', :proof)
+              (:user_id, :bank, :sender, :last4, :reference, :amount, 'ETB')
             returning id::text as id, status, amount_minor, currency, created_at
         """), {
             "user_id": str(user["user_id"]), "bank": payload.sender_bank_name,
             "sender": payload.sender_name, "last4": payload.sender_account_last4,
             "reference": payload.transfer_reference, "amount": payload.amount_minor,
-            "proof": payload.proof_object_path,
         })
         row = dict(result.mappings().one())
         await session.commit()
@@ -160,6 +154,40 @@ async def create_wallet_deposit(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(503, "Could not submit wallet deposit") from exc
+
+
+class WalletDepositProof(BaseModel):
+    proof_object_path: str = Field(min_length=1, max_length=500)
+
+
+@router.patch('/deposits/{deposit_id}/proof')
+async def attach_wallet_deposit_proof(
+    deposit_id: UUID,
+    payload: WalletDepositProof,
+    user: dict[str, Any] = Depends(require_roles('passenger')),
+    session: AsyncSession = Depends(get_session),
+):
+    expected_prefix = str(user['user_id']) + '/' + str(deposit_id) + '/'
+    if not payload.proof_object_path.startswith(expected_prefix):
+        raise HTTPException(422, 'Proof path must match this passenger and deposit')
+    try:
+        result = await session.execute(text('''
+            update public.wallet_deposit_requests
+            set proof_object_path = :path, updated_at = now()
+            where id = :id and passenger_user_id = :user_id and status = 'pending'
+            returning id::text as id, proof_object_path
+        '''), {'path': payload.proof_object_path, 'id': str(deposit_id), 'user_id': str(user['user_id'])})
+        row = result.mappings().first()
+        if not row:
+            raise HTTPException(404, 'Pending wallet deposit not found')
+        await session.commit()
+        return dict(row)
+    except HTTPException:
+        await session.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(503, 'Could not attach deposit proof') from exc
 
 
 @router.get("/deposits/pending")
