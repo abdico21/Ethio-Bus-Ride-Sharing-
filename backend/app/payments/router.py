@@ -521,7 +521,7 @@ def create_payment_router(
             await db.execute(text("""
                 insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
                 values (:actor, 'bank_transfer.reviewed', 'bank_transfer_submission', :id,
-                        jsonb_build_object('decision', :decision, 'review_note', :note))
+                        jsonb_build_object('decision', cast(:decision as text), 'review_note', cast(:note as text)))
             """), {"actor": str(operator_id), "id": str(submission_id),
                    "decision": body.decision, "note": body.review_note.strip()})
             review_stage = "commit_review_transaction"
