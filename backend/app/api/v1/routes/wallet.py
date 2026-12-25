@@ -96,8 +96,8 @@ async def get_my_wallet(
             limit :limit
         """), {"account_id": account["id"], "limit": limit})
         deposits_result = await session.execute(text("""
-            select id::text as id, sender_bank_name, transfer_reference, amount_minor,
-                   currency, status, review_note, created_at, reviewed_at
+            select id::text as id, sender_bank_name, sender_name, sender_account_last4,
+                   transfer_reference, amount_minor, currency, status, review_note, created_at, reviewed_at
             from public.wallet_deposit_requests
             where passenger_user_id = :user_id
             order by created_at desc
