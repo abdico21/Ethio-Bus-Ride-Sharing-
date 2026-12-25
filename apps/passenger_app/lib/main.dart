@@ -119,6 +119,10 @@ class ApiClient {
     });
     return Map<String, dynamic>.from(r.data);
   }
+  Future<void> attachWalletDepositProof(String depositId, String objectPath) async {
+    await authorize();
+    await dio.patch('/wallet/deposits/$depositId/proof', data: {'proof_object_path': objectPath});
+  }
   Future<Map<String, dynamic>> payBookingFromWallet(String bookingId, String idempotencyKey) async {
     await authorize();
     final r = await dio.post('/wallet/bookings/$bookingId/pay', options: Options(headers: {'Idempotency-Key': idempotencyKey}));
@@ -1245,7 +1249,7 @@ class _WalletPageState extends State<WalletPage> {
       setState(() => submittingDeposit = true);
       try {
         final amountMinor = (double.parse(amount.text.trim()) * 100).round();
-        await widget.api.createWalletDeposit(
+        final deposit = await widget.api.createWalletDeposit(
           bankName: bank.text.trim(),
           senderName: sender.text.trim(),
           accountLast4: last4.text.trim(),
@@ -1254,6 +1258,33 @@ class _WalletPageState extends State<WalletPage> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletDepositPending)));
+          final attachProof = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            content: Text(AppLocalizations.of(context)!.walletAttachProofPrompt),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context)!.walletAttachProofAction)),
+            ],
+          ));
+          if (attachProof == true && mounted) {
+            final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+            if (picked != null) {
+              final bytes = await picked.readAsBytes();
+              if (bytes.length > 5 * 1024 * 1024) {
+                throw Exception('Receipt image must be 5 MB or smaller');
+              }
+              final userId = Supabase.instance.client.auth.currentUser?.id;
+              if (userId == null) throw Exception('Sign in again before uploading proof');
+              final ext = picked.name.split('.').last.toLowerCase();
+              final safeExt = ['jpg', 'jpeg', 'png', 'webp'].contains(ext) ? ext : 'jpg';
+              final contentType = safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg';
+              final objectPath = '$userId/${deposit['id']}/${const Uuid().v4()}.$safeExt';
+              await Supabase.instance.client.storage.from('wallet-deposit-proofs').uploadBinary(
+                objectPath, bytes, fileOptions: FileOptions(contentType: contentType, upsert: false),
+              );
+              await widget.api.attachWalletDepositProof(deposit['id'].toString(), objectPath);
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletProofAttached)));
+            }
+          }
           await refresh();
         }
       } catch (e) {
