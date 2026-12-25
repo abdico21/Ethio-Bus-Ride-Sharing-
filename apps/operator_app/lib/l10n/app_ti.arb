@@ -226,5 +226,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletDepositReviewTitle": "ምርመራ ዋሌት ተቐማጢ",
+  "walletDepositVerifyNotice": "ቅድሚ ምጽዳቕካ መወከሲ ምትሕልላፍን ትኽክለኛ መጠንን ምስ መዝገብ ባንኪ ኣረጋግጽ። ምጽዳቕ ዋሌት ተሳፋሪ ይውስኽ።",
+  "walletDepositReviewNote": "መዘኻኸሪ ምርመራ",
+  "walletDepositApproveCredit": "ኣጽድቕን ዋሌት ወስኽን",
+  "walletDepositReject": "ነጽግ",
+  "walletDepositNoPending": "ዝጽበዩ ዋሌት ተቐማጢ የለን።",
+  "walletDepositViewProof": "መርትዖ ምትሕልላፍ ርአ",
+  "walletDepositProofTitle": "ናይ ብሕቲ ዋሌት መርትዖ",
+  "walletDepositProofClose": "ዕጸው",
+  "walletDepositReviewFailed": "ምርመራ ዋሌት ተቐማጢ ኣይተሳኽዐን",
+  "walletDepositApprovedNotice": "ተቐማጢ ጸዲቑ፤ ዋሌት ተወሲኹ።",
+  "walletDepositRejectedNotice": "ተቐማጢ ተነጺጉ።",
+  "walletDepositReference": "መወከሲ",
+  "walletDepositSenderAccount": "መወዳእታ ሒሳብ ለኣኺ",
+  "walletDepositSender": "ለኣኺ"
 }
