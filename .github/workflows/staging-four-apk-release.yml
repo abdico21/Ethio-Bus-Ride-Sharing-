@@ -71,7 +71,7 @@ jobs:
             label: Operator
             path: apps/operator_app
             project: ethio_bus_operator
-            artifact: ethio-bus-operator-staging-v3-unique-package
+            artifact: ethio-bus-operator-staging
           - app: admin
             label: Admin
             path: apps/admin_app
@@ -150,7 +150,7 @@ jobs:
         if: matrix.app == 'operator'
         run: python3 .github/scripts/patch_operator_auth.py
 
-      - name: Assign collision-free Operator package ID
+      - name: Preserve installed Operator package ID
         if: matrix.app == 'operator'
         working-directory: ${{ matrix.path }}
         shell: bash
@@ -164,7 +164,7 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator"', source, count=1)
           if count != 1:
               raise SystemExit('Could not safely set the expected Operator staging applicationId')
           path.write_text(source)
@@ -264,7 +264,7 @@ jobs:
           }
           copy_apk ethio-bus-passenger-staging-v2 ethio-bus-passenger-staging.apk
           copy_apk ethio-bus-driver-staging-v2 ethio-bus-driver-staging.apk
-          copy_apk ethio-bus-operator-staging-v3-unique-package ethio-bus-operator-staging.apk
+          copy_apk ethio-bus-operator-staging ethio-bus-operator-staging.apk
           copy_apk ethio-bus-admin-staging-v3-unique-package ethio-bus-admin-staging.apk
           cd release
           sha256sum ./*.apk > SHA256SUMS.txt
