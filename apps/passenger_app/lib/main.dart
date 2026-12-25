@@ -1235,6 +1235,134 @@ class _WalletPageState extends State<WalletPage> {
           const SizedBox(height: 12),
           TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
           TextFormField(controller: sender, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
+          TextFormField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderLast4), validator: (v) => (v == null || !RegExp(r'^\d{4}$').hasMatch(v.trim())) ? 'Enter 4 digits' : null),
+          TextFormField(controller: reference, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference), validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null),
+          TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount), validator: (v) { final n = double.tryParse((v ?? '').trim()); return n == null || n <= 0 ? 'Enter a valid amount' : null; }),
+        ]),
+      )),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+        FilledButton(onPressed: () { if (formKey.currentState?.validate() == true) Navigator.pop(dialogContext, true); }, child: Text(AppLocalizations.of(context)!.walletSubmitDeposit)),
+      ],
+    ));
+    if (accepted == true && mounted) {
+      setState(() => submittingDeposit = true);
+      try {
+        final amountMinor = (double.parse(amount.text.trim()) * 100).round();
+        final deposit = await widget.api.createWalletDeposit(
+          bankName: bank.text.trim(),
+          senderName: sender.text.trim(),
+          accountLast4: last4.text.trim(),
+          transferReference: reference.text.trim(),
+          amountMinor: amountMinor,
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletDepositPending)));
+          final attachProof = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            content: Text(AppLocalizations.of(context)!.walletAttachProofPrompt),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.keepBooking)),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context)!.walletAttachProofAction)),
+            ],
+          ));
+          if (attachProof == true && mounted) {
+            final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+            if (picked != null) {
+              final bytes = await picked.readAsBytes();
+              if (bytes.length > 5 * 1024 * 1024) throw Exception('Receipt image must be 5 MB or smaller');
+              final userId = Supabase.instance.client.auth.currentUser?.id;
+              if (userId == null) throw Exception('Sign in again before uploading proof');
+              final ext = picked.name.split('.').last.toLowerCase();
+              final safeExt = ['jpg', 'jpeg', 'png', 'webp'].contains(ext) ? ext : 'jpg';
+              final contentType = safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg';
+              final objectPath = '$userId/${deposit['id']}/${const Uuid().v4()}.$safeExt';
+              await Supabase.instance.client.storage.from('wallet-deposit-proofs').uploadBinary(
+                objectPath, bytes, fileOptions: FileOptions(contentType: contentType, upsert: false),
+              );
+              await widget.api.attachWalletDepositProof(deposit['id'].toString(), objectPath);
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.walletProofAttached)));
+            }
+          }
+          await refresh();
+        }
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not submit deposit: $e')));
+      } finally {
+        if (mounted) setState(() => submittingDeposit = false);
+      }
+    }
+    bank.dispose(); sender.dispose(); last4.dispose(); reference.dispose(); amount.dispose();
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('${AppLocalizations.of(context)!.walletUnavailable}: ${snapshot.error}'),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: refresh, child: Text(AppLocalizations.of(context)!.tryAgain)),
+      ])));
+      final wallet = snapshot.data!;
+      final balance = ((wallet['balance_minor'] as num? ?? 0) / 100).toStringAsFixed(2);
+      final entries = List<dynamic>.from(wallet['entries'] ?? const []);
+      final deposits = List<dynamic>.from(wallet['deposits'] ?? const []);
+      final instructions = wallet['deposit_instructions'] is Map ? Map<String, dynamic>.from(wallet['deposit_instructions']) : null;
+      return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(AppLocalizations.of(context)!.availableWalletBalance),
+          const SizedBox(height: 8),
+          Text('${wallet['currency']} $balance', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
+          const SizedBox(height: 8),
+          Text(wallet['notice']?.toString() ?? AppLocalizations.of(context)!.walletDepositVerificationNotice),
+        ]))),
+        if (instructions != null) Card(child: ListTile(
+          leading: const Icon(Icons.account_balance, color: brandGreen),
+          title: Text(instructions['bank_name']?.toString() ?? ''),
+          subtitle: Text('${instructions['account_name']}\\n${instructions['account_number']}'),
+          isThreeLine: true,
+        )),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: submittingDeposit || wallet['funding_enabled'] != true ? null : requestDeposit,
+          icon: submittingDeposit ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+          label: Text(AppLocalizations.of(context)!.walletDepositButton),
+        ),
+        const SizedBox(height: 16),
+        Text(AppLocalizations.of(context)!.walletDepositButton, style: Theme.of(context).textTheme.titleLarge),
+        if (deposits.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
+        ...deposits.map((raw) {
+          final d = Map<String, dynamic>.from(raw as Map);
+          final amount = ((d['amount_minor'] as num) / 100).toStringAsFixed(2);
+          final status = d['status'] == 'pending' ? AppLocalizations.of(context)!.walletDepositPending : d['status'].toString();
+          return Card(child: ListTile(
+            leading: Icon(d['status'] == 'approved' ? Icons.check_circle : d['status'] == 'rejected' ? Icons.cancel : Icons.hourglass_top, color: d['status'] == 'approved' ? brandGreen : Colors.orange),
+            title: Text('${d['currency']} $amount • $status'),
+            subtitle: Text('${d['sender_bank_name']} • ${d['transfer_reference']}'),
+          ));
+        }),
+        const SizedBox(height: 16),
+        Text(AppLocalizations.of(context)!.walletHistory, style: Theme.of(context).textTheme.titleLarge),
+        if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(AppLocalizations.of(context)!.noWalletTransactions))),
+        ...entries.map((raw) {
+          final entry = Map<String, dynamic>.from(raw as Map);
+          final amount = ((entry['amount_minor'] as num) / 100).toStringAsFixed(2);
+          final credit = entry['direction'] == 'credit';
+          final date = DateFormat.yMMMd().add_jm().format(DateTime.parse(entry['created_at']).toLocal());
+          return Card(child: ListTile(
+            leading: Icon(credit ? Icons.south_west : Icons.north_east, color: credit ? brandGreen : Colors.orange),
+            title: Text('${credit ? '+' : '-'}${entry['currency']} $amount'),
+            subtitle: Text('${entry['reference_type']} • ${entry['reference_id']}\\n$date'),
+          ));
+        }),
+        const SizedBox(height: 12),
+        Text(AppLocalizations.of(context)!.walletServicesDisabled, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      ]));
+    },
+  );
+}
+
+
 class CallCenterAssistancePage extends StatefulWidget {
   const CallCenterAssistancePage({super.key, required this.api});
   final ApiClient api;
