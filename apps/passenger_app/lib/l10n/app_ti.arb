@@ -303,5 +303,8 @@
   "walletDepositPending": "ምርመራ ይጽበ",
   "walletPayBooking": "ብዋሌት ክፈል",
   "walletBookingPaid": "ቦታ ምሕዛዝ ብዋሌት ተኸፊሉ",
-  "walletInsufficientBalance": "ኣብ ዋሌት ዝኣክል ቀሪ ገንዘብ የለን"
+  "walletInsufficientBalance": "ኣብ ዋሌት ዝኣክል ቀሪ ገንዘብ የለን",
+  "walletAttachProofPrompt": "ናይ ባንኪ ደረሰኝ ሕጂ ክትውስኽ ትደሊ ዶ?",
+  "walletAttachProofAction": "ደረሰኝ ወስኽ",
+  "walletProofAttached": "ደረሰኝ ብዓወት ተወሲኹ።"
 }
