@@ -291,5 +291,17 @@
   "requestPending": "በመጠባበቅ ላይ",
   "requestInProgress": "በሂደት ላይ",
   "requestCompleted": "ተጠናቋል",
-  "requestRejected": "ውድቅ ተደርጓል"
+  "requestRejected": "ውድቅ ተደርጓል",
+  "walletDepositButton": "በባንክ ዝውውር ገንዘብ ያክሉ",
+  "walletSenderBank": "የላኪ ባንክ",
+  "walletSenderName": "የላኪ ስም",
+  "walletSenderLast4": "የላኪ ሂሳብ የመጨረሻ 4 ቁጥሮች",
+  "walletTransferReference": "የባንክ ዝውውር ማጣቀሻ",
+  "walletDepositAmount": "የተቀማጭ መጠን (ብር)",
+  "walletSubmitDeposit": "ለግምገማ ያስገቡ",
+  "walletDepositVerificationNotice": "ዝውውሩ በኦፕሬተር ወይም በአስተዳዳሪ ከተረጋገጠ በኋላ ብቻ ቦርሳዎ ይጨምራል።",
+  "walletDepositPending": "ግምገማ በመጠባበቅ ላይ",
+  "walletPayBooking": "በቦርሳ ይክፈሉ",
+  "walletBookingPaid": "ቦታ ማስያዣው ከቦርሳ ተከፍሏል",
+  "walletInsufficientBalance": "በቦርሳው በቂ ቀሪ ሂሳብ የለም"
 }
