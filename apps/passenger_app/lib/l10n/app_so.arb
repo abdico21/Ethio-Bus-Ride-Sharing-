@@ -306,5 +306,22 @@
   "walletInsufficientBalance": "Haraaga wallet-ka kuma filna",
   "walletAttachProofPrompt": "Ma rabtaa inaad hadda ku lifaaqdo rasiidka wareejinta bangiga?",
   "walletAttachProofAction": "Ku lifaaq rasiid",
-  "walletProofAttached": "Rasiidka si guul leh ayaa loo lifaaqay."
+  "walletProofAttached": "Rasiidka si guul leh ayaa loo lifaaqay.",
+  "bookingReceiptTitle": "Rasiidka lacag bixinta booking-ka",
+  "bookingReceiptAfterApproval": "Rasiidka booking-ka si toos ah ayaa loo abuuraa marka lacag bixinta la xaqiijiyo.",
+  "shareBookingReceipt": "Wadaag rasiidka",
+  "receiptPassenger": "Rakaab",
+  "receiptBookingId": "Aqoonsiga booking-ka",
+  "receiptTicketCode": "Koodhka tigidhka",
+  "receiptRoute": "Jidka",
+  "receiptDeparture": "Waqtiga bixitaanka",
+  "receiptSeat": "Kursiga",
+  "receiptPaymentMethod": "Habka lacag bixinta",
+  "receiptPaymentReference": "Tixraaca lacag bixinta",
+  "receiptAmountPaid": "Lacagta la bixiyay",
+  "receiptPaidAt": "Waqtiga la bixiyay",
+  "receiptWallet": "Wallet",
+  "receiptBankTransfer": "Wareejin bangi",
+  "receiptNotAvailable": "Lama heli karo",
+  "ticketReadyNotice": "Tigidhkaaga iyo QR boarding pass-ka waa diyaar."
 }
