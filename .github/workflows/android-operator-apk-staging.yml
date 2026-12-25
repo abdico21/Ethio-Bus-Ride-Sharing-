@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-operator-apk:
     if: github.ref == 'refs/heads/staging'
-    name: Build staging Operator APK (existing installed package)
+    name: Build staging Operator APK (v3 package)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -55,9 +55,9 @@ jobs:
 
       - name: Generate Android platform files with isolated staging ID
         working-directory: apps/operator_app
-        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_operator .
+        run: flutter create --platforms=android --org et.ethiobus.staging --project-name ethio_bus_operator_v3 .
 
-      - name: Preserve installed Operator Android application ID
+      - name: Set Operator v3 Android application ID
         working-directory: apps/operator_app
         shell: bash
         run: |
@@ -69,11 +69,11 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator(?:_v3)?"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
           if count != 1:
-              raise SystemExit('Could not safely replace the expected staging applicationId')
+              raise SystemExit('Could not safely set Operator v3 staging applicationId')
           path.write_text(source)
-          print('Preserved applicationId et.ethiobus.staging.ethio_bus_operator')
+          print('Set applicationId et.ethiobus.staging.ethio_bus_operator_v3')
           PY
 
       - name: Configure Supabase email confirmation deep link
@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator"' android/app
+          grep -R --include='build.gradle*' -E 'applicationId[[:space:]]*=?[[:space:]]*"et.ethiobus.staging.ethio_bus_operator_v3"' android/app
           grep -q 'et.ethiobus.staging.operator' android/app/src/main/AndroidManifest.xml
           echo "Verified isolated application ID and Supabase callback scheme."
 
