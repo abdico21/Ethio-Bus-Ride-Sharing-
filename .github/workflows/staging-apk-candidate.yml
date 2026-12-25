@@ -96,6 +96,11 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
 
+      - name: Install image tooling for launcher icon generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes imagemagick
+
       - name: Apply the supplied role-specific app launcher icon
         run: |
           set -euo pipefail
