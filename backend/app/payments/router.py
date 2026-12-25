@@ -7,6 +7,7 @@ No provider is configured by default, so checkout returns HTTP 503 safely.
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import datetime, timezone
 from typing import Any, Callable
 from uuid import UUID
@@ -21,6 +22,8 @@ from .registry import PaymentProviderRegistry
 from .validation import validate_idempotency_key, validate_provider_code
 from app.core.config import settings
 from app.tickets.service import issue_ticket_for_confirmed_booking
+
+logger = logging.getLogger(__name__)
 
 
 def _successful_payment_reconciliation_code(booking_status: str | None) -> str | None:
@@ -364,6 +367,7 @@ def create_payment_router(
             if not exists.scalar():
                 raise HTTPException(404, "Uploaded proof image was not found in private storage")
 
+            review_stage = "update_submission_review"
             await db.execute(text("""
                 update public.bank_transfer_submissions
                 set proof_object_path = :object_path, updated_at = now()
@@ -426,6 +430,7 @@ def create_payment_router(
         operator_id = user_id_getter(principal)
         roles = principal.get("roles", []) if isinstance(principal, dict) else getattr(principal, "roles", [])
         is_admin = "admin" in roles
+        review_stage = "load_submission_references"
         try:
             # Discover immutable foreign keys without locks, then acquire rows
             # in the shared ticket -> booking -> payment -> submission order.
@@ -438,20 +443,25 @@ def create_payment_router(
             if not refs:
                 raise HTTPException(404, "Bank transfer submission not found for your operator")
 
+            review_stage = "lock_existing_ticket"
             await db.execute(text("""
                 select id from public.tickets where booking_id = :booking_id for update
             """), {"booking_id": refs["booking_id"]})
+            review_stage = "lock_booking"
             await db.execute(text("""
                 select id from public.bookings where id = :booking_id for update
             """), {"booking_id": refs["booking_id"]})
+            review_stage = "lock_payment"
             await db.execute(text("""
                 select id from public.payments where id = :payment_id for update
             """), {"payment_id": refs["payment_id"]})
+            review_stage = "lock_submission"
             await db.execute(text("""
                 select id from public.bank_transfer_submissions where id = :id for update
             """), {"id": str(submission_id)})
 
             # Re-read state after all locks are held; never decide from the hint.
+            review_stage = "reload_review_state"
             result = await db.execute(text("""
                 select s.id::text as id, s.payment_id::text as payment_id,
                        s.booking_id::text as booking_id, s.status as submission_status,
@@ -481,18 +491,22 @@ def create_payment_router(
                     raise HTTPException(409, "Bank-transfer review window expired; do not confirm this transfer as a ticket")
                 if row["trip_status"] not in {"scheduled", "boarding"} or row["departure_at"] <= datetime.now(timezone.utc):
                     raise HTTPException(409, "Trip is no longer accepting payment")
+                review_stage = "mark_payment_succeeded"
                 await db.execute(text("""
                     update public.payments set status = 'succeeded', updated_at = now()
                     where id = :payment_id and status::text = 'pending'
                 """), {"payment_id": row["payment_id"]})
+                review_stage = "confirm_booking"
                 await db.execute(text("""
                     update public.bookings set status = 'confirmed', updated_at = now()
                     where id = :booking_id and status::text = 'pending'
                 """), {"booking_id": row["booking_id"]})
+                review_stage = "issue_ticket"
                 await issue_ticket_for_confirmed_booking(
                     db, booking_id=row["booking_id"], signing_secret=settings.ticket_signing_secret
                 )
             else:
+                review_stage = "mark_payment_failed"
                 await db.execute(text("""
                     update public.payments set status = 'failed', updated_at = now()
                     where id = :payment_id and status::text = 'pending'
@@ -504,12 +518,14 @@ def create_payment_router(
                 where id = :id and status = 'pending'
             """), {"decision": body.decision, "note": body.review_note.strip(),
                    "reviewer": str(operator_id), "id": str(submission_id)})
+            review_stage = "write_audit_log"
             await db.execute(text("""
                 insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
                 values (:actor, 'bank_transfer.reviewed', 'bank_transfer_submission', :id,
                         jsonb_build_object('decision', :decision, 'review_note', :note))
             """), {"actor": str(operator_id), "id": str(submission_id),
                    "decision": body.decision, "note": body.review_note.strip()})
+            review_stage = "commit_review_transaction"
             await db.commit()
             return {"id": str(submission_id), "status": body.decision,
                     "ticket_issued": body.decision == "approved"}
@@ -517,6 +533,10 @@ def create_payment_router(
             await db.rollback()
             raise
         except Exception as exc:
+            logger.exception(
+                "Bank-transfer review failed: stage=%s submission_id=%s decision=%s error_type=%s",
+                review_stage, str(submission_id), body.decision, type(exc).__name__,
+            )
             await db.rollback()
             raise HTTPException(503, "Unable to review bank transfer") from exc
 
