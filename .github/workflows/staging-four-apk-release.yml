@@ -152,6 +152,12 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
 
+      - name: Apply the supplied role-specific app launcher icon
+        run: |
+          set -euo pipefail
+          command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1 || { echo "::error::ImageMagick is required to render launcher icon density assets."; exit 1; }
+          python3 .github/scripts/apply_staging_app_icon.py "${{ matrix.app }}" "${{ matrix.path }}"
+
       - name: Configure Passenger auth callback
         if: matrix.app == 'passenger'
         run: python3 .github/scripts/patch_passenger_auth.py
@@ -163,26 +169,6 @@ jobs:
       - name: Configure Operator auth callback
         if: matrix.app == 'operator'
         run: python3 .github/scripts/patch_operator_auth.py
-
-      - name: Set Operator v3 Android package ID
-        if: matrix.app == 'operator'
-        working-directory: ${{ matrix.path }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
-          if len(files) != 1:
-              raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
-          path = files[0]
-          source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator(?:_v3)?"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
-          if count != 1:
-              raise SystemExit('Could not safely set Operator v3 staging applicationId')
-          path.write_text(source)
-          PY
 
       - name: Apply Android release lint compatibility patch
         run: python3 .github/scripts/disable_android_release_lint.py "${{ matrix.path }}/android/app"

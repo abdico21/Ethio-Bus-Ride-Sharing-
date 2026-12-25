@@ -96,6 +96,18 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
 
+      - name: Install image tooling for launcher icon generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes imagemagick
+
+      - name: Apply the supplied role-specific app launcher icon
+        run: |
+          set -euo pipefail
+          command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1 || { echo "::error::ImageMagick is required to render launcher icon density assets."; exit 1; }
+          role="$(printf '%s' "${{ matrix.label }}" | tr '[:upper:]' '[:lower:]')"
+          python3 .github/scripts/apply_staging_app_icon.py "$role" "${{ matrix.path }}"
+
       - name: Configure app auth callback
         shell: bash
         run: |
@@ -104,21 +116,6 @@ jobs:
             Driver) python3 .github/scripts/patch_driver_auth.py ;;
             Operator) python3 .github/scripts/patch_operator_auth.py ;;
           esac
-
-      - name: Set Operator v3 Android package ID
-        if: matrix.label == 'Operator'
-        working-directory: ${{ matrix.path }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          files = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
-          if len(files) != 1: raise SystemExit(f'Expected one app Gradle file, got {len(files)}')
-          path = files[0]
-          source, count = re.subn(r'(applicationId\\s*=?\\s*)["\\']et\\.ethiobus\\.staging\\.ethio_bus_operator(?:_v3)?["\\']', r'\\1"et.ethiobus.staging.ethio_bus_operator_v3"', path.read_text(), count=1)
-          if count != 1: raise SystemExit('Could not safely set Operator v3 applicationId')
-          path.write_text(source)
-          PY
 
       - name: Apply Android release lint compatibility patch
         run: python3 .github/scripts/disable_android_release_lint.py "${{ matrix.path }}/android/app"

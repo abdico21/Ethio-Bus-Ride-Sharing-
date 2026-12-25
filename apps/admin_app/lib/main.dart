@@ -46,7 +46,8 @@ Future<void> authenticateWithPhonePassword({
   await Supabase.instance.client.auth.setSession(refreshToken);
 }
 
-const green = Color(0xff0F6F3A);
+// Ruby brand identity with the Admin logo's purple role accent.
+const green = Color(0xff6B21A8);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
