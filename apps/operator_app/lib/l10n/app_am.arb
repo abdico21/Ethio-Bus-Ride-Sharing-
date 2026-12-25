@@ -226,5 +226,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletDepositReviewTitle": "የዋሌት ተቀማጭ ግምገማ",
+  "walletDepositVerifyNotice": "ከማጽደቅዎ በፊት የዝውውር ማጣቀሻውንና ትክክለኛውን መጠን ከባንክ መዝገብ ጋር ያረጋግጡ። ማጽደቅ የተሳፋሪውን ዋሌት ይጨምራል።",
+  "walletDepositReviewNote": "የግምገማ ማስታወሻ",
+  "walletDepositApproveCredit": "አጽድቅና ዋሌት ጨምር",
+  "walletDepositReject": "ውድቅ አድርግ",
+  "walletDepositNoPending": "በመጠባበቅ ላይ ያሉ የዋሌት ተቀማጮች የሉም።",
+  "walletDepositViewProof": "የዝውውር ማስረጃ ክፈት",
+  "walletDepositProofTitle": "የግል የዋሌት ተቀማጭ ማስረጃ",
+  "walletDepositProofClose": "ዝጋ",
+  "walletDepositReviewFailed": "የዋሌት ተቀማጭ ግምገማ አልተሳካም",
+  "walletDepositApprovedNotice": "ተቀማጩ ጸድቋል፤ ዋሌቱ ተጨምሯል።",
+  "walletDepositRejectedNotice": "ተቀማጩ ውድቅ ተደርጓል።",
+  "walletDepositReference": "ማጣቀሻ",
+  "walletDepositSenderAccount": "የላኪ ሂሳብ መጨረሻ",
+  "walletDepositSender": "ላኪ"
 }
