@@ -70,7 +70,7 @@ jobs:
           - app: operator
             label: Operator
             path: apps/operator_app
-            project: ethio_bus_operator
+            project: ethio_bus_operator_v3
             artifact: ethio-bus-operator-staging
           - app: admin
             label: Admin
@@ -150,7 +150,7 @@ jobs:
         if: matrix.app == 'operator'
         run: python3 .github/scripts/patch_operator_auth.py
 
-      - name: Preserve installed Operator package ID
+      - name: Set Operator v3 Android package ID
         if: matrix.app == 'operator'
         working-directory: ${{ matrix.path }}
         shell: bash
@@ -164,9 +164,9 @@ jobs:
               raise SystemExit(f'Expected exactly one app Gradle file, found {len(files)}')
           path = files[0]
           source = path.read_text()
-          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator"', r'\1"et.ethiobus.staging.ethio_bus_operator"', source, count=1)
+          source, count = re.subn(r'(applicationId\s*=?\s*)"et\.ethiobus\.staging\.ethio_bus_operator(?:_v3)?"', r'\1"et.ethiobus.staging.ethio_bus_operator_v3"', source, count=1)
           if count != 1:
-              raise SystemExit('Could not safely set the expected Operator staging applicationId')
+              raise SystemExit('Could not safely set Operator v3 staging applicationId')
           path.write_text(source)
           PY
 
