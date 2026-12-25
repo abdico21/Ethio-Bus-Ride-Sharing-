@@ -921,13 +921,152 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
   }
 }
 
-class TicketsPage extends StatefulWidget { const TicketsPage({super.key, required this.api}); final ApiClient api; @override State<TicketsPage> createState() => _TicketsPageState(); }
-class _TicketsPageState extends State<TicketsPage> { late Future<List<dynamic>> future = widget.api.tickets(); @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
-  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
-  final items = snapshot.data ?? []; if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
-  return RefreshIndicator(onRefresh: () async => setState(() => future = widget.api.tickets()), child: ListView(children: items.map((e) { final t = Map<String, dynamic>.from(e); return Card(margin: const EdgeInsets.all(12), child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), if (t['revoked_at'] == null) QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190) else Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)), Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • ${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}'), Text('${AppLocalizations.of(context)!.departureLabel}: ${t['departure_at'] ?? '—'}'), Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))]))); }).toList()));
-}); }
+class TicketsPage extends StatefulWidget {
+  const TicketsPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<TicketsPage> createState() => _TicketsPageState();
+}
 
+class _TicketsPageState extends State<TicketsPage> {
+  late Future<List<dynamic>> future = widget.api.tickets();
+  final Set<String> sharing = {};
+
+  Future<void> refresh() async {
+    final next = widget.api.tickets();
+    setState(() => future = next);
+    await next;
+  }
+
+  Future<void> shareReceipt(Map<String, dynamic> ticket) async {
+    final id = ticket['id'].toString();
+    if (sharing.contains(id)) return;
+    setState(() => sharing.add(id));
+    try {
+      final l = AppLocalizations.of(context)!;
+      final doc = pw.Document();
+      final method = ticket['payment_method'] == 'wallet'
+          ? l.receiptWallet
+          : ticket['payment_method'] == 'bank_transfer'
+              ? l.receiptBankTransfer
+              : ticket['payment_method']?.toString() ?? l.receiptNotAvailable;
+      final departure = ticket['departure_at'] == null
+          ? l.receiptNotAvailable
+          : DateFormat.yMMMd().add_jm().format(DateTime.parse(ticket['departure_at']).toLocal());
+      final paidAt = ticket['paid_at'] == null
+          ? l.receiptNotAvailable
+          : DateFormat.yMMMd().add_jm().format(DateTime.parse(ticket['paid_at']).toLocal());
+      final amount = '${ticket['currency']} ${((ticket['amount_minor'] as num) / 100).toStringAsFixed(2)}';
+      final route = '${ticket['origin_city'] ?? l.receiptNotAvailable} → ${ticket['destination_city'] ?? l.receiptNotAvailable}';
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('Ethio Bus Ride Sharing', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 6),
+            pw.Text(l.bookingReceiptTitle, style: const pw.TextStyle(fontSize: 17)),
+            pw.SizedBox(height: 18),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400), borderRadius: pw.BorderRadius.circular(8)),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                _receiptPdfRow(l.receiptPassenger, ticket['passenger_name']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptBookingId, ticket['booking_id'].toString()),
+                _receiptPdfRow(l.receiptTicketCode, ticket['public_ticket_code'].toString()),
+                _receiptPdfRow(l.receiptRoute, route),
+                _receiptPdfRow(l.receiptDeparture, departure),
+                _receiptPdfRow(l.receiptSeat, ticket['seat_code']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptPaymentMethod, method),
+                _receiptPdfRow(l.receiptPaymentReference, ticket['payment_reference']?.toString() ?? l.receiptNotAvailable),
+                _receiptPdfRow(l.receiptAmountPaid, amount),
+                _receiptPdfRow(l.receiptPaidAt, paidAt),
+              ]),
+            ),
+            pw.SizedBox(height: 20),
+            pw.Center(child: pw.BarcodeWidget(
+              barcode: pw.Barcode.qrCode(),
+              data: ticket['qr_payload'].toString(),
+              width: 130,
+              height: 130,
+            )),
+            pw.SizedBox(height: 8),
+            pw.Center(child: pw.Text(l.keepQrPrivate, textAlign: pw.TextAlign.center, style: const pw.TextStyle(fontSize: 9))),
+            pw.Spacer(),
+            pw.Divider(),
+            pw.Text(l.ticketReadyNotice, style: const pw.TextStyle(fontSize: 10)),
+            pw.Text('Generated by Ethio Bus Ride Sharing', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+          ],
+        ),
+      ));
+      final bytes = await doc.save();
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'Ethio-Bus-Receipt-${ticket['public_ticket_code']}.pdf',
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: $e')));
+    } finally {
+      if (mounted) setState(() => sharing.remove(id));
+    }
+  }
+
+  @override Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotLoadTickets}: ${snapshot.error}'));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.noTicketsYet)));
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(children: items.map((raw) {
+          final t = Map<String, dynamic>.from(raw as Map);
+          final amount = '${t['currency']} ${((t['amount_minor'] as num) / 100).toStringAsFixed(2)}';
+          final departure = t['departure_at'] == null ? AppLocalizations.of(context)!.receiptNotAvailable : DateFormat.yMMMd().add_jm().format(DateTime.parse(t['departure_at']).toLocal());
+          final id = t['id'].toString();
+          return Card(
+            margin: const EdgeInsets.all(12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                Text('${AppLocalizations.of(context)!.ticketCodeLabel} • ${t['public_ticket_code']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                if (t['revoked_at'] == null)
+                  QrImageView(data: t['qr_payload'], version: QrVersions.auto, size: 190)
+                else
+                  Text(AppLocalizations.of(context)!.ticketRevoked, style: const TextStyle(color: Colors.red)),
+                Text('${AppLocalizations.of(context)!.seatLabel} ${t['seat_code'] ?? '—'} • $amount'),
+                Text('${AppLocalizations.of(context)!.departureLabel}: $departure'),
+                const SizedBox(height: 8),
+                if (t['booking_status'] == 'confirmed' && t['revoked_at'] == null)
+                  FilledButton.icon(
+                    onPressed: sharing.contains(id) ? null : () => shareReceipt(t),
+                    icon: sharing.contains(id)
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(AppLocalizations.of(context)!.shareBookingReceipt),
+                  ),
+                Text(AppLocalizations.of(context)!.keepQrPrivate, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
+          );
+        }).toList()),
+      );
+    },
+  );
+}
+
+pw.Widget _receiptPdfRow(String label, String value) => pw.Padding(
+  padding: const pw.EdgeInsets.symmetric(vertical: 4),
+  child: pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.SizedBox(width: 125, child: pw.Text(label, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9))),
+      pw.Expanded(child: pw.Text(value, style: const pw.TextStyle(fontSize: 9))),
+    ],
+  ),
+);
 
 class NotificationsPage extends StatefulWidget { const NotificationsPage({super.key, required this.api}); final ApiClient api; @override State<NotificationsPage> createState() => _NotificationsPageState(); }
 class _NotificationsPageState extends State<NotificationsPage> {
