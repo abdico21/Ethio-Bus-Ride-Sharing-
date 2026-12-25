@@ -103,16 +103,30 @@ async def get_my_wallet(
             limit 20
         """), {"user_id": str(user["user_id"])})
         await session.commit()
+        funding_enabled = bool(
+            settings.bank_transfer_submissions_enabled
+            and settings.bank_transfer_bank_name.strip()
+            and settings.bank_transfer_account_name.strip()
+            and settings.bank_transfer_account_number.strip()
+        )
         return {
             "wallet_account_id": account["id"],
             "currency": "ETB",
             "balance_minor": int(balance_result.scalar_one()),
             "entries": [dict(row) for row in entries_result.mappings().all()],
             "deposits": [dict(row) for row in deposits_result.mappings().all()],
-            "funding_enabled": True,
+            "funding_enabled": funding_enabled,
+            "deposit_instructions": ({
+                "bank_name": settings.bank_transfer_bank_name,
+                "account_name": settings.bank_transfer_account_name,
+                "account_number": settings.bank_transfer_account_number,
+            } if funding_enabled else None),
             "withdrawals_enabled": False,
             "transfers_enabled": False,
-            "notice": "Bank-transfer deposits are credited only after operator or administrator approval.",
+            "notice": (
+                "Bank-transfer deposits are credited only after operator or administrator approval."
+                if funding_enabled else "Wallet deposits are temporarily unavailable until receiving bank details are configured."
+            ),
         }
     except HTTPException:
         await session.rollback()
@@ -129,6 +143,13 @@ async def create_wallet_deposit(
     session: AsyncSession = Depends(get_session),
 ):
     """Create a pending bank-transfer deposit request; never credit the wallet here."""
+    if not (
+        settings.bank_transfer_submissions_enabled
+        and settings.bank_transfer_bank_name.strip()
+        and settings.bank_transfer_account_name.strip()
+        and settings.bank_transfer_account_number.strip()
+    ):
+        raise HTTPException(503, "Wallet bank-transfer deposits are not configured")
     try:
         result = await session.execute(text("""
             insert into public.wallet_deposit_requests
