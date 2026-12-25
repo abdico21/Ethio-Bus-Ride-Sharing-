@@ -306,5 +306,22 @@
   "walletInsufficientBalance": "Walletih lacag ku filta male",
   "walletAttachProofPrompt": "Bank transfer receipt add ku rabtaa?",
   "walletAttachProofAction": "Receipt add",
-  "walletProofAttached": "Receipt si fiican u addime."
+  "walletProofAttached": "Receipt si fiican u addime.",
+  "bookingReceiptTitle": "Booking payment receipt",
+  "bookingReceiptAfterApproval": "Booking receipt payment xaqiijimeh addat si otomatik abte.",
+  "shareBookingReceipt": "Receipt share",
+  "receiptPassenger": "Passenger",
+  "receiptBookingId": "Booking ID",
+  "receiptTicketCode": "Ticket code",
+  "receiptRoute": "Route",
+  "receiptDeparture": "Departure",
+  "receiptSeat": "Seat",
+  "receiptPaymentMethod": "Payment method",
+  "receiptPaymentReference": "Payment reference",
+  "receiptAmountPaid": "Amount paid",
+  "receiptPaidAt": "Paid at",
+  "receiptWallet": "Wallet",
+  "receiptBankTransfer": "Bank transfer",
+  "receiptNotAvailable": "Not available",
+  "ticketReadyNotice": "Ticket kee ak QR boarding pass kee diyaar."
 }
