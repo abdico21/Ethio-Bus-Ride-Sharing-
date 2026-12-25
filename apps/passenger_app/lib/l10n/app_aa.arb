@@ -291,5 +291,17 @@
   "requestPending": "Gexxam faxximta",
   "requestInProgress": "Gexsih addat",
   "requestCompleted": "Gexsime",
-  "requestRejected": "Oggoote"
+  "requestRejected": "Oggoote",
+  "walletDepositButton": "Bankih xawishil lacag ku dabal",
+  "walletSenderBank": "Xawish banki",
+  "walletSenderName": "Xawish le num",
+  "walletSenderLast4": "Xawish le accountih ugu dambayta 4 lambar",
+  "walletTransferReference": "Bank xawish reference",
+  "walletDepositAmount": "Deposit amount (ETB)",
+  "walletSubmitDeposit": "Reviewih u gudub",
+  "walletDepositVerificationNotice": "Wallet kee xawish operator hinnay admin xaqiijiyyaahak lakal qofa ku dabalta.",
+  "walletDepositPending": "Review sugta",
+  "walletPayBooking": "Walletih ku bixi",
+  "walletBookingPaid": "Booking walletih ku bixime",
+  "walletInsufficientBalance": "Walletih lacag ku filta male"
 }
