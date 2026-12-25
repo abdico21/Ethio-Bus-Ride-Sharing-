@@ -55,7 +55,8 @@ Future<void> authenticateWithPhonePassword({
   await Supabase.instance.client.auth.setSession(refreshToken);
 }
 
-const brandGreen = Color(0xff0F6F3A);
+// Ruby brand identity with the Passenger logo's ruby-red role accent.
+const brandGreen = Color(0xffC8102E);
 const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
 
 Future<void> main() async {

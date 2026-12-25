@@ -218,7 +218,7 @@ class _DriverAppState extends State<DriverApp> {
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: driverNavigatorKey,
     title: 'Ethio Bus Driver',
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0F6F3A)), useMaterial3: true),
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff1746A2)), useMaterial3: true),
     localizationsDelegates: [
       const _FallbackMaterialLocalizationsDelegate(),
       GlobalWidgetsLocalizations.delegate,
