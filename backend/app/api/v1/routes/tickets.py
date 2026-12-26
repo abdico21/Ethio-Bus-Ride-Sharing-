@@ -73,8 +73,12 @@ async def list_my_tickets(
                      where wj.reference_type = 'booking_payment'
                        and wj.reference_id = b.id::text
                    ) then 'wallet' else coalesce(successful_payment.provider, 'unknown') end as payment_method,
-                   transfer.transfer_reference as payment_reference,
-                   coalesce(successful_payment.updated_at, t.issued_at) as paid_at
+                   coalesce(
+                     transfer.transfer_reference,
+                     wallet_payment.id::text,
+                     successful_payment.provider_reference
+                   ) as payment_reference,
+                   coalesce(successful_payment.updated_at, wallet_payment.created_at, t.issued_at) as paid_at
             from public.tickets t
             join public.bookings b on b.id = t.booking_id
             left join public.trip_seats ts on ts.id = b.seat_id
@@ -86,13 +90,21 @@ async def list_my_tickets(
             left join public.stations destination_station on destination_station.id = route.destination_station_id
             left join public.cities destination_city on destination_city.id = destination_station.city_id
             left join lateral (
-              select p.id, p.provider, p.updated_at
+              select p.id, p.provider, p.provider_reference, p.updated_at
               from public.payments p
               where p.booking_id = b.id and p.status::text = 'succeeded'
               order by p.updated_at desc limit 1
             ) successful_payment on true
             left join public.bank_transfer_submissions transfer
               on transfer.payment_id = successful_payment.id and transfer.status = 'approved'
+            left join lateral (
+              select wj.id, wj.created_at
+              from public.wallet_journals wj
+              where wj.reference_type = 'booking_payment'
+                and wj.reference_id = b.id::text
+              order by wj.created_at desc
+              limit 1
+            ) wallet_payment on true
             where b.passenger_user_id = :user_id
               and b.status::text = 'confirmed'
             order by t.issued_at desc
