@@ -323,6 +323,11 @@ async def pay_booking_from_wallet(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=128),
 ):
     """Atomically debit wallet, confirm the owned booking, and issue its signed ticket."""
+    if len((settings.ticket_signing_secret or "").encode("utf-8")) < 32:
+        raise HTTPException(
+            503,
+            "Ticket issuance is not configured; wallet payment is temporarily unavailable.",
+        )
     try:
         booking_result = await session.execute(text("""
             select b.id::text as id, b.passenger_user_id::text as passenger_user_id,
