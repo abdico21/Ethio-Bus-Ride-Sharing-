@@ -213,7 +213,17 @@ class PassengerTicketReadSession:
 
     async def execute(self, statement, params):
         self.calls.append((str(statement), params))
-        return type("Result", (), {"mappings": lambda _self: ListMappings(self.rows)})()
+        # The endpoint first checks for paid bookings missing tickets, then
+        # reads the passenger's issued tickets. This fixture has no missing
+        # tickets, so return an empty first result and the fixture rows second.
+        rows = [] if len(self.calls) == 1 else self.rows
+        return type("Result", (), {"mappings": lambda _self: ListMappings(rows)})()
+
+    async def commit(self):
+        return None
+
+    async def rollback(self):
+        return None
 
 
 @pytest.mark.asyncio
