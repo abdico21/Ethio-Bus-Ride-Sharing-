@@ -13,9 +13,19 @@ bus operator ticketing, and administration.
 - `.github/workflows/`: CI workflows
 
 ## Current status
-This repository is an active development starter. It is not yet a production-ready transport
-service. Real payment collection, live dispatch, GPS tracking, ticket validation,
-monitoring, backups, and security reviews must be implemented and tested before launch.
+This repository is an actively developed staging platform with four Flutter Android apps:
+Passenger, Driver, Operator, and Admin. The automated GitHub Actions pipeline published
+staging Release 61 on 2026-12-26, including four signed APKs and SHA-256 manifests.
+The staging backend is deployed on Render Free and the dedicated Supabase staging database
+is healthy. Staging releases are not production releases; production remains separate and
+must not be changed by staging workflows.
+
+The platform includes passenger booking, driver/operator trip operations, admin review,
+manual Ethiopian bank-transfer review, wallet foundations, signed QR tickets, PDF receipts,
+and six language catalogs (English, Amharic, Afaan Oromo, Tigrinya, Somali, Afar).
+No live Telebirr, CBE, or Chapa payment gateway is enabled. SMS/email delivery, push
+notification delivery, shared-ride matching, monitoring, backups, and production security
+readiness require separate verification or completion before public launch.
 
 ## Prerequisites
 - Flutter stable SDK
@@ -36,10 +46,11 @@ uvicorn app.main:app --reload
 API docs: http://127.0.0.1:8000/docs
 
 ## Flutter applications
-The repository currently contains initial source projects in `apps/passenger_app`,
-`apps/driver_app`, `apps/operator_app`, and `apps/admin_app`. Run `flutter pub get`
-and `flutter analyze` from each app directory. These source projects still require
-Android build and real-device validation; see `apps/README.md`.
+The repository contains four Flutter Android apps in `apps/passenger_app`,
+`apps/driver_app`, `apps/operator_app`, and `apps/admin_app`. Release 61 has been
+built and published as a staging prerelease. Use the official assets in the
+[Release 61 page](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-61).
+New releases still require physical-device acceptance testing before production consideration.
 
 ## Security
 Never commit `.env`, Supabase service-role keys, Firebase service-account JSON,
@@ -53,7 +64,7 @@ The source now includes booking-scoped messaging for the passenger who owns a co
 ## Current implementation status
 
 - Dedicated Supabase project: created and healthy (`dsfgquxloatkaewcrobl`).
-- Database foundation: the dedicated Ethio Bus Supabase project is currently ACTIVE_HEALTHY. Its live migration history contains 29 entries through `20261212123624` (`harden_trip_reminder_trigger_search_path`), including tracking, notifications, messages, reminders, incidents, bank-transfer review, and later security hardening. The public schema has 31 base tables and all inspected tables have RLS enabled. Verify the migration history before applying anything; do not reapply recorded migrations.
+- Database foundation: the dedicated Ethio Bus Supabase staging project is currently ACTIVE_HEALTHY. The live migration ledger contains 34 entries and the public schema has 37 base tables, all with RLS enabled. Three migration filenames are being reconciled with the already-applied staging ledger in PR #123; no database migration is being re-applied. Always compare the repository migration versions with the live ledger before applying changes.
 - Signup: new Supabase Auth users receive a default passenger profile and passenger role.
 - Security: profile status and role assignments cannot be changed by ordinary authenticated clients; wallet journals are append-only and balanced at transaction commit.
 - FastAPI authentication: Supabase JWT verification through the project's JWKS endpoint.
@@ -61,7 +72,7 @@ The source now includes booking-scoped messaging for the passenger who owns a co
 - Account access: pending passengers can browse routes and trips; suspended and rejected accounts are blocked. Role-specific and state-changing operations use a stricter active-account requirement; the user's own profile endpoint remains available to show account status.
 - Read APIs: `GET /api/v1/users/me`, `GET /api/v1/transport/routes`, `GET /api/v1/transport/trips`, and `GET /api/v1/transport/cities`.
 - Compatibility: `GET /api/v1/system/me` remains as a hidden-schema alias and returns database-backed user context.
-- Not yet complete: live API connectivity verification, ride-sharing APIs, payment-provider adapter and sandbox verification, Flutter Android build/device validation, monitoring, and deployment.
+- Remaining readiness: complete shared-ride matching APIs; integrate and sandbox-test an approved payment gateway; verify SMS, email, and push delivery end to end; add crash reporting, monitoring, backups, production security review, and branch/migration governance. Release 61's staging API smoke checks, Flutter CI, signed APK builds, and Android 15 emulator installation checks passed.
 
 Do not commit real database passwords, Supabase secret keys, or payment-provider credentials. Configure them only as deployment secrets.
 
@@ -147,7 +158,7 @@ Initial Flutter source is available in `apps/driver_app` and `apps/operator_app`
 
 ## Passenger app
 
-The Passenger Flutter app is in `apps/passenger_app/`. It supports passenger sign-in and account creation, route search by city, trip search, seat availability, idempotent temporary seat holds, booking history, and issued QR ticket display. Payment provider integration is not yet configured; a pending reservation is not a paid booking and does not create a ticket. See `apps/README.md` for Android setup.
+The Passenger Flutter app is in `apps/passenger_app/`. It supports passenger sign-in and account creation, route search by city, trip search, seat availability, idempotent temporary seat holds, booking history, and issued QR ticket display. No automated payment-provider adapter is configured. Manual bank-transfer and wallet review workflows are available in staging; a pending reservation is not a paid booking and does not create a ticket. See `apps/README.md` for Android setup.
 
 Admin App operations are documented in `docs/admin-app.md`.
 
