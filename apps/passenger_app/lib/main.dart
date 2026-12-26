@@ -400,7 +400,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
     return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
@@ -925,14 +925,41 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
 }
 
 class TicketsPage extends StatefulWidget {
-  const TicketsPage({super.key, required this.api});
+  const TicketsPage({super.key, required this.api, required this.active});
   final ApiClient api;
+  final bool active;
   @override State<TicketsPage> createState() => _TicketsPageState();
 }
 
 class _TicketsPageState extends State<TicketsPage> {
   late Future<List<dynamic>> future = widget.api.tickets();
   final Set<String> sharing = {};
+  Timer? refreshTimer;
+
+  @override void initState() {
+    super.initState();
+    _syncAutoRefresh();
+  }
+
+  @override void didUpdateWidget(covariant TicketsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _syncAutoRefresh();
+  }
+
+  void _syncAutoRefresh() {
+    refreshTimer?.cancel();
+    refreshTimer = null;
+    if (widget.active) {
+      refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (mounted) refresh();
+      });
+    }
+  }
+
+  @override void dispose() {
+    refreshTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> refresh() async {
     final next = widget.api.tickets();
