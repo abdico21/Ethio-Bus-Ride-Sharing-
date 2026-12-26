@@ -1377,7 +1377,7 @@ class _WalletPageState extends State<WalletPage> {
               helperText: 'Do not enter the full account number.',
               counterText: '',
             ),
-            validator: (v) => (v == null || !RegExp(r'^\d{4}).hasMatch(v.trim()))
+            validator: (v) => (v == null || !RegExp(r'^\d{4}$').hasMatch(v.trim()))
                 ? 'Enter 4 digits'
                 : null,
           ),
