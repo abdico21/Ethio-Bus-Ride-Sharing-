@@ -241,5 +241,6 @@
   "walletDepositRejectedNotice": "Dhigaalka waa la diiday.",
   "walletDepositReference": "Tixraac",
   "walletDepositSenderAccount": "Akoonka diraha oo ku dhammaada",
-  "walletDepositSender": "Diraha"
+  "walletDepositSender": "Diraha",
+  "amountLabel": "Qaddar"
 }
