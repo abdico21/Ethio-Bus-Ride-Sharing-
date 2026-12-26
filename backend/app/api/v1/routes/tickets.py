@@ -3,12 +3,13 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_driver_or_operator_owner, require_roles
 from app.core.db import get_session
 from app.core.config import settings
-from app.tickets.service import verify_signed_qr_payload
+from app.tickets.service import issue_ticket_for_confirmed_booking, verify_signed_qr_payload
 
 router = APIRouter()
 
@@ -18,8 +19,46 @@ async def list_my_tickets(
     user: dict = Depends(require_roles("passenger")),
     session: AsyncSession = Depends(get_session),
 ):
-    result = await session.execute(
-        text("""
+    try:
+        # Repair legacy paid/confirmed bookings that were left without a ticket.
+        # The ticket service is idempotent, so concurrent passenger refreshes
+        # safely converge on the unique ticket for each booking.
+        missing_result = await session.execute(
+            text("""
+                select b.id::text as booking_id
+                from public.bookings b
+                where b.passenger_user_id = :user_id
+                  and b.status::text = 'confirmed'
+                  and not exists (
+                    select 1 from public.tickets existing_ticket
+                    where existing_ticket.booking_id = b.id
+                  )
+                  and (
+                    exists (
+                      select 1 from public.payments p
+                      where p.booking_id = b.id and p.status::text = 'succeeded'
+                    )
+                    or exists (
+                      select 1 from public.wallet_journals wj
+                      where wj.reference_type = 'booking_payment'
+                        and wj.reference_id = b.id::text
+                    )
+                  )
+                order by b.updated_at asc
+                limit 50
+            """),
+            {"user_id": user["user_id"]},
+        )
+        for missing in missing_result.mappings().all():
+            await issue_ticket_for_confirmed_booking(
+                session,
+                booking_id=missing["booking_id"],
+                signing_secret=settings.ticket_signing_secret,
+            )
+        await session.commit()
+
+        result = await session.execute(
+            text("""
             select t.id::text as id, t.booking_id::text as booking_id,
                    t.public_ticket_code, t.qr_payload_version, t.qr_payload,
                    t.issued_at, t.revoked_at,
@@ -59,8 +98,17 @@ async def list_my_tickets(
             order by t.issued_at desc
         """),
         {"user_id": user["user_id"]},
-    )
-    return {"items": [dict(row) for row in result.mappings().all()]}
+        )
+        return {"items": [dict(row) for row in result.mappings().all()]}
+    except ValueError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ticket_issuance_not_configured", "message": "Ticket signing is not configured. Please contact support."},
+        ) from exc
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(503, "Could not load or reconcile passenger tickets") from exc
 
 
 @router.get("/{ticket_id}")
