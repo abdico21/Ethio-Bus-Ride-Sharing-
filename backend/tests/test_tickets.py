@@ -327,6 +327,12 @@ async def test_passenger_ticket_http_routes_scope_reads_to_authenticated_owner()
             self.queries.append((str(statement), params))
             return QueryResult()
 
+        async def commit(self):
+            pass
+
+        async def rollback(self):
+            pass
+
     session = OwnerScopeSession()
     app = FastAPI()
     app.include_router(tickets_router, prefix="/tickets")
