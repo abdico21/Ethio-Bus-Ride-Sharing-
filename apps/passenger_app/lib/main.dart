@@ -1368,7 +1368,38 @@ class _WalletPageState extends State<WalletPage> {
           Align(alignment: Alignment.centerLeft, child: Text('Receiving Account Name: ${receiving['account_name'] ?? '—'}')),
           const Divider(height: 24),
           TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
-          TextFormField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: '${AppLocalizations.of(context)!.walletSenderLast4} (last 4 digits only)', helperText: 'Do not enter the full account number.', counterText: ''), validator: (v) => (v == null || !RegExp(r'^\d{4}
+          TextFormField(
+            controller: last4,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            decoration: InputDecoration(
+              labelText: '${AppLocalizations.of(context)!.walletSenderLast4} (last 4 digits only)',
+              helperText: 'Do not enter the full account number.',
+              counterText: '',
+            ),
+            validator: (v) => (v == null || !RegExp(r'^\\d{4}$').hasMatch(v.trim()))
+                ? 'Enter 4 digits'
+                : null,
+          ),
+          TextFormField(
+            controller: sender,
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName),
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+          ),
+          TextFormField(
+            controller: amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount),
+            validator: (v) {
+              final n = double.tryParse((v ?? '').trim());
+              return n == null || n <= 0 ? 'Enter a valid amount' : null;
+            },
+          ),
+          TextFormField(
+            controller: reference,
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference),
+            validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null,
+          ),
         ]),
       )),
       actions: [
