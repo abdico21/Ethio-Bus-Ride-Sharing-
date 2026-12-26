@@ -98,6 +98,8 @@ def test_payment_method_catalog_keeps_all_unconfigured_methods_disabled():
 
 
 def test_bank_transfer_readiness_requires_ticket_signing_secret(monkeypatch):
+    import asyncio
+
     from app.core.config import settings
     from app.payments.router import create_payment_router
 
