@@ -357,5 +357,6 @@
   "walletDepositRejectedNotice": "ተቀማጩ ውድቅ ተደርጓል።",
   "walletDepositReference": "ማጣቀሻ",
   "walletDepositSenderAccount": "የላኪ ሂሳብ መጨረሻ",
-  "walletDepositSender": "ላኪ"
+  "walletDepositSender": "ላኪ",
+  "amountLabel": "መጠን"
 }
