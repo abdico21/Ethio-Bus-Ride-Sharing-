@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -945,7 +946,11 @@ class _TicketsPageState extends State<TicketsPage> {
     setState(() => sharing.add(id));
     try {
       final l = AppLocalizations.of(context)!;
-      final doc = pw.Document();
+      final fontData = await rootBundle.load('assets/fonts/NotoSansEthiopic.ttf');
+      final receiptFont = pw.Font.ttf(fontData);
+      final doc = pw.Document(
+        theme: pw.ThemeData.withFont(base: receiptFont, bold: receiptFont),
+      );
       final method = ticket['payment_method'] == 'wallet'
           ? l.receiptWallet
           : ticket['payment_method'] == 'bank_transfer'
