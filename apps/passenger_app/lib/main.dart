@@ -935,6 +935,7 @@ class _TicketsPageState extends State<TicketsPage> {
   late Future<List<dynamic>> future = widget.api.tickets();
   final Set<String> sharing = {};
   Timer? refreshTimer;
+  bool refreshing = false;
 
   @override void initState() {
     super.initState();
@@ -943,7 +944,10 @@ class _TicketsPageState extends State<TicketsPage> {
 
   @override void didUpdateWidget(covariant TicketsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.active != widget.active) _syncAutoRefresh();
+    if (oldWidget.active != widget.active) {
+      _syncAutoRefresh();
+      if (widget.active) refresh();
+    }
   }
 
   void _syncAutoRefresh() {
@@ -962,9 +966,15 @@ class _TicketsPageState extends State<TicketsPage> {
   }
 
   Future<void> refresh() async {
+    if (refreshing || !mounted) return;
+    refreshing = true;
     final next = widget.api.tickets();
     setState(() => future = next);
-    await next;
+    try {
+      await next;
+    } finally {
+      refreshing = false;
+    }
   }
 
   Future<void> shareReceipt(Map<String, dynamic> ticket) async {
