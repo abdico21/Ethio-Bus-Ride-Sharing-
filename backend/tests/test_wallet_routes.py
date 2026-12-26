@@ -96,6 +96,25 @@ async def test_wallet_returns_ledger_balance_and_configured_bank_instructions(mo
     assert history_params["account_id"] == "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
+@pytest.mark.asyncio
+async def test_wallet_booking_payment_fails_before_debit_when_ticket_signing_is_unconfigured(monkeypatch):
+    monkeypatch.setattr(wallet.settings, "ticket_signing_secret", "")
+    session = WalletSession()
+
+    with pytest.raises(wallet.HTTPException) as error:
+        await wallet.pay_booking_from_wallet(
+            booking_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            user={"user_id": "passenger-test"},
+            session=session,
+            idempotency_key="wallet-payment-test",
+        )
+
+    assert error.value.status_code == 503
+    assert "Ticket issuance is not configured" in error.value.detail
+    assert session.calls == []
+    assert session.commits == 0
+
+
 def test_wallet_route_is_mounted():
     from app.api.v1.router import api_router
 

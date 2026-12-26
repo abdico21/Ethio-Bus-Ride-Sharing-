@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -399,7 +400,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
     return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
@@ -867,9 +868,8 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
           Text(AppLocalizations.of(context)!.officialReceivingAccount, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Text('${AppLocalizations.of(context)!.bankLabel}: ${widget.instructions['bank_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
-          Text('${AppLocalizations.of(context)!.accountNameLabel}: ${widget.instructions['account_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
           SelectableText('${AppLocalizations.of(context)!.accountNumberLabel}: ${widget.instructions['account_number'] ?? AppLocalizations.of(context)!.notConfigured}'),
-          Text('${AppLocalizations.of(context)!.amountLabel}: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${AppLocalizations.of(context)!.accountNameLabel}: ${widget.instructions['account_name'] ?? AppLocalizations.of(context)!.notConfigured}'),
         ]))),
         const SizedBox(height: 10),
         Text(AppLocalizations.of(context)!.bankTransferInstructions),
@@ -894,11 +894,13 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
             ),
           ],
           const SizedBox(height: 12),
-          TextField(controller: reference, maxLength: 100, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: const OutlineInputBorder())),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, helperText: 'Enter only the last 4 digits for privacy.', border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(controller: senderName, maxLength: 120, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountName, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.sendingAccountLastFour, border: const OutlineInputBorder())),
+          Text('${AppLocalizations.of(context)!.amountLabel}: ${widget.booking['currency']} $amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(controller: reference, maxLength: 100, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.bankTransactionReference, border: const OutlineInputBorder())),
           FilledButton.icon(onPressed: busy ? null : submit, icon: const Icon(Icons.send), label: Text(busy ? AppLocalizations.of(context)!.submitting : AppLocalizations.of(context)!.submitTransferDetails)),
         ] else ...[
           const SizedBox(height: 16),
@@ -923,19 +925,56 @@ class _PassengerBankTransferPageState extends State<PassengerBankTransferPage> {
 }
 
 class TicketsPage extends StatefulWidget {
-  const TicketsPage({super.key, required this.api});
+  const TicketsPage({super.key, required this.api, required this.active});
   final ApiClient api;
+  final bool active;
   @override State<TicketsPage> createState() => _TicketsPageState();
 }
 
 class _TicketsPageState extends State<TicketsPage> {
   late Future<List<dynamic>> future = widget.api.tickets();
   final Set<String> sharing = {};
+  Timer? refreshTimer;
+  bool refreshing = false;
+
+  @override void initState() {
+    super.initState();
+    _syncAutoRefresh();
+  }
+
+  @override void didUpdateWidget(covariant TicketsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) {
+      _syncAutoRefresh();
+      if (widget.active) refresh();
+    }
+  }
+
+  void _syncAutoRefresh() {
+    refreshTimer?.cancel();
+    refreshTimer = null;
+    if (widget.active) {
+      refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (mounted) refresh();
+      });
+    }
+  }
+
+  @override void dispose() {
+    refreshTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> refresh() async {
+    if (refreshing || !mounted) return;
+    refreshing = true;
     final next = widget.api.tickets();
     setState(() => future = next);
-    await next;
+    try {
+      await next;
+    } finally {
+      refreshing = false;
+    }
   }
 
   Future<void> shareReceipt(Map<String, dynamic> ticket) async {
@@ -944,7 +983,11 @@ class _TicketsPageState extends State<TicketsPage> {
     setState(() => sharing.add(id));
     try {
       final l = AppLocalizations.of(context)!;
-      final doc = pw.Document();
+      final fontData = await rootBundle.load('assets/fonts/NotoSansEthiopic.ttf');
+      final receiptFont = pw.Font.ttf(fontData);
+      final doc = pw.Document(
+        theme: pw.ThemeData.withFont(base: receiptFont, bold: receiptFont),
+      );
       final method = ticket['payment_method'] == 'wallet'
           ? l.receiptWallet
           : ticket['payment_method'] == 'bank_transfer'
@@ -1296,6 +1339,16 @@ class _WalletPageState extends State<WalletPage> {
   }
 
   Future<void> requestDeposit() async {
+    final walletSnapshot = await widget.api.wallet();
+    final receiving = Map<String, dynamic>.from(
+      (walletSnapshot['deposit_instructions'] as Map?) ?? const {},
+    );
+    if (receiving.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Receiving bank details are not configured yet.')),
+      );
+      return;
+    }
     final bank = TextEditingController();
     final sender = TextEditingController();
     final last4 = TextEditingController();
@@ -1309,11 +1362,44 @@ class _WalletPageState extends State<WalletPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
           const SizedBox(height: 12),
+          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank', style: const TextStyle(fontWeight: FontWeight.bold))),
+          Align(alignment: Alignment.centerLeft, child: Text(receiving['bank_name']?.toString() ?? '—')),
+          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank Account: ${receiving['account_number'] ?? '—'}')),
+          Align(alignment: Alignment.centerLeft, child: Text('Receiving Account Name: ${receiving['account_name'] ?? '—'}')),
+          const Divider(height: 24),
           TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
-          TextFormField(controller: sender, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
-          TextFormField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderLast4), validator: (v) => (v == null || !RegExp(r'^\d{4}$').hasMatch(v.trim())) ? 'Enter 4 digits' : null),
-          TextFormField(controller: reference, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference), validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null),
-          TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount), validator: (v) { final n = double.tryParse((v ?? '').trim()); return n == null || n <= 0 ? 'Enter a valid amount' : null; }),
+          TextFormField(
+            controller: last4,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            decoration: InputDecoration(
+              labelText: '${AppLocalizations.of(context)!.walletSenderLast4} (last 4 digits only)',
+              helperText: 'Do not enter the full account number.',
+              counterText: '',
+            ),
+            validator: (v) => (v == null || !RegExp(r'^\d{4}$').hasMatch(v.trim()))
+                ? 'Enter 4 digits'
+                : null,
+          ),
+          TextFormField(
+            controller: sender,
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderName),
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+          ),
+          TextFormField(
+            controller: amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositAmount),
+            validator: (v) {
+              final n = double.tryParse((v ?? '').trim());
+              return n == null || n <= 0 ? 'Enter a valid amount' : null;
+            },
+          ),
+          TextFormField(
+            controller: reference,
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference),
+            validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null,
+          ),
         ]),
       )),
       actions: [

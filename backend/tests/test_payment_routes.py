@@ -97,6 +97,36 @@ def test_payment_method_catalog_keeps_all_unconfigured_methods_disabled():
     assert result["live_payments_enabled"] is False
 
 
+def test_bank_transfer_readiness_requires_ticket_signing_secret(monkeypatch):
+    import asyncio
+
+    from app.core.config import settings
+    from app.payments.router import create_payment_router
+
+    monkeypatch.setattr(settings, "bank_transfer_submissions_enabled", True)
+    monkeypatch.setattr(settings, "bank_transfer_bank_name", "Test Bank")
+    monkeypatch.setattr(settings, "bank_transfer_account_name", "Test Account")
+    monkeypatch.setattr(settings, "bank_transfer_account_number", "1234567890")
+    monkeypatch.setattr(settings, "ticket_signing_secret", "")
+
+    class Principal:
+        user_id = "passenger-test"
+        roles = ["passenger"]
+
+    router = create_payment_router(
+        get_db_session=lambda: None,
+        require_passenger=lambda: Principal(),
+        user_id_getter=lambda principal: principal.user_id,
+        providers=PaymentProviderRegistry(),
+    )
+    route = next(route for route in router.routes if route.path == "/payments/methods")
+    result = asyncio.run(route.endpoint(Principal()))
+    methods = {item["code"]: item for item in result["items"]}
+
+    assert methods["bank_transfer"]["enabled"] is False
+    assert result["payments_enabled"] is False
+
+
 def test_bank_transfer_submission_is_disabled_without_receiving_account_setup():
     from app.core.config import settings
 
@@ -149,6 +179,7 @@ def test_concurrent_exact_bank_transfer_retry_returns_committed_submission(monke
     monkeypatch.setattr(settings, "bank_transfer_bank_name", "Test Bank")
     monkeypatch.setattr(settings, "bank_transfer_account_name", "Test Operator")
     monkeypatch.setattr(settings, "bank_transfer_account_number", "1234567890")
+    monkeypatch.setattr(settings, "ticket_signing_secret", "staging-test-ticket-signing-secret-32-bytes")
 
     booking_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     submission_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"

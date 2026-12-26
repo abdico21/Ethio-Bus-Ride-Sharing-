@@ -70,6 +70,65 @@ def test_driver_and_operator_dashboard_routes_are_registered():
     assert ("/crew/operator/overview", ("GET",)) in routes
 
 
+def test_ticket_list_repairs_paid_confirmed_booking_without_a_ticket(monkeypatch):
+    import asyncio
+
+    from app.api.v1.routes import tickets as ticket_routes
+
+    monkeypatch.setattr(ticket_routes.settings, "ticket_signing_secret", SECRET)
+    issued = []
+
+    async def fake_issue_ticket(session, *, booking_id, signing_secret):
+        issued.append((booking_id, signing_secret))
+        return {"id": "new-ticket"}
+
+    monkeypatch.setattr(ticket_routes, "issue_ticket_for_confirmed_booking", fake_issue_ticket)
+
+    class Result:
+        def __init__(self, rows=None):
+            self.rows = rows or []
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self.rows
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+            self.commits = 0
+            self.rollbacks = 0
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            self.calls.append((sql, params or {}))
+            if "select b.id::text as booking_id" in sql:
+                return Result([{"booking_id": "paid-booking"}])
+            if "from public.tickets t" in sql:
+                return Result([{"id": "new-ticket", "booking_status": "confirmed", "payment_method": "wallet"}])
+            raise AssertionError(sql)
+
+        async def commit(self):
+            self.commits += 1
+
+        async def rollback(self):
+            self.rollbacks += 1
+
+    session = Session()
+    result = asyncio.run(ticket_routes.list_my_tickets(
+        user={"user_id": "passenger-owner"},
+        session=session,
+    ))
+
+    assert result["items"][0]["id"] == "new-ticket"
+    assert issued == [("paid-booking", SECRET)]
+    assert "p.status::text = 'succeeded'" in session.calls[0][0]
+    assert "wj.reference_type = 'booking_payment'" in session.calls[0][0]
+    assert session.commits == 1
+    assert session.rollbacks == 0
+
+
 def test_passenger_discovery_and_seat_routes_are_registered():
     from app.api.v1.router import api_router
 
@@ -268,6 +327,12 @@ async def test_passenger_ticket_http_routes_scope_reads_to_authenticated_owner()
             self.queries.append((str(statement), params))
             return QueryResult()
 
+        async def commit(self):
+            pass
+
+        async def rollback(self):
+            pass
+
     session = OwnerScopeSession()
     app = FastAPI()
     app.include_router(tickets_router, prefix="/tickets")
@@ -292,10 +357,13 @@ async def test_passenger_ticket_http_routes_scope_reads_to_authenticated_owner()
 
     assert list_response.status_code == 200
     assert detail_response.status_code == 404
-    assert len(session.queries) == 2
+    assert len(session.queries) == 3
 
-    list_sql, list_params = session.queries[0]
-    detail_sql, detail_params = session.queries[1]
+    repair_sql, repair_params = session.queries[0]
+    list_sql, list_params = session.queries[1]
+    detail_sql, detail_params = session.queries[2]
+    assert "not exists" in repair_sql.lower()
+    assert repair_params == {"user_id": "passenger-owner-a"}
     assert "where b.passenger_user_id = :user_id" in list_sql.lower()
     assert "and b.passenger_user_id = :user_id" in detail_sql.lower()
     assert list_params == {"user_id": "passenger-owner-a"}
@@ -312,31 +380,46 @@ def test_passenger_ticket_list_contains_verified_receipt_payment_details():
     from app.api.v1.routes.tickets import list_my_tickets
 
     class MappingResult:
+        def __init__(self, rows):
+            self.rows = rows
+
         def mappings(self):
             return self
 
         def all(self):
-            return [{
+            return self.rows
+
+    class Session:
+        def __init__(self):
+            self.sql = []
+
+        async def execute(self, statement, params=None):
+            sql = str(statement)
+            self.sql.append(sql)
+            if "select b.id::text as booking_id" in sql:
+                return MappingResult([])
+            return MappingResult([{
                 "booking_id": "booking-test",
                 "booking_status": "confirmed",
                 "payment_method": "wallet",
                 "amount_minor": 25000,
                 "currency": "ETB",
-            }]
+            }])
 
-    class Session:
-        def __init__(self):
-            self.sql = ""
+        async def commit(self):
+            pass
 
-        async def execute(self, statement, params=None):
-            self.sql = str(statement)
-            return MappingResult()
+        async def rollback(self):
+            pass
 
     session = Session()
     result = asyncio.run(list_my_tickets(user={"user_id": "passenger-test"}, session=session))
 
     assert result["items"][0]["payment_method"] == "wallet"
-    assert "public.wallet_journals" in session.sql
-    assert "public.bank_transfer_submissions" in session.sql
-    assert "public.profiles" in session.sql
-    assert "b.status::text = 'confirmed'" in session.sql
+    assert "public.wallet_journals" in session.sql[0]
+    assert "public.bank_transfer_submissions" in session.sql[1]
+    assert "wallet_payment.id::text" in session.sql[1]
+    assert "wallet_payment.created_at" in session.sql[1]
+    assert "successful_payment.provider_reference" in session.sql[1]
+    assert "public.profiles" in session.sql[1]
+    assert "b.status::text = 'confirmed'" in session.sql[1]

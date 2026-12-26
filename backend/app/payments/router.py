@@ -119,6 +119,7 @@ def create_payment_router(
         and settings.bank_transfer_bank_name.strip()
         and settings.bank_transfer_account_name.strip()
         and settings.bank_transfer_account_number.strip()
+        and len((settings.ticket_signing_secret or "").encode("utf-8")) >= 32
     )
 
     @router.get("/payments/methods")

@@ -357,5 +357,6 @@
   "walletDepositRejectedNotice": "Deposit rejected.",
   "walletDepositReference": "Reference",
   "walletDepositSenderAccount": "Sender account ending",
-  "walletDepositSender": "Sender"
+  "walletDepositSender": "Sender",
+  "amountLabel": "Amount"
 }

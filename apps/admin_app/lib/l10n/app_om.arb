@@ -357,5 +357,6 @@
   "walletDepositRejectedNotice": "Kuusaan didame.",
   "walletDepositReference": "Wabii",
   "walletDepositSenderAccount": "Herrega ergaa xumurame",
-  "walletDepositSender": "Ergaa"
+  "walletDepositSender": "Ergaa",
+  "amountLabel": "Hamma"
 }

@@ -241,5 +241,6 @@
   "walletDepositRejectedNotice": "Deposit reject.",
   "walletDepositReference": "Reference",
   "walletDepositSenderAccount": "Sender account last digits",
-  "walletDepositSender": "Sender"
+  "walletDepositSender": "Sender",
+  "amountLabel": "Lacag"
 }

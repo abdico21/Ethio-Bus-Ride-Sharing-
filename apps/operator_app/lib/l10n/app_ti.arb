@@ -241,5 +241,6 @@
   "walletDepositRejectedNotice": "ተቐማጢ ተነጺጉ።",
   "walletDepositReference": "መወከሲ",
   "walletDepositSenderAccount": "መወዳእታ ሒሳብ ለኣኺ",
-  "walletDepositSender": "ለኣኺ"
+  "walletDepositSender": "ለኣኺ",
+  "amountLabel": "መጠን"
 }

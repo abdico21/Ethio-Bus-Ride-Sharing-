@@ -96,8 +96,8 @@ async def get_my_wallet(
             limit :limit
         """), {"account_id": account["id"], "limit": limit})
         deposits_result = await session.execute(text("""
-            select id::text as id, sender_bank_name, transfer_reference, amount_minor,
-                   currency, status, review_note, created_at, reviewed_at
+            select id::text as id, sender_bank_name, sender_name, sender_account_last4,
+                   transfer_reference, amount_minor, currency, status, review_note, created_at, reviewed_at
             from public.wallet_deposit_requests
             where passenger_user_id = :user_id
             order by created_at desc
@@ -323,6 +323,11 @@ async def pay_booking_from_wallet(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=128),
 ):
     """Atomically debit wallet, confirm the owned booking, and issue its signed ticket."""
+    if len((settings.ticket_signing_secret or "").encode("utf-8")) < 32:
+        raise HTTPException(
+            503,
+            "Ticket issuance is not configured; wallet payment is temporarily unavailable.",
+        )
     try:
         booking_result = await session.execute(text("""
             select b.id::text as id, b.passenger_user_id::text as passenger_user_id,

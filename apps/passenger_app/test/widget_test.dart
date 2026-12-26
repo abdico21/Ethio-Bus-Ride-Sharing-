@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../lib/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +8,23 @@ import 'package:flutter_test/flutter_test.dart';
 import '../lib/main.dart';
 
 void main() {
+  test('Ethiopic font generates a Unicode booking receipt PDF', () async {
+    final fontData = await rootBundle.load('assets/fonts/NotoSansEthiopic.ttf');
+    final font = pw.Font.ttf(fontData);
+    final document = pw.Document(
+      theme: pw.ThemeData.withFont(base: font, bold: font),
+    );
+    document.addPage(pw.Page(
+      build: (_) => pw.Text(
+        'የጉዞ ደረሰኝ • ትኬት • ክፍያ',
+        style: pw.TextStyle(font: font, fontSize: 14),
+      ),
+    ));
+    final bytes = await document.save();
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
   test('maps passenger trip, incident, request and booking statuses', () async {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
