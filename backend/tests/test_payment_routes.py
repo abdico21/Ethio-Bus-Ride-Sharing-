@@ -179,6 +179,7 @@ def test_concurrent_exact_bank_transfer_retry_returns_committed_submission(monke
     monkeypatch.setattr(settings, "bank_transfer_bank_name", "Test Bank")
     monkeypatch.setattr(settings, "bank_transfer_account_name", "Test Operator")
     monkeypatch.setattr(settings, "bank_transfer_account_number", "1234567890")
+    monkeypatch.setattr(settings, "ticket_signing_secret", "staging-test-ticket-signing-secret-32-bytes")
 
     booking_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     submission_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
