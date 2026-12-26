@@ -418,5 +418,8 @@ def test_passenger_ticket_list_contains_verified_receipt_payment_details():
     assert result["items"][0]["payment_method"] == "wallet"
     assert "public.wallet_journals" in session.sql[0]
     assert "public.bank_transfer_submissions" in session.sql[1]
+    assert "wallet_payment.id::text" in session.sql[1]
+    assert "wallet_payment.created_at" in session.sql[1]
+    assert "successful_payment.provider_reference" in session.sql[1]
     assert "public.profiles" in session.sql[1]
     assert "b.status::text = 'confirmed'" in session.sql[1]
