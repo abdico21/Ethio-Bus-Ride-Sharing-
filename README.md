@@ -72,7 +72,7 @@ The source now includes booking-scoped messaging for the passenger who owns a co
 - Account access: pending passengers can browse routes and trips; suspended and rejected accounts are blocked. Role-specific and state-changing operations use a stricter active-account requirement; the user's own profile endpoint remains available to show account status.
 - Read APIs: `GET /api/v1/users/me`, `GET /api/v1/transport/routes`, `GET /api/v1/transport/trips`, and `GET /api/v1/transport/cities`.
 - Compatibility: `GET /api/v1/system/me` remains as a hidden-schema alias and returns database-backed user context.
-- Not yet complete: live API connectivity verification, ride-sharing APIs, payment-provider adapter and sandbox verification, Flutter Android build/device validation, monitoring, and deployment.
+- Remaining readiness: complete shared-ride matching APIs; integrate and sandbox-test an approved payment gateway; verify SMS, email, and push delivery end to end; add crash reporting, monitoring, backups, production security review, and branch/migration governance. Release 61's staging API smoke checks, Flutter CI, signed APK builds, and Android 15 emulator installation checks passed.
 
 Do not commit real database passwords, Supabase secret keys, or payment-provider credentials. Configure them only as deployment secrets.
 
@@ -158,7 +158,7 @@ Initial Flutter source is available in `apps/driver_app` and `apps/operator_app`
 
 ## Passenger app
 
-The Passenger Flutter app is in `apps/passenger_app/`. It supports passenger sign-in and account creation, route search by city, trip search, seat availability, idempotent temporary seat holds, booking history, and issued QR ticket display. Payment provider integration is not yet configured; a pending reservation is not a paid booking and does not create a ticket. See `apps/README.md` for Android setup.
+The Passenger Flutter app is in `apps/passenger_app/`. It supports passenger sign-in and account creation, route search by city, trip search, seat availability, idempotent temporary seat holds, booking history, and issued QR ticket display. No automated payment-provider adapter is configured. Manual bank-transfer and wallet review workflows are available in staging; a pending reservation is not a paid booking and does not create a ticket. See `apps/README.md` for Android setup.
 
 Admin App operations are documented in `docs/admin-app.md`.
 
