@@ -259,5 +259,7 @@
   "sharedRideTryAgain": "Irra deebi'ii yaali",
   "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne.",
   "sharedRideStatusPublished": "Maxxanfameera",
-  "sharedRideStatusCancelled": "Haqameera"
+  "sharedRideStatusCancelled": "Haqameera",
+  "walletDepositIndependentVerificationInstruction": "Osoo maallaqa herrega keessa galchin dura ibsa herrega baankii fudhataa ofiin adda baasanii mirkaneessaa. Suuraan ragaa ykn wabii qofti maallaqni akka gahe hin mirkaneessu. Mirkaneessa baankii keessan yaadannoo armaan gadiitti galmeessaa.",
+  "walletDepositIndependentVerificationRequired": "Maallaqni herrega baankii fudhataa akka gahe akkamitti ofiin mirkaneessitan galmeessaa."
 }
