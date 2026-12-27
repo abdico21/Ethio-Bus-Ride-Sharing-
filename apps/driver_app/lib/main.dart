@@ -924,7 +924,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
       // A recent cached fix keeps the driver from waiting indefinitely for a new GPS fix.
       final cached = await Geolocator.getLastKnownPosition();
       if (cached != null &&
-          DateTime.now().difference(cached.timestamp).abs() <= const Duration(minutes: 2)) {
+          DateTime.now().difference(cached.timestamp).inMilliseconds.abs() <= const Duration(minutes: 2).inMilliseconds) {
         return cached;
       }
       rethrow;
