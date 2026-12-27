@@ -15,7 +15,7 @@ bus operator ticketing, and administration.
 ## Current status
 This repository is an actively developed staging platform with four Flutter Android apps:
 Passenger, Driver, Operator, and Admin. The automated GitHub Actions pipeline published
-staging Release 61 on 2026-12-26, including four signed APKs and SHA-256 manifests.
+staging Release 62 on 2026-12-26, including four signed APKs and SHA-256 manifests.
 The staging backend is deployed on Render Free and the dedicated Supabase staging database
 is healthy. Staging releases are not production releases; production remains separate and
 must not be changed by staging workflows.
@@ -47,9 +47,8 @@ API docs: http://127.0.0.1:8000/docs
 
 ## Flutter applications
 The repository contains four Flutter Android apps in `apps/passenger_app`,
-`apps/driver_app`, `apps/operator_app`, and `apps/admin_app`. Release 61 has been
-built and published as a staging prerelease. Use the official assets in the
-[Release 61 page](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-61).
+`apps/driver_app`, `apps/operator_app`, and `apps/admin_app`. Release 62 has been built, published as a staging prerelease, and confirmed functional on physical Android devices across Passenger, Driver, Operator, and Admin. Use the official assets in the
+[Release 62 page](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-62).
 New releases still require physical-device acceptance testing before production consideration.
 
 ## Security
@@ -64,7 +63,7 @@ The source now includes booking-scoped messaging for the passenger who owns a co
 ## Current implementation status
 
 - Dedicated Supabase project: created and healthy (`dsfgquxloatkaewcrobl`).
-- Database foundation: the dedicated Ethio Bus Supabase staging project is currently ACTIVE_HEALTHY. The live migration ledger contains 34 entries and the public schema has 37 base tables, all with RLS enabled. Three migration filenames are being reconciled with the already-applied staging ledger in PR #123; no database migration is being re-applied. Always compare the repository migration versions with the live ledger before applying changes.
+- Database foundation: the dedicated Ethio Bus Supabase staging project is currently ACTIVE_HEALTHY. The live migration ledger contains 34 entries and the public schema has 37 base tables, all with RLS enabled. The three migration filenames were reconciled with the already-applied staging ledger by PR #123; no database migration was re-applied. Always compare the repository migration versions with the live ledger before applying changes.
 - Signup: new Supabase Auth users receive a default passenger profile and passenger role.
 - Security: profile status and role assignments cannot be changed by ordinary authenticated clients; wallet journals are append-only and balanced at transaction commit.
 - FastAPI authentication: Supabase JWT verification through the project's JWKS endpoint.
@@ -72,7 +71,7 @@ The source now includes booking-scoped messaging for the passenger who owns a co
 - Account access: pending passengers can browse routes and trips; suspended and rejected accounts are blocked. Role-specific and state-changing operations use a stricter active-account requirement; the user's own profile endpoint remains available to show account status.
 - Read APIs: `GET /api/v1/users/me`, `GET /api/v1/transport/routes`, `GET /api/v1/transport/trips`, and `GET /api/v1/transport/cities`.
 - Compatibility: `GET /api/v1/system/me` remains as a hidden-schema alias and returns database-backed user context.
-- Remaining readiness: complete shared-ride matching APIs; integrate and sandbox-test an approved payment gateway; verify SMS, email, and push delivery end to end; add crash reporting, monitoring, backups, production security review, and branch/migration governance. Release 61's staging API smoke checks, Flutter CI, signed APK builds, and Android 15 emulator installation checks passed.
+- Remaining readiness: complete shared-ride matching APIs; integrate and sandbox-test an approved payment gateway; verify SMS, email, and push delivery end to end; add crash reporting, monitoring, backups, production security review, and branch/migration governance. Release 62's staging API smoke checks, Flutter CI, signed APK builds, and Android 15 emulator installation checks passed; all four apps were also confirmed functional by the user on physical Android devices.
 
 Do not commit real database passwords, Supabase secret keys, or payment-provider credentials. Configure them only as deployment secrets.
 
@@ -153,7 +152,7 @@ The backend exposes `POST /api/v1/tickets/scan`. It enforces driver assignment o
 
 ## Driver and Operator app source stage
 
-Initial Flutter source is available in `apps/driver_app` and `apps/operator_app`. The FastAPI backend exposes owner-scoped driver trip and operator fleet dashboards, a confirmed-passenger manifest for the assigned driver, and audited driver trip-status transitions (scheduled → boarding → in_progress → completed). QR scans are verified server-side and offline scans are never accepted. See `docs/driver-operator-apps.md` for API details and remaining Android release checks. Flutter SDK was not available in the authoring environment, so APK builds and device tests have not been performed.
+Initial Flutter source is available in `apps/driver_app` and `apps/operator_app`. The FastAPI backend exposes owner-scoped driver trip and operator fleet dashboards, a confirmed-passenger manifest for the assigned driver, and audited driver trip-status transitions (scheduled → boarding → in_progress → completed). QR scans are verified server-side and offline scans are never accepted. See `docs/driver-operator-apps.md` for API details and remaining Android release checks. Release 62 builds and physical-device validation cover all four apps; new changes still require fresh build and device acceptance tests.
 
 
 ## Passenger app
@@ -169,7 +168,7 @@ The driver can report GPS points only for an assigned trip in `boarding` or `in_
 
 
 ## Mobile live tracking
-The passenger, driver and operator Flutter source now includes OpenStreetMap map screens. Driver location sharing is foreground-only and runs during boarding/in-progress while the trip screen remains open. Passenger tracking requires a confirmed booking; operator tracking is limited by the API to the operator's fleet. See `docs/live-tracking.md` for platform permissions, tile policy and limitations. Flutter builds and device tests have not been run in this environment.
+The passenger, driver and operator Flutter source now includes OpenStreetMap map screens. Driver location sharing is foreground-only and runs during boarding/in-progress while the trip screen remains open. Passenger tracking requires a confirmed booking; operator tracking is limited by the API to the operator's fleet. See `docs/live-tracking.md` for platform permissions, tile policy and limitations. Release 62 was built and physically validated across the four apps; changes to this feature still require targeted regression tests.
 
 ## Notifications
 
