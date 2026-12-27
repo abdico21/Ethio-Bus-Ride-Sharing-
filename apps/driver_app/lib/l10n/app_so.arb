@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "Latitude-ka meesha loo socdo",
   "sharedRideDestinationLongitude": "Longitude-ka meesha loo socdo",
   "sharedRideSeats": "Kuraasta bannaan",
-  "sharedRideDepartureWindow": "Taariikhda bixitaanka"
+  "sharedRideDepartureWindow": "Taariikhda bixitaanka",
+  "driverNoEligibleSharedRideVehicles": "Ma jiro gaari la xaqiijiyay oo akoonkaaga loo qoondeeyay."
 }
