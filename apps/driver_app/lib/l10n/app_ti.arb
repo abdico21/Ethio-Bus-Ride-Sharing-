@@ -167,5 +167,6 @@
   "driverNoEligibleSharedRideVehicles": "ኣብ መለለዪኻ ዝተመደበ ዝተረጋገጸ ተሽከርካሪ የለን።",
   "driverEditSharedRide": "ሓባራዊ ጉዕዞ ኣስተኻኽል",
   "driverSharedRideUpdated": "ሓባራዊ ጉዕዞ ተሓዲሱ።",
-  "gpsSharingActive": "ናይ ህያው ኣቀማምጣኻ ምስ ተጓዓዝቲ እዚ ጉዕዞ ይካፈል ኣሎ።"
+  "gpsSharingActive": "ናይ ህያው ኣቀማምጣኻ ምስ ተጓዓዝቲ እዚ ጉዕዞ ይካፈል ኣሎ።",
+  "driverSelectSharedRideCities": "ናይ መበገሲን መድረሻን ከተማ ምረጽ።"
 }
