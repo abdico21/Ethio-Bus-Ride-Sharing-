@@ -30,6 +30,30 @@ void main() {
       expect(localization.pendingApprovals, isNotEmpty);
       expect(localization.noPendingApprovals, isNotEmpty);
       expect(localization.chooseLanguage, isNotEmpty);
+      expect(localization.adminPhoneVerificationWarning, isNotEmpty);
+      expect(localization.adminDriverApplications, isNotEmpty);
+      expect(localization.adminDriverApplicationGuidance, isNotEmpty);
+      expect(localization.adminNoPendingDriverApplications, isNotEmpty);
+      expect(localization.adminAssociationApplications, isNotEmpty);
+      expect(localization.adminAssociationApplicationGuidance, isNotEmpty);
+      expect(localization.adminNoPendingAssociationApplications, isNotEmpty);
+      expect(localization.adminPaymentReviewDescription, isNotEmpty);
+      expect(localization.adminPaymentReconciliationNotice, isNotEmpty);
+      expect(localization.adminNoPaymentReconciliationItems, isNotEmpty);
+      expect(localization.adminRefundProcessingNotice, isNotEmpty);
+      expect(localization.adminNoCancellationRequests, isNotEmpty);
+      expect(localization.refundRecordTitle, isNotEmpty);
+      expect(localization.refundManualWarning, isNotEmpty);
+      expect(localization.refundTransactionReference, isNotEmpty);
+      expect(localization.refundCompletionRecorded, isNotEmpty);
+      expect(localization.walletDepositReviewTitle, isNotEmpty);
+      expect(localization.walletDepositVerifyNotice, isNotEmpty);
+      expect(localization.walletDepositApproveCredit, isNotEmpty);
+      expect(localization.walletDepositReject, isNotEmpty);
+      expect(localization.walletDepositNoPending, isNotEmpty);
+      expect(localization.walletDepositReviewFailed, isNotEmpty);
+      expect(localization.walletDepositApprovedNotice, isNotEmpty);
+      expect(localization.walletDepositRejectedNotice, isNotEmpty);
     }
   });
 
