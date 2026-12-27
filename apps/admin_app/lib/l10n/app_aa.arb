@@ -376,5 +376,9 @@
   "sharedRideEmpty": "Qaxxaariinoh safaritte hinnay bicsimte.",
   "sharedRideStatusPublished": "Qimbise",
   "sharedRideStatusCancelled": "Gabaabise",
-  "adminEditCity": "Magaala xisne"
+  "adminEditCity": "Magaala xisne",
+  "adminLocationType": "Maqaaneh caddo",
+  "adminLocationTypeCity": "Magaala",
+  "adminLocationTypeTown": "Magaala caddo",
+  "adminLocationTypeUnspecified": "Maqaaneh ma tatribe"
 }
