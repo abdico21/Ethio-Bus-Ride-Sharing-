@@ -1,6 +1,6 @@
 # Flutter applications
 
-The repository contains Flutter source for the Passenger, Driver and Operator Android apps:
+The repository contains four Flutter Android apps (Passenger, Driver, Operator and Admin):
 
 - `passenger_app/` — passenger sign-in/account creation, city and trip search, seat availability, temporary booking holds, booking history, and QR ticket display.
 - `driver_app/` — Supabase email/password sign-in, server-filtered assigned trips, QR camera scanner.
@@ -9,7 +9,7 @@ The repository contains Flutter source for the Passenger, Driver and Operator An
 
 ## Generate Android platform folders
 
-The Flutter SDK is not installed in the source-authoring environment, so platform folders and APKs have not been generated here. On a machine with Flutter installed, from each app folder run:
+The official staging pipeline generates and signs the four Android APKs; local developers may still need to generate platform folders on their own development machines. On a machine with Flutter installed, from each app folder run:
 
 ```bash
 flutter create --platforms android .
@@ -39,8 +39,10 @@ The signed-in passenger receives the default passenger role from the signup trig
 
 ## Notes
 
-- These are initial functional source scaffolds, not signed/release APKs.
-- Add app icons, Android package IDs, release signing, crash reporting, and device QA before distribution.
+- Four signed Android APKs are published in staging [Release 62](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-62). The release workflow validates Flutter analysis/tests, signed APKs, package IDs and Android 15 emulator installation.
+- The user has validated Release 62 on physical Android devices and confirmed all four apps functional; every subsequent build still needs acceptance testing after changes.
+- Supplied role-specific launcher artwork is integrated in the staging build pipeline. Artwork is preserved and proportionally resized for Android launcher density assets.
+- Crash reporting, production monitoring, backup verification, and production security review remain separate readiness tasks. Release 62 staging device acceptance is complete.
 - `mobile_scanner` camera permission and runtime behavior must be verified on target Android devices.
 
 
