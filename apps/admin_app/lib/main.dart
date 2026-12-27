@@ -552,6 +552,9 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       title: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositReviewTitle : AppLocalizations.of(context)!.walletDepositReviewTitle),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(AppLocalizations.of(context)!.walletDepositVerifyNotice),
+        const SizedBox(height: 8),
+        if (action == 'approve')
+          const Text('Before crediting: check the receiving bank statement independently. A screenshot or reference alone does not prove that funds arrived. Record the bank verification in the note below.'),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
       ]),
@@ -561,6 +564,20 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       ],
     ));
     if (accepted != true) { note.dispose(); return; }
+    if (action == 'approve' && item['proof_object_path'] == null) {
+      note.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A receipt must be attached before approval.')),
+      );
+      return;
+    }
+    if (action == 'approve' && note.text.trim().length < 8) {
+      note.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Record how you independently confirmed the funds arrived in the receiving bank account.')),
+      );
+      return;
+    }
     setState(() => busy = true);
     try {
       await widget.api.reviewWalletDeposit(item['id'].toString(), action, note.text.trim());
