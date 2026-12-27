@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "City",
   "adminLocationTypeTown": "Town",
   "adminLocationTypeUnspecified": "Not classified",
-  "adminLocationTypeAll": "All types"
+  "adminLocationTypeAll": "All types",
+  "adminSearchCityOrRegion": "Search city or region",
+  "adminLoadEthiopiaCityDirectory": "Load Ethiopia city directory (126 cities)"
 }
