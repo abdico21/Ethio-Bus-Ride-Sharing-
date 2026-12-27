@@ -556,7 +556,7 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
         TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApproveCredit : AppLocalizations.of(context)!.walletDepositReject)),
       ],
     ));
@@ -848,7 +848,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     setState(() { citiesFuture = c; stationsFuture = s; });
     await Future.wait([c, s]);
   }
-  Future<void> seedDirectory() async {
+  String locationTypeLabel(String value) => switch (value) {\n    'city' => AppLocalizations.of(context)!.adminLocationTypeCity,\n    'town' => AppLocalizations.of(context)!.adminLocationTypeTown,\n    _ => AppLocalizations.of(context)!.adminLocationTypeUnspecified,\n  };\n\n  Future<void> seedDirectory() async {
     try {
       final result = await widget.api.seedEthiopiaCityDirectory();
       await refresh();
@@ -939,8 +939,8 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.adminCitiesAndStations), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminCityReferenceData, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddCity))]),
-      SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: seedDirectory, icon: const Icon(Icons.public), label: const Text('Load Ethiopia city directory (126 cities)'))),
-      TextField(controller: citySearch, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search city or region'), onChanged: (_) => setState(() {})),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: seedDirectory, icon: const Icon(Icons.public), label: Text(AppLocalizations.of(context)!.adminLoadEthiopiaCityDirectory))),
+      TextField(controller: citySearch, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: AppLocalizations.of(context)!.adminSearchCityOrRegion), onChanged: (_) => setState(() {})),
       DropdownButtonFormField<String>(
         initialValue: locationTypeFilter,
         decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType),
@@ -977,7 +977,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
               dense: true,
               leading: const Icon(Icons.location_city),
               title: Text(c['name'].toString()),
-              subtitle: Text('${c['location_type'] ?? 'unspecified'} • ID ${c['id']} • ${c['country_code']}'),
+              subtitle: Text('${locationTypeLabel(c['location_type']?.toString() ?? 'unspecified')} • ID ${c['id']} • ${c['country_code']}'),
               trailing: IconButton(
                 tooltip: AppLocalizations.of(context)!.adminEditCity,
                 icon: const Icon(Icons.edit_outlined),
