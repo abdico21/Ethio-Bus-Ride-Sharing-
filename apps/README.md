@@ -9,7 +9,7 @@ The repository contains four Flutter Android apps (Passenger, Driver, Operator a
 
 ## Generate Android platform folders
 
-The Flutter SDK is not installed in the source-authoring environment, so platform folders and APKs have not been generated here. On a machine with Flutter installed, from each app folder run:
+The official staging pipeline generates and signs the four Android APKs; local developers may still need to generate platform folders on their own development machines. On a machine with Flutter installed, from each app folder run:
 
 ```bash
 flutter create --platforms android .
@@ -39,10 +39,10 @@ The signed-in passenger receives the default passenger role from the signup trig
 
 ## Notes
 
-- Four signed Android APKs are published in staging [Release 61](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-61). The release workflow validates Flutter analysis/tests, signed APKs, package IDs and Android 15 emulator installation.
-- The user has validated the Release 61 baseline on physical Android devices; every subsequent build still needs acceptance testing after changes.
+- Four signed Android APKs are published in staging [Release 62](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/releases/tag/ethio-bus-staging-apks-62). The release workflow validates Flutter analysis/tests, signed APKs, package IDs and Android 15 emulator installation.
+- The user has validated Release 62 on physical Android devices and confirmed all four apps functional; every subsequent build still needs acceptance testing after changes.
 - Supplied role-specific launcher artwork is integrated in the staging build pipeline. Artwork is preserved and proportionally resized for Android launcher density assets.
-- Crash reporting, production monitoring and full release/device acceptance remain separate readiness tasks.
+- Crash reporting, production monitoring, backup verification, and production security review remain separate readiness tasks. Release 62 staging device acceptance is complete.
 - `mobile_scanner` camera permission and runtime behavior must be verified on target Android devices.
 
 
