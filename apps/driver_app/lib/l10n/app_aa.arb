@@ -166,5 +166,6 @@
   "sharedRideDepartureWindow": "Baxa ayro",
   "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta.",
   "driverEditSharedRide": "Shared ride edit",
-  "driverSharedRideUpdated": "Shared ride updated"
+  "driverSharedRideUpdated": "Shared ride updated",
+  "gpsSharingActive": "Adda luk yama geytimah yanih addal tanih tan."
 }
