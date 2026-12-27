@@ -756,7 +756,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: Text(
-                  'Pickup GPS: ${originLat.text}, ${originLon.text}',
+                  AppLocalizations.of(context)!.sharedRidePickupGps('${originLat.text}, ${originLon.text}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -1686,11 +1686,11 @@ class _WalletPageState extends State<WalletPage> {
           const Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '1. Transfer the amount to the receiving account below.  2. Return here and enter the transaction reference shown by your bank.  3. Attach your receipt. Your wallet stays pending until staff independently confirm the money arrived.',
+              AppLocalizations.of(context)!.walletTransferSteps,
             ),
           ),
           const SizedBox(height: 12),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank', style: const TextStyle(fontWeight: FontWeight.bold))),
+          Align(alignment: Alignment.centerLeft, child: Text(AppLocalizations.of(context)!.walletReceivingBank, style: const TextStyle(fontWeight: FontWeight.bold))),
           Align(alignment: Alignment.centerLeft, child: Text(receiving['bank_name']?.toString() ?? '—')),
           Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank Account: ${receiving['account_number'] ?? '—'}')),
           Align(alignment: Alignment.centerLeft, child: Text('Receiving Account Name: ${receiving['account_name'] ?? '—'}')),
@@ -1725,9 +1725,9 @@ class _WalletPageState extends State<WalletPage> {
           ),
           TextFormField(
             controller: reference,
-            decoration: const InputDecoration(
-              labelText: 'Bank transaction reference',
-              helperText: 'Enter the transaction ID/reference from your bank receipt, not the receiving account number.',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.walletBankTransactionReference,
+              helperText: AppLocalizations.of(context)!.walletBankTransactionReferenceHelp,
             ),
             validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null,
           ),
