@@ -344,7 +344,7 @@
   "noRideRequests": "ሕቶ ሓባራዊ ጉዕዞ የብልካን።",
   "chooseDestinationOnMap": "መዕረፊ ቦታ ኣብ ካርታ ምረጽ",
   "sharedRidePickupGps": "GPS መበገሲ: {coordinates}",
-  "walletTransferSteps": "1. ነቲ ገንዘብ ናብቲ ኣብ ታሕቲ ዘሎ ሒሳብ ተቐባሊ ባንኪ ኣመሓላልፉ። 2. ናብዚ መተግበሪ ተመሊስኩም ባንክኹም ዝሃበኩም መወከሲ ግብይት ኣእትዉ። 3. ደረሰኝ ኣተሓሕዙ። ሰራሕተኛታት ገንዘብ ከምዝበጽሐ ብናጻ ክሳብ ዝረጋግጹ ዋሌትኩም ኣብ ትጽቢት ክጸንሕ እዩ።",
+  "walletTransferSteps": "1. ነቲ ገንዘብ ናብቲ ኣብ ታሕቲ ዘሎ ሒሳብ ተቐባሊ ባንኪ ኣመሓላልፉ። 2. ናብዚ መተግበሪ ተመሊስኩም ባንክኹም ዝሃበኩም መወከሲ ግብይት ኣእትዉ። 3. እንተ ደረሰኝ ኣለኩም፡ ብኣማራጺ ኣተሓሕዙ። ሰራሕተኛታት ገንዘብ ከምዝበጽሐ ብናጻ ክሳብ ዝረጋግጹ ዋሌትኩም ኣብ ትጽቢት ክጸንሕ እዩ።",
   "walletReceivingBank": "ተቐባሊ ባንኪ",
   "walletBankTransactionReference": "መወከሲ ግብይት ባንኪ",
   "walletBankTransactionReferenceHelp": "ኣብ ደረሰኝ ባንክኹም ዘሎ መለለዪ/መወከሲ ግብይት ኣእትዉ፤ ቁጽሪ ሒሳብ ተቐባሊ ኣይኮነን።",
@@ -354,5 +354,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletReceivingAccountNumber": "ቁጽሪ ሒሳብ ተቐባሊ ባንኪ",
+  "walletReceivingAccountName": "ስም ሒሳብ ተቐባሊ"
 }
