@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "ኬክሮስ መዕርፎ",
   "sharedRideDestinationLongitude": "ኬንትሮስ መዕርፎ",
   "sharedRideSeats": "ዘለዉ መቐመጢታት",
-  "sharedRideDepartureWindow": "ዕለት ምብጋስ"
+  "sharedRideDepartureWindow": "ዕለት ምብጋስ",
+  "driverNoEligibleSharedRideVehicles": "ኣብ መለለዪኻ ዝተመደበ ዝተረጋገጸ ተሽከርካሪ የለን።"
 }
