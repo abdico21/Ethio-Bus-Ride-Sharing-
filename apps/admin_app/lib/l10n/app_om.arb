@@ -358,5 +358,20 @@
   "walletDepositReference": "Wabii",
   "walletDepositSenderAccount": "Herrega ergaa xumurame",
   "walletDepositSender": "Ergaa",
-  "amountLabel": "Hamma"
+  "amountLabel": "Hamma",
+  "sharedRideOversightTitle": "Imala waliinii",
+  "sharedRideOversightDescription": "Dhiyeessii imalaa, gaaffii imaltootaa fi teessoo jiran hordofaa.",
+  "sharedRideRoute": "Karaa",
+  "sharedRideStatus": "Haala",
+  "sharedRideDriver": "Konkolaachisaa",
+  "sharedRideOperator": "Opareetara",
+  "sharedRideVehicle": "Konkolaataa",
+  "sharedRideDeparture": "Ka'umsa",
+  "sharedRideRequestCount": "Gaaffiiwwan",
+  "sharedRideWaitingRequests": "Eegaa jiru",
+  "sharedRideSeatsRemaining": "Teessoo hafe",
+  "sharedRideFare": "Gatii",
+  "sharedRideLoadError": "Imala waliinii fe'uun hin danda'amne",
+  "sharedRideTryAgain": "Irra deebi'ii yaali",
+  "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne."
 }
