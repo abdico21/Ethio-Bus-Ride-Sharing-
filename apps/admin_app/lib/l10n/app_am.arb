@@ -376,5 +376,9 @@
   "sharedRideEmpty": "እስካሁን ምንም የጋራ ጉዞ አልታተመም።",
   "sharedRideStatusPublished": "ታትሟል",
   "sharedRideStatusCancelled": "ተሰርዟል",
-  "adminEditCity": "ከተማ አርትዕ"
+  "adminEditCity": "ከተማ አርትዕ",
+  "adminLocationType": "የቦታ ዓይነት",
+  "adminLocationTypeCity": "ከተማ",
+  "adminLocationTypeTown": "ከተማ ንዑስ ደረጃ",
+  "adminLocationTypeUnspecified": "ያልተመደበ"
 }
