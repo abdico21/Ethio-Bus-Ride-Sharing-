@@ -584,6 +584,70 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
     }
   }
 
+  Future<void> chooseDestinationOnMap() async {
+    if (originLat.text.isEmpty || originLon.text.isEmpty) {
+      await useCurrentLocation();
+    }
+    if (!mounted || originLat.text.isEmpty || originLon.text.isEmpty) return;
+    final origin = LatLng(double.parse(originLat.text), double.parse(originLon.text));
+    var selected = origin;
+    final point = await showModalBottomSheet<LatLng>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * 0.72,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(AppLocalizations.of(sheetContext)!.chooseDestinationOnMap,
+                    style: Theme.of(sheetContext).textTheme.titleMedium),
+              ),
+              Expanded(child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: origin,
+                  initialZoom: 12,
+                  onTap: (_, point) => setSheetState(() => selected = point),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'et.ethiobus.staging.passenger',
+                  ),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: selected,
+                      width: 44,
+                      height: 44,
+                      child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                    ),
+                  ]),
+                ],
+              )),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext, selected),
+                    child: Text(AppLocalizations.of(sheetContext)!.saveLabel),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (point != null && mounted) {
+      setState(() {
+        destLat.text = point.latitude.toStringAsFixed(6);
+        destLon.text = point.longitude.toStringAsFixed(6);
+      });
+    }
+  }
+
   Future<void> search() async {
     setState(() { busy = true; error = null; });
     try {
@@ -633,7 +697,13 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
         ),
         coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
         Text(l.sharedRideDestination, style: Theme.of(context).textTheme.titleMedium),
-        coordField(destLat, l.sharedRideDestinationLatitude), coordField(destLon, l.sharedRideDestinationLongitude),
+        OutlinedButton.icon(
+          onPressed: busy ? null : chooseDestinationOnMap,
+          icon: const Icon(Icons.map_outlined),
+          label: Text(l.chooseDestinationOnMap),
+        ),
+        if (destLat.text.isNotEmpty && destLon.text.isNotEmpty)
+          Text('${destLat.text}, ${destLon.text}', style: Theme.of(context).textTheme.bodySmall),
         TextField(controller: pickup, decoration: InputDecoration(labelText: l.sharedRidePickup, border: const OutlineInputBorder())),
         const SizedBox(height: 8),
         TextField(controller: dropoff, decoration: InputDecoration(labelText: l.sharedRideDropoff, border: const OutlineInputBorder())),
