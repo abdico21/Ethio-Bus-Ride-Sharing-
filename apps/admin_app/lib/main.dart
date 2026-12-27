@@ -242,6 +242,10 @@ class AdminApi {
   Future<void> createCity({required String name, required String region, String countryCode = 'ET'}) async {
     await auth(); await dio.post('/admin/cities', data: {'name': name, 'region': region, 'country_code': countryCode});
   }
+  Future<void> updateCity({required int id, required String name, required String region, String countryCode = 'ET'}) async {
+    await auth();
+    await dio.patch('/admin/cities/$id', data: {'name': name, 'region': region, 'country_code': countryCode});
+  }
   Future<Map<String, dynamic>> seedEthiopiaCityDirectory() async {
     await auth(); final r = await dio.post('/admin/cities/ethiopia-directory');
     return Map<String, dynamic>.from(r.data);
@@ -870,6 +874,36 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     }
     name.dispose(); country.dispose();
   }
+  Future<void> editCity(Map<String, dynamic> city) async {
+    final name = TextEditingController(text: city['name']?.toString() ?? '');
+    final country = TextEditingController(text: city['country_code']?.toString() ?? 'ET');
+    String? region = city['region']?.toString();
+    if (region == null || !regions.contains(region)) region = regions.first;
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(context)!.adminEditCity),
+      content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
+        DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
+        TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity)),
+      ],
+    ));
+    if (accepted == true && region != null) {
+      try {
+        await widget.api.updateCity(id: int.parse(city['id'].toString()), name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase());
+        await refresh();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e')));
+      }
+    }
+    name.dispose();
+    country.dispose();
+  }
+
   Future<void> addStation(List<dynamic> cities) async {
     if (cities.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.adminAddVerifiedCityFirst))); return; }
     final name = TextEditingController(); final address = TextEditingController(); int? cityId = int.tryParse(cities.first['id'].toString());
@@ -912,7 +946,17 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
             initiallyExpanded: citySearch.text.isNotEmpty || regionName == 'Oromia' || regionName == 'Amhara',
             title: Text(regionName, style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: Text('${citiesInRegion.length}'),
-            children: citiesInRegion.map((c) => ListTile(dense: true, leading: const Icon(Icons.location_city), title: Text(c['name'].toString()), subtitle: Text('ID ${c['id']} • ${c['country_code']}'))).toList(),
+            children: citiesInRegion.map((c) => ListTile(
+              dense: true,
+              leading: const Icon(Icons.location_city),
+              title: Text(c['name'].toString()),
+              subtitle: Text('ID ${c['id']} • ${c['country_code']}'),
+              trailing: IconButton(
+                tooltip: AppLocalizations.of(context)!.adminEditCity,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => editCity(c),
+              ),
+            )).toList(),
           ));
         }).toList());
       }),
