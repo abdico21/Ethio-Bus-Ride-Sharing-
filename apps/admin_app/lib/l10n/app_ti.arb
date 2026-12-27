@@ -376,5 +376,9 @@
   "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።",
   "sharedRideStatusPublished": "ተሓቲሙ",
   "sharedRideStatusCancelled": "ተሰሪዙ",
-  "adminEditCity": "ከተማ ኣስተኻኽል"
+  "adminEditCity": "ከተማ ኣስተኻኽል",
+  "adminLocationType": "ዓይነት ቦታ",
+  "adminLocationTypeCity": "ከተማ",
+  "adminLocationTypeTown": "ንኡስ ከተማ",
+  "adminLocationTypeUnspecified": "ዘይተመደበ"
 }
