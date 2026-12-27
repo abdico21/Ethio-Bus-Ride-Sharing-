@@ -34,6 +34,16 @@ def test_shared_ride_requires_timezone_aware_future_departure():
         )
 
 
+def test_shared_ride_accepts_place_names_without_coordinates():
+    ride = SharedRideCreate(vehicle_id="00000000-0000-0000-0000-000000000001", origin_label="Shakiso Bus Station", destination_label="Adola", departure_at=datetime.now(timezone.utc) + timedelta(days=1), available_seats=3, fare_per_seat_minor=50000)
+    assert ride.origin_latitude is None and ride.destination_latitude is None
+
+
+def test_shared_ride_rejects_partial_coordinates():
+    with pytest.raises(ValidationError):
+        SharedRideCreate(vehicle_id="00000000-0000-0000-0000-000000000001", origin_label="Bishoftu", destination_label="Addis Ababa", origin_latitude=8.75, departure_at=datetime.now(timezone.utc) + timedelta(days=1), available_seats=3, fare_per_seat_minor=50000)
+
+
 def test_shared_ride_rejects_out_of_range_coordinates():
     with pytest.raises(ValidationError):
         SharedRideCreate(
