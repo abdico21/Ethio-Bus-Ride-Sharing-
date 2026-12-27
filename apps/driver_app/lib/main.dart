@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -166,15 +165,6 @@ class ApiClient {
     return Map<String, dynamic>.from(response.data);
   }
 
-  Future<void> reportLocation(String tripId, Position position) async {
-    await authorize();
-    await dio.post('/crew/driver/trips/$tripId/location', data: {
-      'latitude': position.latitude, 'longitude': position.longitude,
-      'accuracy_m': position.accuracy, 'speed_mps': position.speed,
-      'bearing_degrees': position.heading, 'captured_at': DateTime.now().toUtc().toIso8601String(),
-    });
-  }
-
   Future<Map<String, dynamic>> scan(String payload) async {
     await authorize();
     final response = await dio.post(
@@ -183,9 +173,9 @@ class ApiClient {
     );
     return Map<String, dynamic>.from(response.data);
   }
-  Future<void> reportIncident(String tripId, String category, String severity, String description, {double? latitude, double? longitude}) async {
+  Future<void> reportIncident(String tripId, String category, String severity, String description) async {
     await authorize();
-    await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
+    await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description});
   }
 
   Future<List<dynamic>> myIncidents() async {
@@ -652,19 +642,16 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();
   String? selectedVehicleId;
   final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
-  final olat = TextEditingController(), olon = TextEditingController(), dlat = TextEditingController(), dlon = TextEditingController();
   final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
   DateTime departure = DateTime.now().add(const Duration(days: 1));
   bool busy = false;
   Future<void> refresh() async { final next=widget.api.mySharedRides(); setState(()=>future=next); await next; }
-  @override void dispose() { for(final c in [vehicle,origin,destination,olat,olon,dlat,dlon,seats,fare]) { c.dispose(); } super.dispose(); }
+  @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
   Future<void> publish() async {
     setState(()=>busy=true);
     try {
       await widget.api.publishSharedRide({
         'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': origin.text.trim(), 'destination_label': destination.text.trim(),
-        'origin_latitude': double.parse(olat.text), 'origin_longitude': double.parse(olon.text),
-        'destination_latitude': double.parse(dlat.text), 'destination_longitude': double.parse(dlon.text),
         'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
         'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB'
       });
@@ -677,10 +664,6 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   Future<void> editRide(Map<String,dynamic> ride) async {
     final originEdit = TextEditingController(text: ride['origin_label']?.toString() ?? '');
     final destinationEdit = TextEditingController(text: ride['destination_label']?.toString() ?? '');
-    final originLatEdit = TextEditingController(text: ride['origin_latitude']?.toString() ?? '');
-    final originLonEdit = TextEditingController(text: ride['origin_longitude']?.toString() ?? '');
-    final destinationLatEdit = TextEditingController(text: ride['destination_latitude']?.toString() ?? '');
-    final destinationLonEdit = TextEditingController(text: ride['destination_longitude']?.toString() ?? '');
     final seatsEdit = TextEditingController(text: ride['available_seats']?.toString() ?? '1');
     final fareEdit = TextEditingController(text: ride['fare_per_seat_minor']?.toString() ?? '0');
     var departureEdit = DateTime.parse(ride['departure_at'].toString()).toLocal();
@@ -694,10 +677,6 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
             content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               field(originEdit, AppLocalizations.of(context)!.sharedRideOrigin),
               field(destinationEdit, AppLocalizations.of(context)!.sharedRideDestination),
-              field(originLatEdit, AppLocalizations.of(context)!.sharedRideOriginLatitude, numeric: true),
-              field(originLonEdit, AppLocalizations.of(context)!.sharedRideOriginLongitude, numeric: true),
-              field(destinationLatEdit, AppLocalizations.of(context)!.sharedRideDestinationLatitude, numeric: true),
-              field(destinationLonEdit, AppLocalizations.of(context)!.sharedRideDestinationLongitude, numeric: true),
               field(seatsEdit, AppLocalizations.of(context)!.sharedRideSeats, numeric: true),
               field(fareEdit, AppLocalizations.of(context)!.driverFarePerSeatMinor, numeric: true),
               OutlinedButton.icon(
@@ -725,10 +704,6 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
                     await widget.api.updateSharedRide(ride['id'].toString(), {
                       'origin_label': originEdit.text.trim(),
                       'destination_label': destinationEdit.text.trim(),
-                      'origin_latitude': double.parse(originLatEdit.text),
-                      'origin_longitude': double.parse(originLonEdit.text),
-                      'destination_latitude': double.parse(destinationLatEdit.text),
-                      'destination_longitude': double.parse(destinationLonEdit.text),
                       'departure_at': departureEdit.toUtc().toIso8601String(),
                       'available_seats': int.parse(seatsEdit.text),
                       'fare_per_seat_minor': int.parse(fareEdit.text),
@@ -753,8 +728,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
         await refresh();
       }
     } finally {
-      originEdit.dispose(); destinationEdit.dispose(); originLatEdit.dispose(); originLonEdit.dispose();
-      destinationLatEdit.dispose(); destinationLonEdit.dispose(); seatsEdit.dispose(); fareEdit.dispose();
+      originEdit.dispose(); destinationEdit.dispose(); seatsEdit.dispose(); fareEdit.dispose();
     }
   }
 
@@ -797,8 +771,6 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
             );
           }),
           field(origin,l.sharedRideOrigin),field(destination,l.sharedRideDestination),
-          field(olat,l.sharedRideOriginLatitude,numeric:true),field(olon,l.sharedRideOriginLongitude,numeric:true),
-          field(dlat,l.sharedRideDestinationLatitude,numeric:true),field(dlon,l.sharedRideDestinationLongitude,numeric:true),
           field(seats,l.sharedRideSeats,numeric:true),field(fare,l.driverFarePerSeatMinor,numeric:true),
           OutlinedButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:departure,firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:180)));if(d!=null&&mounted)setState(()=>departure=DateTime(d.year,d.month,d.day,departure.hour,departure.minute));},icon:const Icon(Icons.calendar_month),label:Text('${l.sharedRideDepartureWindow}: ${_dateTime(departure.toIso8601String())}')),
           FilledButton(onPressed:busy?null:publish,child:Text(busy?l.loadingLabel:l.driverPublishSharedRide))
@@ -865,41 +837,7 @@ class DriverTripPage extends StatefulWidget {
 class _DriverTripPageState extends State<DriverTripPage> {
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
-  StreamSubscription<Position>? locationSubscription;
-  String? locationMessage;
 
-  Future<Map<String, dynamic>> _load() async {
-    final data = await widget.api.manifest('${widget.trip['id']}');
-    final status = data['trip']?['trip_status']?.toString();
-    if (status == 'boarding' || status == 'in_progress') { unawaited(startLocationSharing()); }
-    else { await stopLocationSharing(); }
-    return data;
-  }
-
-  Future<void> stopLocationSharing() async {
-    await locationSubscription?.cancel();
-    locationSubscription = null;
-  }
-
-  Future<void> startLocationSharing() async {
-    if (locationSubscription != null) return;
-    try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) { if (mounted) setState(() => locationMessage = 'Enable device location to share the bus position.'); return; }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        if (mounted) setState(() => locationMessage = 'Location permission is required while this trip is active.'); return;
-      }
-      const settings = LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15);
-      locationSubscription = Geolocator.getPositionStream(locationSettings: settings).listen((position) async {
-        try { await widget.api.reportLocation('${widget.trip['id']}', position); if (mounted) setState(() => locationMessage = 'GPS sharing active • updated ${DateTime.now().toLocal().toString().substring(11, 19)}'); }
-        catch (error) { if (mounted) setState(() => locationMessage = 'GPS update pending: ${widget.api.errorMessage(error)}'); }
-      }, onError: (Object error) { if (mounted) setState(() => locationMessage = 'GPS stream error: $error'); });
-      if (mounted) setState(() => locationMessage = 'GPS sharing active while this screen is open.');
-    } catch (error) { if (mounted) setState(() => locationMessage = 'Could not start GPS sharing: $error'); }
-  }
-  Future<void> refresh() async {
     final next = _load();
     setState(() => future = next);
     await next;
@@ -927,7 +865,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     setState(() => updating = true);
     try {
       await widget.api.updateTripStatus('${widget.trip['id']}', status);
-      if (status == 'boarding' || status == 'in_progress') { await startLocationSharing(); } else { await stopLocationSharing(); }
       await refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.driverTripStatusUpdated(status))),
@@ -948,7 +885,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (mounted) await refresh();
   }
 
-  @override void dispose() { locationSubscription?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1010,7 +946,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
                     title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
                   const SizedBox(height: 20),
-                  if (status == 'boarding' || status == 'in_progress') Card(child: ListTile(leading: const Icon(Icons.my_location, color: Colors.green), title: Text(AppLocalizations.of(context)!.driverGpsSharing), subtitle: Text(locationMessage ?? AppLocalizations.of(context)!.gpsWaiting), trailing: IconButton(tooltip: AppLocalizations.of(context)!.retryGps, onPressed: startLocationSharing, icon: const Icon(Icons.refresh)))),
                   Text(AppLocalizations.of(context)!.passengerManifest, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   if (passengers.isEmpty) Card(
@@ -1247,27 +1182,13 @@ class IncidentReportPage extends StatefulWidget {
 class _IncidentReportPageState extends State<IncidentReportPage> {
   final description = TextEditingController();
   String category = 'safety', severity = 'high';
-  bool sending = false, attachLocation = true, locating = false;
   String? error;
   @override void dispose() { description.dispose(); super.dispose(); }
-  Future<Position?> _currentPosition() async {
-    if (!attachLocation) return null;
-    setState(() => locating = true);
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('Location services are turned off. You can submit without GPS.');
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('Location permission was not granted. You can submit without GPS.');
-      return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
-    } finally { if (mounted) setState(() => locating = false); }
-  }
   Future<void> submit() async {
     if (description.text.trim().length < 5) { setState(() => error = AppLocalizations.of(context)!.describeIssueMin); return; }
     setState(() { sending = true; error = null; });
     try {
-      Position? position;
-      try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
-      await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
+      await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim());
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
@@ -1287,11 +1208,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
         items: [DropdownMenuItem(value:'low',child:Text(AppLocalizations.of(context)!.low)),DropdownMenuItem(value:'medium',child:Text(AppLocalizations.of(context)!.medium)),DropdownMenuItem(value:'high',child:Text(AppLocalizations.of(context)!.high)),DropdownMenuItem(value:'critical',child:Text(AppLocalizations.of(context)!.critical))],
         onChanged: (v) => setState(() => severity = v ?? severity)),
       const SizedBox(height: 8),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: Text(AppLocalizations.of(context)!.attachCurrentGps), subtitle: Text(locating ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.optionalGpsOnly)),
-      const SizedBox(height: 8),
       TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.whatHappened, hintText: AppLocalizations.of(context)!.incidentHint, border: OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitIncidentReport)),
+      FilledButton.icon(onPressed: sending ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitIncidentReport)),
       const SizedBox(height: 10),
       Text(AppLocalizations.of(context)!.emergencyNotice, style: TextStyle(fontSize: 12, color: Colors.black54)),
     ]),
