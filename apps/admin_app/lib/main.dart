@@ -508,7 +508,7 @@ class _AdminSharedRideOversightPageState extends State<AdminSharedRideOversightP
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${l10n.sharedRideLoadError}: ${snapshot.error}'), TextButton(onPressed: refresh, child: Text(l10n.sharedRideTryAgain))])));
       final rides = snapshot.data ?? [];
-      if (rides.isEmpty) return const Center(child: Text('No shared rides have been published yet.'));
+      if (rides.isEmpty) return Center(child: Text(l10n.sharedRideEmpty));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(padding: const EdgeInsets.all(12), itemCount: rides.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (context, index) {
         final ride = Map<String, dynamic>.from(rides[index] as Map);
         final departure = DateTime.tryParse(ride['departure_at']?.toString() ?? '')?.toLocal();
