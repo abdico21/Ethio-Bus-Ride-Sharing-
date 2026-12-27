@@ -271,10 +271,12 @@ async def create_shared_ride(
 async def search_shared_rides(
     _: dict = Depends(require_roles("passenger")),
     session: AsyncSession = Depends(get_session),
-    origin_latitude: float = Query(ge=-90, le=90),
-    origin_longitude: float = Query(ge=-180, le=180),
-    destination_latitude: float = Query(ge=-90, le=90),
-    destination_longitude: float = Query(ge=-180, le=180),
+    origin_latitude: float | None = Query(default=None, ge=-90, le=90),
+    origin_longitude: float | None = Query(default=None, ge=-180, le=180),
+    destination_latitude: float | None = Query(default=None, ge=-90, le=90),
+    destination_longitude: float | None = Query(default=None, ge=-180, le=180),
+    origin_label: str | None = Query(default=None, min_length=2, max_length=160),
+    destination_label: str | None = Query(default=None, min_length=2, max_length=160),
     departure_from: datetime = Query(...),
     departure_to: datetime = Query(...),
     radius_km: float = Query(default=10, gt=0, le=100),
@@ -282,7 +284,14 @@ async def search_shared_rides(
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    """Find published rides near both endpoints with enough unallocated seats."""
+    """Find offers by matching city labels or GPS proximity."""
+    coordinates = (origin_latitude, origin_longitude, destination_latitude, destination_longitude)
+    has_coordinates = all(value is not None for value in coordinates)
+    if any(value is not None for value in coordinates) and not has_coordinates:
+        raise HTTPException(status_code=422, detail="Provide all four GPS coordinates or none")
+    has_labels = bool(origin_label and destination_label)
+    if not has_coordinates and not has_labels:
+        raise HTTPException(status_code=422, detail="Choose origin and destination cities or provide all four GPS coordinates")
     if departure_from.tzinfo is None or departure_to.tzinfo is None or departure_to <= departure_from:
         raise HTTPException(status_code=422, detail="A valid timezone-aware departure window is required")
     result = await session.execute(
@@ -292,16 +301,18 @@ async def search_shared_rides(
                    r.available_seats, r.fare_per_seat_minor, r.currency,
                    greatest(r.available_seats - coalesce(sum(q.seats_requested)
                        filter (where q.status = 'accepted'), 0), 0)::int as seats_remaining,
-                   6371 * acos(least(1.0, greatest(-1.0,
-                       sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
-                       + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
-                       * cos(radians(r.origin_longitude - :origin_longitude))
-                   ))) as origin_distance_km,
-                   6371 * acos(least(1.0, greatest(-1.0,
-                       sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
-                       + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
-                       * cos(radians(r.destination_longitude - :destination_longitude))
-                   ))) as destination_distance_km
+                   case when :has_coordinates and r.origin_latitude is not null
+                       then 6371 * acos(least(1.0, greatest(-1.0,
+                           sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
+                           + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
+                           * cos(radians(r.origin_longitude - :origin_longitude))
+                       ))) else null end as origin_distance_km,
+                   case when :has_coordinates and r.destination_latitude is not null
+                       then 6371 * acos(least(1.0, greatest(-1.0,
+                           sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
+                           + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
+                           * cos(radians(r.destination_longitude - :destination_longitude))
+                       ))) else null end as destination_distance_km
             from public.shared_rides r
             join public.vehicles v on v.id = r.vehicle_id and v.status = 'verified'
             left join public.ride_requests q on q.ride_id = r.id
@@ -312,20 +323,23 @@ async def search_shared_rides(
             having r.available_seats - coalesce(sum(q.seats_requested)
                 filter (where q.status = 'accepted'), 0) >= :seats
                and (
-                   (r.origin_latitude is null and r.origin_longitude is null
-                    and r.destination_latitude is null and r.destination_longitude is null)
-                   or (
-                       6371 * acos(least(1.0, greatest(-1.0,
-                           sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
-                           + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
-                           * cos(radians(r.origin_longitude - :origin_longitude))
-                       ))) <= :radius_km
-                       and 6371 * acos(least(1.0, greatest(-1.0,
-                           sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
-                           + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
-                           * cos(radians(r.destination_longitude - :destination_longitude))
-                       ))) <= :radius_km
-                   )
+                   (:has_labels
+                    and lower(trim(r.origin_label)) = lower(trim(:origin_label))
+                    and lower(trim(r.destination_label)) = lower(trim(:destination_label)))
+                   or
+                   (:has_coordinates
+                    and r.origin_latitude is not null and r.origin_longitude is not null
+                    and r.destination_latitude is not null and r.destination_longitude is not null
+                    and 6371 * acos(least(1.0, greatest(-1.0,
+                        sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
+                        + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
+                        * cos(radians(r.origin_longitude - :origin_longitude))
+                    ))) <= :radius_km
+                    and 6371 * acos(least(1.0, greatest(-1.0,
+                        sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
+                        + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
+                        * cos(radians(r.destination_longitude - :destination_longitude))
+                    ))) <= :radius_km)
                )
             order by r.departure_at asc
             limit :limit offset :offset
@@ -333,12 +347,13 @@ async def search_shared_rides(
         {
             "origin_latitude": origin_latitude, "origin_longitude": origin_longitude,
             "destination_latitude": destination_latitude, "destination_longitude": destination_longitude,
+            "origin_label": origin_label, "destination_label": destination_label,
+            "has_coordinates": has_coordinates, "has_labels": has_labels,
             "departure_from": departure_from, "departure_to": departure_to,
             "radius_km": radius_km, "seats": seats, "limit": limit, "offset": offset,
         },
     )
     return {"items": [_ride_row(row) for row in result.mappings().all()], "limit": limit, "offset": offset}
-
 
 @router.get("/me")
 async def list_my_shared_rides(
