@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "የመድረሻ ኬክሮስ",
   "sharedRideDestinationLongitude": "የመድረሻ ኬንትሮስ",
   "sharedRideSeats": "የሚገኙ መቀመጫዎች",
-  "sharedRideDepartureWindow": "የመነሻ ቀን"
+  "sharedRideDepartureWindow": "የመነሻ ቀን",
+  "driverNoEligibleSharedRideVehicles": "በመለያዎ ላይ የተመደበ የተረጋገጠ ተሽከርካሪ የለም።"
 }
