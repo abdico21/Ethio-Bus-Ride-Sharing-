@@ -239,12 +239,12 @@ class AdminApi {
   Future<void> reviewOperatorApplication(String id, String status, {String? note}) async { await auth(); await dio.patch('/operator-applications/admin/$id', data: {'status': status, 'review_note': note}); }
   Future<List<dynamic>> cities() async { await auth(); final r = await dio.get('/admin/cities'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> stations({int? cityId}) async { await auth(); final r = await dio.get('/admin/stations', queryParameters: {if (cityId != null) 'city_id': cityId}); return List<dynamic>.from(r.data['items']); }
-  Future<void> createCity({required String name, required String region, String countryCode = 'ET'}) async {
-    await auth(); await dio.post('/admin/cities', data: {'name': name, 'region': region, 'country_code': countryCode});
+  Future<void> createCity({required String name, required String region, String countryCode = 'ET', String locationType = 'unspecified'}) async {
+    await auth(); await dio.post('/admin/cities', data: {'name': name, 'region': region, 'country_code': countryCode, 'location_type': locationType});
   }
-  Future<void> updateCity({required int id, required String name, required String region, String countryCode = 'ET'}) async {
+  Future<void> updateCity({required int id, required String name, required String region, String countryCode = 'ET', String locationType = 'unspecified'}) async {
     await auth();
-    await dio.patch('/admin/cities/$id', data: {'name': name, 'region': region, 'country_code': countryCode});
+    await dio.patch('/admin/cities/$id', data: {'name': name, 'region': region, 'country_code': countryCode, 'location_type': locationType});
   }
   Future<Map<String, dynamic>> seedEthiopiaCityDirectory() async {
     await auth(); final r = await dio.post('/admin/cities/ethiopia-directory');
@@ -860,16 +860,22 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final name = TextEditingController();
     final country = TextEditingController(text: 'ET');
     String? region = regions.first;
+    String locationType = 'unspecified';
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.adminAddCityReference), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
         DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
+        DropdownButtonFormField<String>(initialValue: locationType, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType), items: [
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ], onChanged: (v) => locationType = v ?? 'unspecified'),
         TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
       ]))),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity))]));
     if (accepted == true) {
-      try { await widget.api.createCity(name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase()); await refresh(); }
+      try { await widget.api.createCity(name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase(), locationType: locationType); await refresh(); }
       catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e'))); }
     }
     name.dispose(); country.dispose();
@@ -879,12 +885,18 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     final country = TextEditingController(text: city['country_code']?.toString() ?? 'ET');
     String? region = city['region']?.toString();
     if (region == null || !regions.contains(region)) region = regions.first;
+    String locationType = ['city', 'town', 'unspecified'].contains(city['location_type']) ? city['location_type'].toString() : 'unspecified';
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.adminEditCity),
       content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
         DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
+        DropdownButtonFormField<String>(initialValue: locationType, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType), items: [
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ], onChanged: (v) => locationType = v ?? 'unspecified'),
         TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
       ]))),
       actions: [
@@ -894,7 +906,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     ));
     if (accepted == true && region != null) {
       try {
-        await widget.api.updateCity(id: int.parse(city['id'].toString()), name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase());
+        await widget.api.updateCity(id: int.parse(city['id'].toString()), name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase(), locationType: locationType);
         await refresh();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e')));
@@ -950,7 +962,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
               dense: true,
               leading: const Icon(Icons.location_city),
               title: Text(c['name'].toString()),
-              subtitle: Text('ID ${c['id']} • ${c['country_code']}'),
+              subtitle: Text('${c['location_type'] ?? 'unspecified'} • ID ${c['id']} • ${c['country_code']}'),
               trailing: IconButton(
                 tooltip: AppLocalizations.of(context)!.adminEditCity,
                 icon: const Icon(Icons.edit_outlined),
