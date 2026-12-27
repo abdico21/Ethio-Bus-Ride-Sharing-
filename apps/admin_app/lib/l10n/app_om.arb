@@ -383,5 +383,7 @@
   "adminLocationTypeUnspecified": "Hin ramadamne",
   "adminLocationTypeAll": "Gosoota hunda",
   "adminSearchCityOrRegion": "Magaalaa ykn naannoo barbaadi",
-  "adminLoadEthiopiaCityDirectory": "Galmee magaalota Itoophiyaa fe'i (magaalota 126)"
+  "adminLoadEthiopiaCityDirectory": "Galmee magaalota Itoophiyaa fe'i (magaalota 126)",
+  "walletDepositIndependentVerificationInstruction": "Osoo maallaqa herrega keessa galchin dura ibsa herrega baankii fudhataa ofiin adda baasanii mirkaneessaa. Suuraan ragaa ykn wabii qofti maallaqni akka gahe hin mirkaneessu. Mirkaneessa baankii keessan yaadannoo armaan gadiitti galmeessaa.",
+  "walletDepositIndependentVerificationRequired": "Maallaqni herrega baankii fudhataa akka gahe akkamitti ofiin mirkaneessitan galmeessaa."
 }
