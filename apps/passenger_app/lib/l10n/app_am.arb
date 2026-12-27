@@ -341,5 +341,6 @@
   "sharedRideSeatsAvailable": "መቀመጫዎች ይገኛሉ",
   "sharedRideRequestSent": "የመቀመጫ ጥያቄዎ ተልኳል።",
   "sharedRidePickupDropoffRequired": "የመውሰጃና የማውረጃ ቦታዎችን ያስገቡ።",
-  "noRideRequests": "የጋራ ጉዞ ጥያቄ የለዎትም።"
+  "noRideRequests": "የጋራ ጉዞ ጥያቄ የለዎትም።",
+  "chooseDestinationOnMap": "መድረሻን በካርታ ይምረጡ"
 }
