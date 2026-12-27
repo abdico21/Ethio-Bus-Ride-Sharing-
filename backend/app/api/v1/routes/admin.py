@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import require_roles
 from app.core.db import get_session
 from app.notifications.service import create_notification, dispatch_push
+from app.ethiopia_city_directory import ETHIOPIA_CITIES
 
 router = APIRouter()
 
@@ -435,8 +436,6 @@ async def set_route_active(
 
 # Admin-managed reference data and fleet registration. All writes are audited.
 class CityCreate(BaseModel):
-    # City IDs are canonical reference-data IDs; the database does not generate them.
-    id: int = Field(gt=0)
     name: str = Field(min_length=2, max_length=120)
     region: str | None = Field(default=None, max_length=120)
     country_code: str = Field(default="ET", min_length=2, max_length=2, pattern="^[A-Z]{2}$")
@@ -483,6 +482,31 @@ async def list_cities(
     return {"items": [dict(r) for r in result.mappings().all()]}
 
 
+@router.post("/cities/ethiopia-directory")
+async def seed_ethiopia_city_directory(
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    # Insert the curated 126-city list in one statement. Re-running is safe.
+    values_sql = []
+    params: dict[str, Any] = {}
+    for index, (name, region, _is_capital) in enumerate(ETHIOPIA_CITIES):
+        values_sql.append(f"(:name_{index}, :region_{index}, 'ET')")
+        params[f"name_{index}"] = name
+        params[f"region_{index}"] = region
+    result = await session.execute(text(
+        "insert into public.cities (name, region, country_code) values "
+        + ", ".join(values_sql)
+        + " on conflict (name, region, country_code) do nothing returning id"
+    ), params)
+    inserted = len(result.fetchall())
+    await _audit(session, admin["user_id"], "city.directory_seeded", "city_directory", "ET",
+                 {"catalog_count": len(ETHIOPIA_CITIES), "inserted_count": inserted})
+    await session.commit()
+    return {"catalog_count": len(ETHIOPIA_CITIES), "inserted_count": inserted,
+            "already_present_count": len(ETHIOPIA_CITIES) - inserted}
+
+
 @router.post("/cities", status_code=201)
 async def create_city(
     city: CityCreate,
@@ -498,8 +522,8 @@ async def create_city(
     if duplicate.scalar_one_or_none() is not None:
         raise HTTPException(409, "This city and region already exist")
     result = await session.execute(text("""
-        insert into public.cities (id, name, region, country_code)
-        values (:id, :name, :region, :country_code)
+        insert into public.cities (name, region, country_code)
+        values (:name, :region, :country_code)
         returning id, name, region, country_code
     """), city.model_dump())
     row = result.mappings().one()
