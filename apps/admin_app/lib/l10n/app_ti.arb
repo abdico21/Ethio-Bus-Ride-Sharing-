@@ -358,5 +358,20 @@
   "walletDepositReference": "መወከሲ",
   "walletDepositSenderAccount": "መወዳእታ ሒሳብ ለኣኺ",
   "walletDepositSender": "ለኣኺ",
-  "amountLabel": "መጠን"
+  "amountLabel": "መጠን",
+  "sharedRideOversightTitle": "ሓባራዊ ጉዕዞታት",
+  "sharedRideOversightDescription": "ቅርቦታት ጉዕዞ፣ ሕቶታት ተጓዓዝቲን ዝተረፉ መቐመጢታትን ተቆጻጸሩ።",
+  "sharedRideRoute": "መስመር",
+  "sharedRideStatus": "ኩነታት",
+  "sharedRideDriver": "መራሒ",
+  "sharedRideOperator": "ኦፐሬተር",
+  "sharedRideVehicle": "ተሽከርካሪ",
+  "sharedRideDeparture": "መበገሲ",
+  "sharedRideRequestCount": "ሕቶታት",
+  "sharedRideWaitingRequests": "ይጽበዩ ኣለዉ",
+  "sharedRideSeatsRemaining": "ዝተረፉ መቐመጢታት",
+  "sharedRideFare": "ክፍሊት",
+  "sharedRideLoadError": "ሓባራዊ ጉዕዞታት ምጽዓን ኣይተኻእለን",
+  "sharedRideTryAgain": "እንደገና ፈትን",
+  "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።"
 }
