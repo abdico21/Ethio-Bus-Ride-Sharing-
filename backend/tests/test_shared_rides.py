@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.api.v1.routes.shared_rides import RideRequestCreate, SharedRideCreate
+from app.api.v1.routes.shared_rides import RideRequestCreate, SharedRideCreate, SharedRideUpdate
 from app.main import app
 
 client = TestClient(app)
@@ -66,8 +66,21 @@ def test_ride_request_seat_count_is_bounded():
         ("get", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001/requests", None),
         ("patch", "/api/v1/shared-rides/requests/00000000-0000-0000-0000-000000000001", {"decision": "accepted"}),
         ("delete", "/api/v1/shared-rides/requests/00000000-0000-0000-0000-000000000001", None),
+        ("get", "/api/v1/shared-rides/requests/me", None),
+        ("patch", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001", {"origin_label": "Bishoftu"}),
+        ("post", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001/cancel", None),
     ],
 )
 def test_shared_ride_endpoints_require_authentication(method, path, json_body):
     response = client.request(method.upper(), path, json=json_body)
     assert response.status_code == 401
+
+
+def test_shared_ride_update_requires_at_least_one_field():
+    with pytest.raises(ValidationError):
+        SharedRideUpdate()
+
+
+def test_shared_ride_update_rejects_naive_departure():
+    with pytest.raises(ValidationError):
+        SharedRideUpdate(departure_at=(datetime.now(timezone.utc) + timedelta(days=1)).replace(tzinfo=None))
