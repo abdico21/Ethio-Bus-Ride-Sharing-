@@ -164,5 +164,7 @@
   "sharedRideDestinationLongitude": "ኬንትሮስ መዕርፎ",
   "sharedRideSeats": "ዘለዉ መቐመጢታት",
   "sharedRideDepartureWindow": "ዕለት ምብጋስ",
-  "driverNoEligibleSharedRideVehicles": "ኣብ መለለዪኻ ዝተመደበ ዝተረጋገጸ ተሽከርካሪ የለን።"
+  "driverNoEligibleSharedRideVehicles": "ኣብ መለለዪኻ ዝተመደበ ዝተረጋገጸ ተሽከርካሪ የለን።",
+  "driverEditSharedRide": "ሓባራዊ ጉዕዞ ኣስተኻኽል",
+  "driverSharedRideUpdated": "ሓባራዊ ጉዕዞ ተሓዲሱ።"
 }
