@@ -1,0 +1,73 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app.api.v1.routes.shared_rides import RideRequestCreate, SharedRideCreate
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_shared_ride_requires_timezone_aware_future_departure():
+    with pytest.raises(ValidationError):
+        SharedRideCreate(
+            vehicle_id="00000000-0000-0000-0000-000000000001",
+            origin_label="Bishoftu",
+            destination_label="Addis Ababa",
+            origin_latitude=8.75,
+            origin_longitude=38.98,
+            destination_latitude=9.03,
+            destination_longitude=38.74,
+            departure_at=(datetime.now(timezone.utc) + timedelta(days=1)).replace(tzinfo=None),
+            available_seats=3,
+            fare_per_seat_minor=50000,
+        )
+
+
+def test_shared_ride_rejects_out_of_range_coordinates():
+    with pytest.raises(ValidationError):
+        SharedRideCreate(
+            vehicle_id="00000000-0000-0000-0000-000000000001",
+            origin_label="Bishoftu",
+            destination_label="Addis Ababa",
+            origin_latitude=190,
+            origin_longitude=38.98,
+            destination_latitude=9.03,
+            destination_longitude=38.74,
+            departure_at=datetime.now(timezone.utc) + timedelta(days=1),
+            available_seats=3,
+            fare_per_seat_minor=50000,
+        )
+
+
+def test_ride_request_seat_count_is_bounded():
+    with pytest.raises(ValidationError):
+        RideRequestCreate(seats_requested=9, pickup_label="Bishoftu", dropoff_label="Addis Ababa")
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "json_body"),
+    [
+        ("post", "/api/v1/shared-rides", {
+            "vehicle_id": "00000000-0000-0000-0000-000000000001",
+            "origin_label": "Bishoftu", "destination_label": "Addis Ababa",
+            "origin_latitude": 8.75, "origin_longitude": 38.98,
+            "destination_latitude": 9.03, "destination_longitude": 38.74,
+            "departure_at": "2030-01-01T08:00:00+03:00",
+            "available_seats": 3, "fare_per_seat_minor": 50000,
+        }),
+        ("get", "/api/v1/shared-rides/search?origin_latitude=8.75&origin_longitude=38.98&destination_latitude=9.03&destination_longitude=38.74&departure_from=2030-01-01T00:00:00%2B03:00&departure_to=2030-01-02T00:00:00%2B03:00", None),
+        ("get", "/api/v1/shared-rides/me", None),
+        ("post", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001/requests", {
+            "seats_requested": 1, "pickup_label": "Bishoftu", "dropoff_label": "Addis Ababa",
+        }),
+        ("get", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001/requests", None),
+        ("patch", "/api/v1/shared-rides/requests/00000000-0000-0000-0000-000000000001", {"decision": "accepted"}),
+        ("delete", "/api/v1/shared-rides/requests/00000000-0000-0000-0000-000000000001", None),
+    ],
+)
+def test_shared_ride_endpoints_require_authentication(method, path, json_body):
+    response = getattr(client, method)(path, json=json_body)
+    assert response.status_code == 401
