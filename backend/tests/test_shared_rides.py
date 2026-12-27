@@ -69,5 +69,5 @@ def test_ride_request_seat_count_is_bounded():
     ],
 )
 def test_shared_ride_endpoints_require_authentication(method, path, json_body):
-    response = getattr(client, method)(path, json=json_body)
+    response = client.request(method.upper(), path, json=json_body)
     assert response.status_code == 401
