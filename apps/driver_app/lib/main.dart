@@ -847,14 +847,29 @@ class DriverTripPage extends StatefulWidget {
   State<DriverTripPage> createState() => _DriverTripPageState();
 }
 
-class _DriverTripPageState extends State<DriverTripPage> {
+class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObserver {
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
   bool sharingLocation = false;
+  bool _locationUpdateInProgress = false;
   Timer? _locationTimer;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && sharingLocation) {
+      stopLocationSharing();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _locationTimer?.cancel();
     super.dispose();
   }
@@ -886,20 +901,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
       if (!mounted) return;
       setState(() => sharingLocation = true);
       _locationTimer?.cancel();
-      _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) async {
-        if (!mounted || !sharingLocation) return;
-        try {
-          final latest = await _readCurrentGps();
-          await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
-        } catch (error) {
-          if (mounted) {
-            setState(() => sharingLocation = false);
-            _locationTimer?.cancel();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(widget.api.errorMessage(error))),
-            );
-          }
-        }
+      _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        _sendLocationUpdate();
       });
     } catch (error) {
       if (mounted) {
@@ -907,6 +910,25 @@ class _DriverTripPageState extends State<DriverTripPage> {
           SnackBar(content: Text(widget.api.errorMessage(error))),
         );
       }
+    }
+  }
+
+  Future<void> _sendLocationUpdate() async {
+    if (!mounted || !sharingLocation || _locationUpdateInProgress) return;
+    _locationUpdateInProgress = true;
+    try {
+      final latest = await _readCurrentGps();
+      if (!mounted || !sharingLocation) return;
+      await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+    } catch (error) {
+      if (mounted) {
+        stopLocationSharing();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
+      }
+    } finally {
+      _locationUpdateInProgress = false;
     }
   }
 
