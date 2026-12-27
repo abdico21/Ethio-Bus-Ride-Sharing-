@@ -439,6 +439,7 @@ class CityCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     region: str | None = Field(default=None, max_length=120)
     country_code: str = Field(default="ET", min_length=2, max_length=2, pattern="^[A-Z]{2}$")
+    location_type: str = Field(default="unspecified", pattern="^(city|town|unspecified)$")
 
 
 class StationCreate(BaseModel):
@@ -476,7 +477,7 @@ async def list_cities(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     result = await session.execute(text("""
-        select id, name, region, country_code from public.cities
+        select id, name, region, country_code, location_type from public.cities
         order by name, region nulls first
     """))
     return {"items": [dict(r) for r in result.mappings().all()]}
@@ -531,9 +532,9 @@ async def update_city(
         raise HTTPException(409, "Another city with this name and region already exists")
     result = await session.execute(text("""
         update public.cities
-        set name = :name, region = :region, country_code = :country_code
+        set name = :name, region = :region, country_code = :country_code, location_type = :location_type
         where id = :id
-        returning id, name, region, country_code
+        returning id, name, region, country_code, location_type
     """), {**city.model_dump(), "id": city_id})
     row = result.mappings().one()
     await _audit(session, admin["user_id"], "city.updated", "city", str(city_id), city.model_dump())
@@ -556,9 +557,9 @@ async def create_city(
     if duplicate.scalar_one_or_none() is not None:
         raise HTTPException(409, "This city and region already exist")
     result = await session.execute(text("""
-        insert into public.cities (name, region, country_code)
-        values (:name, :region, :country_code)
-        returning id, name, region, country_code
+        insert into public.cities (name, region, country_code, location_type)
+        values (:name, :region, :country_code, :location_type)
+        returning id, name, region, country_code, location_type
     """), city.model_dump())
     row = result.mappings().one()
     await _audit(session, admin["user_id"], "city.created", "city", str(row["id"]), {})
