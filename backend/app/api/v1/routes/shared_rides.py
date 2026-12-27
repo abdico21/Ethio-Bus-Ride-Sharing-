@@ -73,6 +73,33 @@ def _ride_row(row: Any) -> dict[str, Any]:
     return dict(row)
 
 
+
+@router.get("/vehicles/me")
+async def list_eligible_shared_ride_vehicles(
+    user: dict = Depends(require_roles("driver")),
+    session: AsyncSession = Depends(get_session),
+):
+    result = await session.execute(
+        text("""
+            select distinct v.id::text as id, v.plate_number, v.vehicle_type, v.seat_capacity
+            from public.vehicles v
+            where v.status = 'verified'
+              and (
+                  v.owner_user_id = :driver_id
+                  or exists (
+                      select 1 from public.bus_trips assigned
+                      where assigned.vehicle_id = v.id
+                        and assigned.driver_user_id = :driver_id
+                        and assigned.status in ('scheduled', 'boarding')
+                  )
+              )
+            order by v.plate_number
+        """),
+        {"driver_id": user["user_id"]},
+    )
+    return {"items": [_ride_row(row) for row in result.mappings().all()]}
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_shared_ride(
     payload: SharedRideCreate,
