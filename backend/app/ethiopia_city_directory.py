@@ -1,6 +1,11 @@
 """Curated Ethiopian city directory for Admin reference data.
 
-Source: GeoNames city list for Ethiopia (retrieved October 2026), grouped by
+Source: GeoNames city list for Ethiopia (retrieved October 2026), published at
+https://mapof.net/country/ethiopia/; Chagni is assigned to Amhara based on the
+Ethiopian Ministry of Water and Energy's Chagni town report. Administrative
+structure: UK PCGN Ethiopia Toponymic Factfile (2026).
+
+Grouped by
 the current 12 regional states and two chartered city administrations.
 This is a city directory, not a complete list of every woreda, kebele,
 village, or settlement.
