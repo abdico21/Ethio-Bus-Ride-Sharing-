@@ -20,14 +20,21 @@ class SharedRideCreate(BaseModel):
     vehicle_id: UUID
     origin_label: str = Field(min_length=2, max_length=160)
     destination_label: str = Field(min_length=2, max_length=160)
-    origin_latitude: float = Field(ge=-90, le=90)
-    origin_longitude: float = Field(ge=-180, le=180)
-    destination_latitude: float = Field(ge=-90, le=90)
-    destination_longitude: float = Field(ge=-180, le=180)
+    origin_latitude: float | None = Field(default=None, ge=-90, le=90)
+    origin_longitude: float | None = Field(default=None, ge=-180, le=180)
+    destination_latitude: float | None = Field(default=None, ge=-90, le=90)
+    destination_longitude: float | None = Field(default=None, ge=-180, le=180)
     departure_at: datetime
     available_seats: int = Field(ge=1, le=60)
     fare_per_seat_minor: int = Field(ge=0, le=100_000_000)
     currency: Literal["ETB"] = "ETB"
+
+    @model_validator(mode="after")
+    def validate_coordinate_pairing(self):
+        coordinates = (self.origin_latitude, self.origin_longitude, self.destination_latitude, self.destination_longitude)
+        if any(value is not None for value in coordinates) and not all(value is not None for value in coordinates):
+            raise ValueError("Provide all four coordinates or none")
+        return self
 
     @model_validator(mode="after")
     def validate_departure(self):
@@ -290,16 +297,22 @@ async def search_shared_rides(
             group by r.id
             having r.available_seats - coalesce(sum(q.seats_requested)
                 filter (where q.status = 'accepted'), 0) >= :seats
-               and 6371 * acos(least(1.0, greatest(-1.0,
-                   sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
-                   + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
-                   * cos(radians(r.origin_longitude - :origin_longitude))
-               ))) <= :radius_km
-               and 6371 * acos(least(1.0, greatest(-1.0,
-                   sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
-                   + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
-                   * cos(radians(r.destination_longitude - :destination_longitude))
-               ))) <= :radius_km
+               and (
+                   (r.origin_latitude is null and r.origin_longitude is null
+                    and r.destination_latitude is null and r.destination_longitude is null)
+                   or (
+                       6371 * acos(least(1.0, greatest(-1.0,
+                           sin(radians(r.origin_latitude)) * sin(radians(:origin_latitude))
+                           + cos(radians(r.origin_latitude)) * cos(radians(:origin_latitude))
+                           * cos(radians(r.origin_longitude - :origin_longitude))
+                       ))) <= :radius_km
+                       and 6371 * acos(least(1.0, greatest(-1.0,
+                           sin(radians(r.destination_latitude)) * sin(radians(:destination_latitude))
+                           + cos(radians(r.destination_latitude)) * cos(radians(:destination_latitude))
+                           * cos(radians(r.destination_longitude - :destination_longitude))
+                       ))) <= :radius_km
+                   )
+               )
             order by r.departure_at asc
             limit :limit offset :offset
         """),
