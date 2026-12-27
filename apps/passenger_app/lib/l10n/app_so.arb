@@ -344,7 +344,7 @@
   "noRideRequests": "Ma lihid codsiyo safar wadaag ah.",
   "chooseDestinationOnMap": "Meesha aad u socoto ka dooro khariidadda",
   "sharedRidePickupGps": "GPS-ka goobta laga raacayo: {coordinates}",
-  "walletTransferSteps": "1. Lacagta ku wareeji koontada bangiga qaataha ee hoose. 2. Ku soo noqo abkan oo geli tixraaca macaamilka ee bangigaagu bixiyey. 3. Ku lifaaq rasiidka. Jeebkaaga lacagtu wuxuu ahaanayaa sugitaan ilaa shaqaaluhu si madax-bannaan u xaqiijiyaan in lacagtu timid.",
+  "walletTransferSteps": "1. Lacagta ku wareeji koontada bangiga qaataha ee hoose. 2. Ku soo noqo abkan oo geli tixraaca macaamilka ee bangigaagu bixiyey. 3. Haddii aad haysato rasiid, si ikhtiyaari ah ugu lifaaq. Jeebkaaga lacagtu wuxuu ahaanayaa sugitaan ilaa shaqaaluhu si madax-bannaan u xaqiijiyaan in lacagtu timid.",
   "walletReceivingBank": "Bangiga qaataha",
   "walletBankTransactionReference": "Tixraaca macaamilka bangiga",
   "walletBankTransactionReferenceHelp": "Geli aqoonsiga ama tixraaca macaamilka ee ku qoran rasiidka bangigaaga, ee ha gelin lambarka koontada qaataha.",
@@ -354,5 +354,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletReceivingAccountNumber": "Lambarka koontada bangiga qaataha",
+  "walletReceivingAccountName": "Magaca koontada qaataha"
 }
