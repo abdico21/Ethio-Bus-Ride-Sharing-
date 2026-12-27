@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "Magaala",
   "adminLocationTypeTown": "Magaala caddo",
   "adminLocationTypeUnspecified": "Maqaaneh ma tatribe",
-  "adminLocationTypeAll": "Maqaaneyti inkih"
+  "adminLocationTypeAll": "Maqaaneyti inkih",
+  "adminSearchCityOrRegion": "Magaala hinnay gobol gex",
+  "adminLoadEthiopiaCityDirectory": "Itiyoppiyah magaala liis (126) cul"
 }
