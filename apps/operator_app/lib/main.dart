@@ -826,8 +826,13 @@ class _OperatorSharedRideOversightPageState extends State<OperatorSharedRideOver
         itemBuilder: (context, index) {
           final ride = Map<String, dynamic>.from(rides[index] as Map);
           final departure = DateTime.tryParse(ride['departure_at']?.toString() ?? '')?.toLocal();
+          final rideStatus = switch (ride['status']?.toString()) {
+            'published' => l10n.sharedRideStatusPublished,
+            'cancelled' => l10n.sharedRideStatusCancelled,
+            final value => value?.replaceAll('_', ' ') ?? l10n.sharedRideStatus,
+          };
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text('${ride['status']}'))]),
+            Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text(rideStatus))]),
             const SizedBox(height: 6),
             Text('${l10n.sharedRideDriver}: ${ride['driver_name'] ?? 'Not available'} • ${l10n.sharedRideVehicle}: ${ride['plate_number'] ?? '—'}'),
             Text('${l10n.sharedRideDeparture}: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
