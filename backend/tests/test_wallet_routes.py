@@ -121,3 +121,46 @@ def test_wallet_route_is_mounted():
     assert any(route.path == "/wallet/me" and "GET" in (route.methods or set()) for route in api_router.routes)
     assert any(route.path == "/wallet/deposits" and "POST" in (route.methods or set()) for route in api_router.routes)
     assert any(route.path == "/wallet/bookings/{booking_id}/pay" and "POST" in (route.methods or set()) for route in api_router.routes)
+
+
+class DepositReviewSession:
+    def __init__(self):
+        self.calls = []
+        self.rollbacks = 0
+        self.commits = 0
+
+    async def execute(self, statement, params=None):
+        self.calls.append(str(statement).lower())
+        return Result(row={
+            "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "passenger_user_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            "amount_minor": 25000,
+            "currency": "ETB",
+            "status": "pending",
+            "proof_object_path": None,
+        })
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+@pytest.mark.asyncio
+async def test_wallet_deposit_approval_requires_independent_bank_verification_note():
+    session = DepositReviewSession()
+
+    with pytest.raises(wallet.HTTPException) as error:
+        await wallet.review_wallet_deposit(
+            deposit_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            payload=wallet.WalletDepositReview(action="approve", review_note=""),
+            reviewer={"user_id": "dddddddd-dddd-dddd-dddd-dddddddddddd"},
+            session=session,
+        )
+
+    assert error.value.status_code == 422
+    assert "independent bank-statement verification" in error.value.detail
+    assert session.rollbacks == 1
+    assert session.commits == 0
+    assert not any("insert into public.wallet_journals" in sql for sql in session.calls)
