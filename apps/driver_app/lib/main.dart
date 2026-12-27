@@ -1038,7 +1038,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                         ),
                         title: Text(AppLocalizations.of(context)!.driverGpsSharing),
                         subtitle: Text(sharingLocation
-                            ? AppLocalizations.of(context)!.trackingRefreshNotice
+                            ? AppLocalizations.of(context)!.gpsSharingActive
                             : AppLocalizations.of(context)!.gpsWaiting),
                         trailing: FilledButton.tonal(
                           onPressed: sharingLocation ? stopLocationSharing : startLocationSharing,
