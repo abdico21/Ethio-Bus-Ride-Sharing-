@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -880,6 +882,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
   bool sharingLocation = false;
   bool _locationStartInProgress = false;
   bool _locationUpdateInProgress = false;
+  Position? _driverMapPosition;
   Timer? _locationTimer;
 
   @override
@@ -944,7 +947,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
         if (error.response?.statusCode != 429) rethrow;
       }
       if (!mounted) return;
-      setState(() => sharingLocation = true);
+      setState(() { sharingLocation = true; _driverMapPosition = position; });
       _locationTimer?.cancel();
       _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) {
         _sendLocationUpdate();
@@ -967,6 +970,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
       final latest = await _readCurrentGps();
       if (!mounted || !sharingLocation) return;
       await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+      if (mounted) setState(() => _driverMapPosition = latest);
     } on DioException catch (error) {
       if (error.response?.statusCode != 429 && mounted) {
         stopLocationSharing();
@@ -1105,6 +1109,39 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
                     leading: Icon(Icons.check_circle, color: Colors.green),
                     title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
+                  if (_driverMapPosition != null)
+                    SizedBox(
+                      height: 240,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: FlutterMap(
+                          key: ValueKey(_driverMapPosition!.timestamp),
+                          options: MapOptions(
+                            initialCenter: LatLng(_driverMapPosition!.latitude, _driverMapPosition!.longitude),
+                            initialZoom: 15,
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'et.ethiobus.staging.driver',
+                            ),
+                            MarkerLayer(markers: [
+                              Marker(
+                                point: LatLng(_driverMapPosition!.latitude, _driverMapPosition!.longitude),
+                                width: 48,
+                                height: 48,
+                                child: const Icon(Icons.directions_bus, color: Colors.green, size: 40),
+                              ),
+                            ]),
+                            RichAttributionWidget(
+                              attributions: [
+                                TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (status == 'boarding' || status == 'in_progress')
                     Card(
                       child: ListTile(
