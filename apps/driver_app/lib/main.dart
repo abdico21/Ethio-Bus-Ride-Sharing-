@@ -664,7 +664,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
   Future<void> publish() async {
     if (selectedOriginCity == null || selectedDestinationCity == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Choose an origin and destination city.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRidePickupDropoffRequired)));
       return;
     }
     setState(()=>busy=true);
@@ -793,7 +793,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
             if(snapshot.connectionState==ConnectionState.waiting)return const LinearProgressIndicator();
             if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
             final cities=(snapshot.data??[]).map((raw)=>Map<String,dynamic>.from(raw)).toList();
-            if(cities.isEmpty)return const Text('No city directory entries are available.');
+            if(cities.isEmpty)return Text(l.driverNoSharedRides);
             return Column(children:[
               DropdownButtonFormField<String>(
                 value:selectedOriginCity,
