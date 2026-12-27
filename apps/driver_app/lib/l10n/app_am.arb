@@ -164,5 +164,7 @@
   "sharedRideDestinationLongitude": "የመድረሻ ኬንትሮስ",
   "sharedRideSeats": "የሚገኙ መቀመጫዎች",
   "sharedRideDepartureWindow": "የመነሻ ቀን",
-  "driverNoEligibleSharedRideVehicles": "በመለያዎ ላይ የተመደበ የተረጋገጠ ተሽከርካሪ የለም።"
+  "driverNoEligibleSharedRideVehicles": "በመለያዎ ላይ የተመደበ የተረጋገጠ ተሽከርካሪ የለም።",
+  "driverEditSharedRide": "የጋራ ጉዞን አርትዕ ያድርጉ",
+  "driverSharedRideUpdated": "የጋራ ጉዞ ተዘምኗል።"
 }
