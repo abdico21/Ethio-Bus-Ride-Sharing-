@@ -344,7 +344,7 @@
   "noRideRequests": "Gaaffiin imala waliinii hin jiru.",
   "chooseDestinationOnMap": "Bakka geessan kaartaan filadhaa",
   "sharedRidePickupGps": "GPS bakka ka'umsaa: {coordinates}",
-  "walletTransferSteps": "1. Maallaqa gara herrega baankii fudhataa armaan gadiitti dabarsaa. 2. Gara app kanaatti deebi'aatii wabii daldalaa baankiin keessan kenne galchaa. 3. Ragaa kaffaltii maxxansaa. Hanga hojjettoonni maallaqni akka gahe ofiin mirkaneessanitti boorsaan keessan haala eeggannoo keessa hafa.",
+  "walletTransferSteps": "1. Maallaqa gara herrega baankii fudhataa armaan gadiitti dabarsaa. 2. Gara app kanaatti deebi'aatii wabii daldalaa baankiin keessan kenne galchaa. 3. Yoo ragaa kaffaltii qabdan, filannoodhaan maxxansaa. Hanga hojjettoonni maallaqni akka gahe ofiin mirkaneessanitti boorsaan keessan haala eeggannoo keessa hafa.",
   "walletReceivingBank": "Baankii fudhataa",
   "walletBankTransactionReference": "Wabii daldala baankii",
   "walletBankTransactionReferenceHelp": "Lakkoofsa eenyummaa ykn wabii daldalaa ragaa baankii keessan irratti argamu galchaa; lakkoofsa herrega fudhataa miti.",
@@ -354,5 +354,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletReceivingAccountNumber": "Lakkoofsa herrega baankii fudhataa",
+  "walletReceivingAccountName": "Maqaa herrega fudhataa"
 }
