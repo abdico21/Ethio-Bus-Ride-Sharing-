@@ -705,10 +705,6 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       await loadRequests();
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
-  Widget coordField(TextEditingController c, String label) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())));
   @override Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return Column(children: [
