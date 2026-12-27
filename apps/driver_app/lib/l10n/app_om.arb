@@ -168,5 +168,6 @@
   "driverEditSharedRide": "Imala waliin qoodamu gulaali",
   "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera.",
   "gpsSharingActive": "Bakka jirtan yeroo ammaa imaltoota imala kanaa waliin qoodamaa jira.",
-  "driverSelectSharedRideCities": "Magaalaa ka'umsaa fi ga'umsaa filadhu."
+  "driverSelectSharedRideCities": "Magaalaa ka'umsaa fi ga'umsaa filadhu.",
+  "gpsGettingLocation": "GPS argachaa jira…"
 }
