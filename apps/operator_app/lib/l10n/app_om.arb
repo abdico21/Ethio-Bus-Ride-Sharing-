@@ -257,5 +257,7 @@
   "sharedRideFare": "Gatii",
   "sharedRideLoadError": "Imala waliinii fe'uun hin danda'amne",
   "sharedRideTryAgain": "Irra deebi'ii yaali",
-  "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne."
+  "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne.",
+  "sharedRideStatusPublished": "Maxxanfameera",
+  "sharedRideStatusCancelled": "Haqameera"
 }
