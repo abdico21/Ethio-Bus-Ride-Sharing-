@@ -61,6 +61,20 @@ class SharedRideUpdate(BaseModel):
     def validate_update(self):
         if not self.model_fields_set:
             raise ValueError("At least one field must be supplied")
+
+        coordinate_fields = {
+            "origin_latitude",
+            "origin_longitude",
+            "destination_latitude",
+            "destination_longitude",
+        }
+        supplied_coordinates = coordinate_fields.intersection(self.model_fields_set)
+        if supplied_coordinates and (
+            supplied_coordinates != coordinate_fields
+            or any(getattr(self, field) is None for field in coordinate_fields)
+        ):
+            raise ValueError("When updating coordinates, provide all four coordinates")
+
         if self.departure_at is not None:
             if self.departure_at.tzinfo is None or self.departure_at <= datetime.now(timezone.utc):
                 raise ValueError("departure_at must be timezone-aware and in the future")
