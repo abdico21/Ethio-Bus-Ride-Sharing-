@@ -164,5 +164,7 @@
   "sharedRideDestinationLongitude": "Gaba longitude",
   "sharedRideSeats": "Geytimta kursi",
   "sharedRideDepartureWindow": "Baxa ayro",
-  "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta."
+  "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta.",
+  "driverEditSharedRide": "Shared ride edit",
+  "driverSharedRideUpdated": "Shared ride updated"
 }
