@@ -30,6 +30,20 @@ void main() {
       expect(localization.pendingApprovals, isNotEmpty);
       expect(localization.noPendingApprovals, isNotEmpty);
       expect(localization.chooseLanguage, isNotEmpty);
+      expect(localization.paymentReconciliation, isNotEmpty);
+      expect(localization.operatorBankTransferReview, isNotEmpty);
+      expect(localization.operatorVerifyTransferBankStatement, isNotEmpty);
+      expect(localization.operatorCouldNotLoadTransferQueue, isNotEmpty);
+      expect(localization.operatorNoTransfersAwaitingReview, isNotEmpty);
+      expect(localization.operatorTransferReferenceLabel, isNotEmpty);
+      expect(localization.walletDepositReviewTitle, isNotEmpty);
+      expect(localization.walletDepositVerifyNotice, isNotEmpty);
+      expect(localization.walletDepositApproveCredit, isNotEmpty);
+      expect(localization.walletDepositReject, isNotEmpty);
+      expect(localization.walletDepositNoPending, isNotEmpty);
+      expect(localization.walletDepositReviewFailed, isNotEmpty);
+      expect(localization.walletDepositApprovedNotice, isNotEmpty);
+      expect(localization.walletDepositRejectedNotice, isNotEmpty);
     }
   });
 
