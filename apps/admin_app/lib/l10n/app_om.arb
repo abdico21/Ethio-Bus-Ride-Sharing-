@@ -380,5 +380,6 @@
   "adminLocationType": "Gosa bakka",
   "adminLocationTypeCity": "Magaalaa",
   "adminLocationTypeTown": "Magaalaa xiqqaa",
-  "adminLocationTypeUnspecified": "Hin ramadamne"
+  "adminLocationTypeUnspecified": "Hin ramadamne",
+  "adminLocationTypeAll": "Gosoota hunda"
 }
