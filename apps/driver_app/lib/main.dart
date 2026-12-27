@@ -664,7 +664,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
   Future<void> publish() async {
     if (selectedOriginCity == null || selectedDestinationCity == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRidePickupDropoffRequired)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSelectSharedRideCities)));
       return;
     }
     setState(()=>busy=true);
