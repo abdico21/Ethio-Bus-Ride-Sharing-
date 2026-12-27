@@ -376,5 +376,9 @@
   "sharedRideEmpty": "No shared rides have been published yet.",
   "sharedRideStatusPublished": "Published",
   "sharedRideStatusCancelled": "Cancelled",
-  "adminEditCity": "Edit city"
+  "adminEditCity": "Edit city",
+  "adminLocationType": "Location type",
+  "adminLocationTypeCity": "City",
+  "adminLocationTypeTown": "Town",
+  "adminLocationTypeUnspecified": "Not classified"
 }
