@@ -376,5 +376,9 @@
   "sharedRideEmpty": "Weli lama daabicin safar wadaag ah.",
   "sharedRideStatusPublished": "La daabacay",
   "sharedRideStatusCancelled": "La joojiyay",
-  "adminEditCity": "Wax ka beddel magaalada"
+  "adminEditCity": "Wax ka beddel magaalada",
+  "adminLocationType": "Nooca goobta",
+  "adminLocationTypeCity": "Magaalo",
+  "adminLocationTypeTown": "Magaalo yar",
+  "adminLocationTypeUnspecified": "Aan la kala saarin"
 }
