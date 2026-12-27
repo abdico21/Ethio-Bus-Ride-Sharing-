@@ -358,5 +358,20 @@
   "walletDepositReference": "ማጣቀሻ",
   "walletDepositSenderAccount": "የላኪ ሂሳብ መጨረሻ",
   "walletDepositSender": "ላኪ",
-  "amountLabel": "መጠን"
+  "amountLabel": "መጠን",
+  "sharedRideOversightTitle": "የጋራ ጉዞዎች",
+  "sharedRideOversightDescription": "የጉዞ ማቅረቦችን፣ የተሳፋሪ ጥያቄዎችን እና ያሉ መቀመጫዎችን ይከታተሉ።",
+  "sharedRideRoute": "መስመር",
+  "sharedRideStatus": "ሁኔታ",
+  "sharedRideDriver": "አሽከርካሪ",
+  "sharedRideOperator": "ኦፕሬተር",
+  "sharedRideVehicle": "ተሽከርካሪ",
+  "sharedRideDeparture": "መነሻ",
+  "sharedRideRequestCount": "ጥያቄዎች",
+  "sharedRideWaitingRequests": "በመጠባበቅ ላይ",
+  "sharedRideSeatsRemaining": "የቀሩ መቀመጫዎች",
+  "sharedRideFare": "ዋጋ",
+  "sharedRideLoadError": "የጋራ ጉዞዎችን መጫን አልተቻለም",
+  "sharedRideTryAgain": "እንደገና ይሞክሩ",
+  "sharedRideEmpty": "እስካሁን ምንም የጋራ ጉዞ አልታተመም።"
 }
