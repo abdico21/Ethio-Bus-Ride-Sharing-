@@ -168,5 +168,6 @@
   "driverEditSharedRide": "Edit shared ride",
   "driverSharedRideUpdated": "Shared ride updated",
   "gpsSharingActive": "Live location is being shared with passengers on this trip.",
-  "driverSelectSharedRideCities": "Select an origin and destination city."
+  "driverSelectSharedRideCities": "Select an origin and destination city.",
+  "gpsGettingLocation": "Getting GPS…"
 }
