@@ -507,6 +507,40 @@ async def seed_ethiopia_city_directory(
             "already_present_count": len(ETHIOPIA_CITIES) - inserted}
 
 
+@router.patch("/cities/{city_id}")
+async def update_city(
+    city_id: int,
+    city: CityCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    existing = await session.execute(
+        text("select id from public.cities where id = :id"),
+        {"id": city_id},
+    )
+    if existing.scalar_one_or_none() is None:
+        raise HTTPException(404, "City not found")
+    duplicate = await session.execute(text("""
+        select id from public.cities
+        where name = :name
+          and region is not distinct from :region
+          and country_code = :country_code
+          and id <> :id
+    """), {**city.model_dump(), "id": city_id})
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(409, "Another city with this name and region already exists")
+    result = await session.execute(text("""
+        update public.cities
+        set name = :name, region = :region, country_code = :country_code
+        where id = :id
+        returning id, name, region, country_code
+    """), {**city.model_dump(), "id": city_id})
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "city.updated", "city", str(city_id), city.model_dump())
+    await session.commit()
+    return dict(row)
+
+
 @router.post("/cities", status_code=201)
 async def create_city(
     city: CityCreate,
