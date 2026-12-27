@@ -144,7 +144,7 @@ class ApiClient {
   }
 
 
-  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }\n  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
   Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> sharedRideRequests(String rideId) async { await authorize(); final r = await dio.get('/shared-rides/$rideId/requests'); return List<dynamic>.from(r.data['items']); }
   Future<void> decideSharedRideRequest(String requestId, String decision) async { await authorize(); await dio.patch('/shared-rides/requests/$requestId', data: {'decision': decision}); }
@@ -645,7 +645,7 @@ class DriverSharedRidesPage extends StatefulWidget {
   @override State<DriverSharedRidesPage> createState() => _DriverSharedRidesPageState();
 }
 class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
-  late Future<List<dynamic>> future = widget.api.mySharedRides();
+  late Future<List<dynamic>> future = widget.api.mySharedRides();\n  late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();\n  String? selectedVehicleId;
   final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
   final olat = TextEditingController(), olon = TextEditingController(), dlat = TextEditingController(), dlon = TextEditingController();
   final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
@@ -657,7 +657,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
     setState(()=>busy=true);
     try {
       await widget.api.publishSharedRide({
-        'vehicle_id': vehicle.text.trim(), 'origin_label': origin.text.trim(), 'destination_label': destination.text.trim(),
+        'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': origin.text.trim(), 'destination_label': destination.text.trim(),
         'origin_latitude': double.parse(olat.text), 'origin_longitude': double.parse(olon.text),
         'destination_latitude': double.parse(dlat.text), 'destination_longitude': double.parse(dlon.text),
         'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
@@ -695,7 +695,18 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
     return Scaffold(appBar:AppBar(title:Text(l.driverSharedRides),actions:[IconButton(onPressed:refresh,icon:const Icon(Icons.refresh))]),
       body:ListView(padding:const EdgeInsets.all(12),children:[
         ExpansionTile(title:Text(l.driverPublishSharedRide),children:[
-          field(vehicle,l.driverVerifiedVehicleId),
+          FutureBuilder<List<dynamic>>(future:vehicleFuture,builder:(context,snapshot){
+            if(snapshot.connectionState==ConnectionState.waiting)return const LinearProgressIndicator();
+            if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+            final eligible=snapshot.data??[];
+            if(eligible.isEmpty)return Text(l.driverNoEligibleSharedRideVehicles);
+            return DropdownButtonFormField<String>(
+              value:selectedVehicleId,
+              decoration:InputDecoration(labelText:l.driverVerifiedVehicleId,border:const OutlineInputBorder()),
+              items:eligible.map((raw){final v=Map<String,dynamic>.from(raw);return DropdownMenuItem<String>(value:v['id'].toString(),child:Text('${v['plate_number']} • ${v['seat_capacity']}'));}).toList(),
+              onChanged:(v)=>setState(()=>selectedVehicleId=v),
+            );
+          }),
           field(origin,l.sharedRideOrigin),field(destination,l.sharedRideDestination),
           field(olat,l.sharedRideOriginLatitude,numeric:true),field(olon,l.sharedRideOriginLongitude,numeric:true),
           field(dlat,l.sharedRideDestinationLatitude,numeric:true),field(dlon,l.sharedRideDestinationLongitude,numeric:true),
