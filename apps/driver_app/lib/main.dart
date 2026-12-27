@@ -144,7 +144,8 @@ class ApiClient {
   }
 
 
-  Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }\n  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
   Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> sharedRideRequests(String rideId) async { await authorize(); final r = await dio.get('/shared-rides/$rideId/requests'); return List<dynamic>.from(r.data['items']); }
   Future<void> decideSharedRideRequest(String requestId, String decision) async { await authorize(); await dio.patch('/shared-rides/requests/$requestId', data: {'decision': decision}); }
@@ -590,7 +591,8 @@ class _DriverHomePageState extends State<DriverHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
-          IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),\n          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
+          IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
+          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
           IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: AppLocalizations.of(context)!.driverSignOut),
@@ -645,7 +647,9 @@ class DriverSharedRidesPage extends StatefulWidget {
   @override State<DriverSharedRidesPage> createState() => _DriverSharedRidesPageState();
 }
 class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
-  late Future<List<dynamic>> future = widget.api.mySharedRides();\n  late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();\n  String? selectedVehicleId;
+  late Future<List<dynamic>> future = widget.api.mySharedRides();
+  late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();
+  String? selectedVehicleId;
   final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
   final olat = TextEditingController(), olon = TextEditingController(), dlat = TextEditingController(), dlon = TextEditingController();
   final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
