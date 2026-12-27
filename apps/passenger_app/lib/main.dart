@@ -659,7 +659,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
     final hasCoordinates = originLat.text.trim().isNotEmpty && originLon.text.trim().isNotEmpty
         && destLat.text.trim().isNotEmpty && destLon.text.trim().isNotEmpty;
     if (!hasCoordinates && (selectedOriginCity == null || selectedDestinationCity == null)) {
-      setState(() => error = 'Choose an origin and destination city, or provide all four GPS coordinates.');
+      setState(() => error = AppLocalizations.of(context)!.sharedRidePickupDropoffRequired);
       return;
     }
     setState(() { busy = true; error = null; results = []; });
@@ -710,9 +710,9 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
           future: cityOptionsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
-            if (snapshot.hasError) return Text('Could not load city list: ${snapshot.error}');
+            if (snapshot.hasError) return Text('${l.errorLabel}: ${snapshot.error}');
             final cities = (snapshot.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).toList();
-            if (cities.isEmpty) return const Text('No cities are available yet.');
+            if (cities.isEmpty) return Text(l.noSharedRides);
             return Column(children: [
               DropdownButtonFormField<String>(
                 value: selectedOriginCity,
@@ -732,7 +732,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
           },
         ),
         ExpansionTile(
-          title: const Text('Use GPS instead (optional)'),
+          title: Text(l.attachGpsLocation),
           children: [
             OutlinedButton.icon(
               onPressed: busy ? null : useCurrentLocation,
@@ -770,7 +770,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
           return Card(child: ListTile(
             leading: const Icon(Icons.people_alt_outlined),
             title: Text('${ride['origin_label']} → ${ride['destination_label']}'),
-            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable} • ${ride['origin_distance_km'] is num ? '${(ride['origin_distance_km'] as num).toStringAsFixed(1)} km' : 'City match'}'),
+            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable}${ride['origin_distance_km'] is num ? ' • ${(ride['origin_distance_km'] as num).toStringAsFixed(1)} km' : ''}'),
             isThreeLine: true,
             trailing: Text('${ride['currency']} ${fare.toStringAsFixed(2)}'),
             onTap: () => request(ride),
