@@ -217,6 +217,11 @@ class AdminApi {
 
   Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
+  Future<List<dynamic>> sharedRideOversight() async {
+    await auth();
+    final r = await dio.get('/shared-rides/oversight/admin');
+    return List<dynamic>.from(r.data['items']);
+  }
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> phoneVerificationQueue({bool? verified}) async {
     await auth();
@@ -478,6 +483,7 @@ class _DashboardPageState extends State<DashboardPage> {
       Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminPhoneVerification), subtitle: Text(AppLocalizations.of(context)!.adminPhoneVerificationDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneVerificationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: Text(AppLocalizations.of(context)!.adminPaymentReviewDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminRefunds), subtitle: Text(AppLocalizations.of(context)!.adminRefundsDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
+      Card(child: ListTile(leading: const Icon(Icons.people_alt_outlined, color: green), title: const Text('Shared rides'), subtitle: const Text('Monitor ride offers, passenger requests and available seats.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminSharedRideOversightPage(api: widget.api))))),
       const SizedBox(height: 22), Text(AppLocalizations.of(context)!.pendingApprovals, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
       if (pending.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.noPendingApprovals))),
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
@@ -485,6 +491,38 @@ class _DashboardPageState extends State<DashboardPage> {
   });
 }
 
+class AdminSharedRideOversightPage extends StatefulWidget {
+  const AdminSharedRideOversightPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<AdminSharedRideOversightPage> createState() => _AdminSharedRideOversightPageState();
+}
+
+class _AdminSharedRideOversightPageState extends State<AdminSharedRideOversightPage> {
+  late Future<List<dynamic>> future = widget.api.sharedRideOversight();
+  Future<void> refresh() async { final next = widget.api.sharedRideOversight(); setState(() => future = next); await next; }
+  String money(dynamic minor, dynamic currency) => '${currency ?? 'ETB'} ${((minor is num ? minor : 0) / 100).toStringAsFixed(2)}';
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Shared rides'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load shared rides: ${snapshot.error}'), TextButton(onPressed: refresh, child: const Text('Try again'))])));
+      final rides = snapshot.data ?? [];
+      if (rides.isEmpty) return const Center(child: Text('No shared rides have been published yet.'));
+      return RefreshIndicator(onRefresh: refresh, child: ListView.separated(padding: const EdgeInsets.all(12), itemCount: rides.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (context, index) {
+        final ride = Map<String, dynamic>.from(rides[index] as Map);
+        final departure = DateTime.tryParse(ride['departure_at']?.toString() ?? '')?.toLocal();
+        return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text('${ride['status']}'))]),
+          const SizedBox(height: 6),
+          Text('Driver: ${ride['driver_name'] ?? 'Not available'} • Operator: ${ride['operator_name'] ?? 'Not assigned'} • Vehicle: ${ride['plate_number'] ?? '—'}'),
+          Text('Departure: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
+          const SizedBox(height: 8),
+          Wrap(spacing: 12, runSpacing: 6, children: [Text('Requests: ${ride['request_count'] ?? 0}'), Text('Waiting: ${ride['pending_requests'] ?? 0}'), Text('Seats left: ${ride['seats_remaining'] ?? 0}'), Text('Fare: ${money(ride['fare_per_seat_minor'], ride['currency'])}')]),
+        ])));
+      }));
+    }),
+  );
+}
 class AdminWalletDepositsPage extends StatefulWidget {
   const AdminWalletDepositsPage({super.key, required this.api});
   final AdminApi api;
