@@ -167,5 +167,6 @@
   "driverNoEligibleSharedRideVehicles": "Ma jiro gaari la xaqiijiyay oo akoonkaaga loo qoondeeyay.",
   "driverEditSharedRide": "Wax ka beddel safarka la wadaago",
   "driverSharedRideUpdated": "Safarka la wadaago waa la cusboonaysiiyay.",
-  "gpsSharingActive": "Goobtaada tooska ah waxaa lala wadaagayaa rakaabka safarkan."
+  "gpsSharingActive": "Goobtaada tooska ah waxaa lala wadaagayaa rakaabka safarkan.",
+  "driverSelectSharedRideCities": "Dooro magaalada laga baxayo iyo magaalada loo socdo."
 }
