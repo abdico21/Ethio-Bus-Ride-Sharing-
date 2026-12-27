@@ -3,7 +3,7 @@ name: Backend CI
 on:
   workflow_dispatch:
   push:
-    branches: [staging]
+    branches: [staging, feat/issue-127-shared-ride-matching]
     paths:
       - ".github/workflows/**"
       - "backend/**"
