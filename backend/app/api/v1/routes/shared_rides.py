@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 from typing import Any, Literal
 from uuid import UUID
 
@@ -73,6 +74,29 @@ def _ride_row(row: Any) -> dict[str, Any]:
     return dict(row)
 
 
+async def _write_shared_ride_audit(
+    session: AsyncSession,
+    *,
+    actor_user_id: str,
+    action: str,
+    resource_type: str,
+    resource_id: str,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    """Persist a durable audit event in the existing audit_logs table."""
+    await session.execute(
+        text("""
+            insert into public.audit_logs (actor_user_id, action, resource_type, resource_id, metadata)
+            values (:actor_user_id, :action, :resource_type, :resource_id, cast(:metadata as jsonb))
+        """),
+        {
+            "actor_user_id": actor_user_id,
+            "action": action,
+            "resource_type": resource_type,
+            "resource_id": resource_id,
+            "metadata": json.dumps(metadata or {}),
+        },
+    )
 
 
 async def _shared_ride_oversight(session: AsyncSession, operator_owner_id: str | None = None) -> dict[str, Any]:
@@ -207,6 +231,11 @@ async def create_shared_ride(
             },
         )
         ride = dict(result.mappings().one())
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action="shared_ride.created",
+            resource_type="shared_ride", resource_id=ride["id"],
+            metadata={"vehicle_id": str(payload.vehicle_id), "available_seats": payload.available_seats},
+        )
         await session.commit()
         return ride
     except HTTPException:
@@ -403,6 +432,11 @@ async def request_shared_ride(
             title="New shared-ride request", body="A passenger requested seats on your ride.",
             data={"ride_id": str(ride_id), "request_id": request["id"]},
         )
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action="ride_request.created",
+            resource_type="ride_request", resource_id=request["id"],
+            metadata={"ride_id": str(ride_id), "seats_requested": payload.seats_requested},
+        )
         await session.commit()
         await dispatch_push(
             session, ride["driver_user_id"], "New shared-ride request",
@@ -501,6 +535,12 @@ async def decide_ride_request(
             session, user_id=request["passenger_user_id"], notification_type=f"shared_ride.{payload.decision}",
             title=title, body=body,
             data={"ride_id": str(request["ride_id"]), "request_id": str(request_id)},
+        )
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action=f"ride_request.{payload.decision}",
+            resource_type="ride_request", resource_id=str(request_id),
+            metadata={"ride_id": str(request["ride_id"]), "passenger_user_id": request["passenger_user_id"],
+                      "seats_requested": request["seats_requested"]},
         )
         await session.commit()
         await dispatch_push(
@@ -601,6 +641,11 @@ async def update_shared_ride(
             {**values, "ride_id": str(ride_id), "driver_id": user["user_id"]},
         )
         row = dict(updated.mappings().one())
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action="shared_ride.updated",
+            resource_type="shared_ride", resource_id=str(ride_id),
+            metadata={"changed_fields": sorted(k for k, v in values.items() if v is not None)},
+        )
         await session.commit()
         return row
     except HTTPException:
@@ -661,6 +706,11 @@ async def cancel_shared_ride(
                 body="The driver cancelled this shared ride.",
                 data={"ride_id": str(ride_id), "request_id": item["id"]},
             )
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action="shared_ride.cancelled",
+            resource_type="shared_ride", resource_id=str(ride_id),
+            metadata={"affected_requests": len(affected)},
+        )
         await session.commit()
         for item in affected:
             await dispatch_push(
@@ -701,6 +751,11 @@ async def cancel_ride_request(
         await session.execute(
             text("update public.ride_requests set status = 'cancelled' where id = :request_id"),
             {"request_id": str(request_id)},
+        )
+        await _write_shared_ride_audit(
+            session, actor_user_id=user["user_id"], action="ride_request.cancelled",
+            resource_type="ride_request", resource_id=str(request_id),
+            metadata={"passenger_user_id": user["user_id"]},
         )
         await session.commit()
         return {"id": request["id"], "status": "cancelled"}
