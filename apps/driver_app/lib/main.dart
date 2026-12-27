@@ -838,6 +838,11 @@ class _DriverTripPageState extends State<DriverTripPage> {
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
 
+  Future<Map<String, dynamic>> _load() async {
+    return await widget.api.manifest('${widget.trip['id']}');
+  }
+
+  Future<void> refresh() async {
     final next = _load();
     setState(() => future = next);
     await next;
@@ -1182,6 +1187,7 @@ class IncidentReportPage extends StatefulWidget {
 class _IncidentReportPageState extends State<IncidentReportPage> {
   final description = TextEditingController();
   String category = 'safety', severity = 'high';
+  bool sending = false;
   String? error;
   @override void dispose() { description.dispose(); super.dispose(); }
   Future<void> submit() async {
