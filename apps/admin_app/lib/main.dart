@@ -239,8 +239,12 @@ class AdminApi {
   Future<void> reviewOperatorApplication(String id, String status, {String? note}) async { await auth(); await dio.patch('/operator-applications/admin/$id', data: {'status': status, 'review_note': note}); }
   Future<List<dynamic>> cities() async { await auth(); final r = await dio.get('/admin/cities'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> stations({int? cityId}) async { await auth(); final r = await dio.get('/admin/stations', queryParameters: {if (cityId != null) 'city_id': cityId}); return List<dynamic>.from(r.data['items']); }
-  Future<void> createCity({required int id, required String name, String? region, String countryCode = 'ET'}) async {
-    await auth(); await dio.post('/admin/cities', data: {'id': id, 'name': name, 'region': region, 'country_code': countryCode});
+  Future<void> createCity({required String name, required String region, String countryCode = 'ET'}) async {
+    await auth(); await dio.post('/admin/cities', data: {'name': name, 'region': region, 'country_code': countryCode});
+  }
+  Future<Map<String, dynamic>> seedEthiopiaCityDirectory() async {
+    await auth(); final r = await dio.post('/admin/cities/ethiopia-directory');
+    return Map<String, dynamic>.from(r.data);
   }
   Future<void> createStation({required int cityId, required String name, String? address}) async {
     await auth(); await dio.post('/admin/stations', data: {'city_id': cityId, 'name': name, 'address': address});
@@ -828,28 +832,42 @@ class ReferenceDataPage extends StatefulWidget {
 class _ReferenceDataPageState extends State<ReferenceDataPage> {
   late Future<List<dynamic>> citiesFuture = widget.api.cities();
   late Future<List<dynamic>> stationsFuture = widget.api.stations();
+  final citySearch = TextEditingController();
+  static const regions = <String>[
+    'Addis Ababa', 'Afar', 'Amhara', 'Benishangul-Gumuz', 'Central Ethiopia',
+    'Dire Dawa', 'Gambella', 'Harari', 'Oromia', 'Sidama', 'Somali',
+    'South Ethiopia', 'South West Ethiopia Peoples', 'Tigray',
+  ];
   Future<void> refresh() async {
     final c = widget.api.cities(); final s = widget.api.stations();
     setState(() { citiesFuture = c; stationsFuture = s; });
     await Future.wait([c, s]);
   }
+  Future<void> seedDirectory() async {
+    try {
+      final result = await widget.api.seedEthiopiaCityDirectory();
+      await refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ethiopia directory: ${result['inserted_count']} added, ${result['already_present_count']} already existed.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not load Ethiopia city directory: $e')));
+    }
+  }
   Future<void> addCity() async {
-    final id = TextEditingController(); final name = TextEditingController();
-    final region = TextEditingController(); final country = TextEditingController(text: 'ET');
+    final name = TextEditingController();
+    String? region = regions.first;
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.adminAddCityReference), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: id, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCanonicalCityId), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? AppLocalizations.of(context)!.adminEnterPositiveCityId : null),
         TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
-        TextFormField(controller: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional)),
+        DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
         TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
       ]))),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity))]));
     if (accepted == true) {
-      try { await widget.api.createCity(id: int.parse(id.text), name: name.text.trim(), region: region.text.trim().isEmpty ? null : region.text.trim(), countryCode: country.text.trim().toUpperCase()); await refresh(); }
+      try { await widget.api.createCity(name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase()); await refresh(); }
       catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e'))); }
     }
-    id.dispose(); name.dispose(); region.dispose(); country.dispose();
+    name.dispose(); country.dispose();
   }
   Future<void> addStation(List<dynamic> cities) async {
     if (cities.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.adminAddVerifiedCityFirst))); return; }
@@ -868,16 +886,34 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     }
     name.dispose(); address.dispose();
   }
+  @override void dispose() { citySearch.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.adminCitiesAndStations), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminCityReferenceData, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddCity))]),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: seedDirectory, icon: const Icon(Icons.public), label: const Text('Load Ethiopia city directory (126 cities)'))),
+      TextField(controller: citySearch, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search city or region'), onChanged: (_) => setState(() {})),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
         if (snap.hasError) return Text('${AppLocalizations.of(context)!.adminCouldNotLoadCities}: ${snap.error}');
-        final items = snap.data ?? [];
+        final items = (snap.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).where((c) {
+          final q = citySearch.text.trim().toLowerCase();
+          return q.isEmpty || c['name'].toString().toLowerCase().contains(q) || c['region'].toString().toLowerCase().contains(q);
+        }).toList();
         if (items.isEmpty) return Card(child: ListTile(title: Text(AppLocalizations.of(context)!.adminNoCitiesYet), subtitle: Text(AppLocalizations.of(context)!.adminAddOnlyVerifiedCities)));
-        return Column(children: items.map((raw) { final c = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.location_city), title: Text(c['name'].toString()), subtitle: Text('ID ${c['id']} • ${c['region'] ?? 'Region not specified'} • ${c['country_code']}'))); }).toList());
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final c in items) { (grouped[c['region']?.toString() ?? 'Unassigned'] ??= []).add(c); }
+        final orderedRegions = [...regions, ...grouped.keys.where((r) => !regions.contains(r))];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: orderedRegions.where(grouped.containsKey).map((regionName) {
+          final citiesInRegion = grouped[regionName]!;
+          citiesInRegion.sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+          return Card(child: ExpansionTile(
+            initiallyExpanded: citySearch.text.isNotEmpty || regionName == 'Oromia' || regionName == 'Amhara',
+            title: Text(regionName, style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: Text('${citiesInRegion.length}'),
+            children: citiesInRegion.map((c) => ListTile(dense: true, leading: const Icon(Icons.location_city), title: Text(c['name'].toString()), subtitle: Text('ID ${c['id']} • ${c['country_code']}'))).toList(),
+          ));
+        }).toList());
       }),
       const Divider(height: 28),
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminStations, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: () async { final cities = await widget.api.cities(); if (mounted) await addStation(cities); }, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddStation))]),
