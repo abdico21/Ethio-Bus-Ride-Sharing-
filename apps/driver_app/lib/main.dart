@@ -894,9 +894,9 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
-      // Invalidate any GPS acquisition still in flight so it cannot start sharing
-      // after the app has moved to the background.
+    // Android can report "inactive" while a system permission dialog is visible.
+    // Only cancel when the app is actually backgrounded or detached.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       _locationStartGeneration++;
       if (sharingLocation) stopLocationSharing();
     }
@@ -944,9 +944,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
     setState(() => _locationStartInProgress = true);
     try {
       final position = await _readCurrentGps();
-      if (!mounted ||
-          startGeneration != _locationStartGeneration ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      if (!mounted || startGeneration != _locationStartGeneration) {
         return;
       }
       try {
@@ -956,9 +954,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
         // anti-spam window. That means tracking is already fresh, not that GPS failed.
         if (error.response?.statusCode != 429) rethrow;
       }
-      if (!mounted ||
-          startGeneration != _locationStartGeneration ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      if (!mounted || startGeneration != _locationStartGeneration) {
         return;
       }
       setState(() { sharingLocation = true; _driverMapPosition = position; });
