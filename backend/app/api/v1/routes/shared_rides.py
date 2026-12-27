@@ -37,6 +37,28 @@ class SharedRideCreate(BaseModel):
         return self
 
 
+
+class SharedRideUpdate(BaseModel):
+    origin_label: str | None = Field(default=None, min_length=2, max_length=160)
+    destination_label: str | None = Field(default=None, min_length=2, max_length=160)
+    origin_latitude: float | None = Field(default=None, ge=-90, le=90)
+    origin_longitude: float | None = Field(default=None, ge=-180, le=180)
+    destination_latitude: float | None = Field(default=None, ge=-90, le=90)
+    destination_longitude: float | None = Field(default=None, ge=-180, le=180)
+    departure_at: datetime | None = None
+    available_seats: int | None = Field(default=None, ge=1, le=60)
+    fare_per_seat_minor: int | None = Field(default=None, ge=0, le=100_000_000)
+
+    @model_validator(mode="after")
+    def validate_update(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one field must be supplied")
+        if self.departure_at is not None:
+            if self.departure_at.tzinfo is None or self.departure_at <= datetime.now(timezone.utc):
+                raise ValueError("departure_at must be timezone-aware and in the future")
+        return self
+
+
 class RideRequestCreate(BaseModel):
     seats_requested: int = Field(ge=1, le=8)
     pickup_label: str = Field(min_length=2, max_length=160)
@@ -412,6 +434,165 @@ async def decide_ride_request(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=503, detail="Shared-ride decision service is temporarily unavailable") from exc
+
+
+
+@router.get("/requests/me")
+async def list_my_ride_requests(
+    user: dict = Depends(require_roles("passenger")),
+    session: AsyncSession = Depends(get_session),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    result = await session.execute(
+        text("""
+            select q.id::text as id, q.ride_id::text as ride_id,
+                   q.seats_requested, q.status, q.pickup_label, q.dropoff_label,
+                   q.created_at, r.origin_label, r.destination_label, r.departure_at,
+                   r.fare_per_seat_minor, r.currency, r.status::text as ride_status
+            from public.ride_requests q
+            join public.shared_rides r on r.id = q.ride_id
+            where q.passenger_user_id = :passenger_id
+            order by q.created_at desc
+            limit :limit offset :offset
+        """),
+        {"passenger_id": user["user_id"], "limit": limit, "offset": offset},
+    )
+    return {"items": [_ride_row(row) for row in result.mappings().all()], "limit": limit, "offset": offset}
+
+
+@router.patch("/{ride_id}")
+async def update_shared_ride(
+    ride_id: UUID,
+    payload: SharedRideUpdate,
+    user: dict = Depends(require_roles("driver")),
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        locked = await session.execute(
+            text("""
+                select id, available_seats, status::text as status, departure_at
+                from public.shared_rides
+                where id = :ride_id and driver_user_id = :driver_id
+                for update
+            """),
+            {"ride_id": str(ride_id), "driver_id": user["user_id"]},
+        )
+        ride = locked.mappings().one_or_none()
+        if ride is None:
+            raise HTTPException(status_code=404, detail="Shared ride not found")
+        if ride["status"] != "published" or ride["departure_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=409, detail="Only future published rides can be edited")
+
+        active = await session.execute(
+            text("""
+                select 1 from public.ride_requests
+                where ride_id = :ride_id and status in ('requested', 'accepted')
+                limit 1
+            """),
+            {"ride_id": str(ride_id)},
+        )
+        if active.first():
+            raise HTTPException(status_code=409, detail="A ride with active passenger requests cannot be edited")
+
+        values = payload.model_dump()
+        new_seats = values["available_seats"] if values["available_seats"] is not None else ride["available_seats"]
+        if new_seats < 1:
+            raise HTTPException(status_code=422, detail="Available seats must be positive")
+
+        updated = await session.execute(
+            text("""
+                update public.shared_rides set
+                    origin_label = coalesce(:origin_label, origin_label),
+                    destination_label = coalesce(:destination_label, destination_label),
+                    origin_latitude = coalesce(:origin_latitude, origin_latitude),
+                    origin_longitude = coalesce(:origin_longitude, origin_longitude),
+                    destination_latitude = coalesce(:destination_latitude, destination_latitude),
+                    destination_longitude = coalesce(:destination_longitude, destination_longitude),
+                    departure_at = coalesce(:departure_at, departure_at),
+                    available_seats = coalesce(:available_seats, available_seats),
+                    fare_per_seat_minor = coalesce(:fare_per_seat_minor, fare_per_seat_minor)
+                where id = :ride_id and driver_user_id = :driver_id
+                returning id::text as id, origin_label, destination_label, departure_at,
+                          available_seats, fare_per_seat_minor, currency, status::text as status
+            """),
+            {**values, "ride_id": str(ride_id), "driver_id": user["user_id"]},
+        )
+        row = dict(updated.mappings().one())
+        await session.commit()
+        return row
+    except HTTPException:
+        await session.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=503, detail="Shared-ride update service is temporarily unavailable") from exc
+
+
+@router.post("/{ride_id}/cancel")
+async def cancel_shared_ride(
+    ride_id: UUID,
+    user: dict = Depends(require_roles("driver")),
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        locked = await session.execute(
+            text("""
+                select id, status::text as status
+                from public.shared_rides
+                where id = :ride_id and driver_user_id = :driver_id
+                for update
+            """),
+            {"ride_id": str(ride_id), "driver_id": user["user_id"]},
+        )
+        ride = locked.mappings().one_or_none()
+        if ride is None:
+            raise HTTPException(status_code=404, detail="Shared ride not found")
+        if ride["status"] != "published":
+            raise HTTPException(status_code=409, detail="Only published rides can be cancelled")
+
+        pending = await session.execute(
+            text("""
+                select id::text as id, passenger_user_id::text as passenger_user_id
+                from public.ride_requests
+                where ride_id = :ride_id and status in ('requested', 'accepted')
+            """),
+            {"ride_id": str(ride_id)},
+        )
+        affected = pending.mappings().all()
+        await session.execute(
+            text("update public.shared_rides set status = 'cancelled' where id = :ride_id"),
+            {"ride_id": str(ride_id)},
+        )
+        await session.execute(
+            text("""
+                update public.ride_requests set status = 'cancelled'
+                where ride_id = :ride_id and status in ('requested', 'accepted')
+            """),
+            {"ride_id": str(ride_id)},
+        )
+        for item in affected:
+            await create_notification(
+                session, user_id=item["passenger_user_id"],
+                notification_type="shared_ride.cancelled",
+                title="Shared ride cancelled",
+                body="The driver cancelled this shared ride.",
+                data={"ride_id": str(ride_id), "request_id": item["id"]},
+            )
+        await session.commit()
+        for item in affected:
+            await dispatch_push(
+                session, item["passenger_user_id"], "Shared ride cancelled",
+                "The driver cancelled this shared ride.",
+                {"type": "shared_ride.cancelled", "ride_id": str(ride_id), "request_id": item["id"]},
+            )
+        return {"id": str(ride_id), "status": "cancelled", "passengers_notified": len(affected)}
+    except HTTPException:
+        await session.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=503, detail="Shared-ride cancellation is temporarily unavailable") from exc
 
 
 @router.delete("/requests/{request_id}")
