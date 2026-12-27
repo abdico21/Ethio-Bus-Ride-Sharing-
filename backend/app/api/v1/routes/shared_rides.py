@@ -64,8 +64,16 @@ async def create_shared_ride(
                 select id, seat_capacity
                 from public.vehicles
                 where id = :vehicle_id
-                  and owner_user_id = :driver_id
                   and status = 'verified'
+                  and (
+                      owner_user_id = :driver_id
+                      or exists (
+                          select 1 from public.bus_trips assigned
+                          where assigned.vehicle_id = vehicles.id
+                            and assigned.driver_user_id = :driver_id
+                            and assigned.status in ('scheduled', 'boarding')
+                      )
+                  )
                 for update
             """),
             {"vehicle_id": str(payload.vehicle_id), "driver_id": user["user_id"]},
