@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import require_roles
+from app.core.auth import require_operator_owner, require_roles
 from app.core.db import get_session
 from app.notifications.service import create_notification, dispatch_push
 
@@ -72,6 +72,56 @@ class RideRequestDecision(BaseModel):
 def _ride_row(row: Any) -> dict[str, Any]:
     return dict(row)
 
+
+
+
+async def _shared_ride_oversight(session: AsyncSession, operator_owner_id: str | None = None) -> dict[str, Any]:
+    result = await session.execute(
+        text("""
+            select r.id::text as id, r.origin_label, r.destination_label,
+                   r.departure_at, r.available_seats, r.fare_per_seat_minor,
+                   r.currency, r.status::text as status, r.driver_user_id::text as driver_user_id,
+                   driver.full_name as driver_name, v.plate_number,
+                   op.display_name as operator_name,
+                   count(q.id)::int as request_count,
+                   coalesce(sum(q.seats_requested) filter (where q.status = 'accepted'), 0)::int as accepted_seats,
+                   count(q.id) filter (where q.status = 'requested')::int as pending_requests
+            from public.shared_rides r
+            join public.vehicles v on v.id = r.vehicle_id
+            left join public.operators op on op.id = v.operator_id
+            left join public.profiles driver on driver.id = r.driver_user_id
+            left join public.ride_requests q on q.ride_id = r.id
+            where (cast(:operator_owner_id as uuid) is null or op.owner_user_id = cast(:operator_owner_id as uuid))
+            group by r.id, driver.full_name, v.plate_number, op.display_name
+            order by r.departure_at desc
+            limit 200
+        """),
+        {"operator_owner_id": operator_owner_id},
+    )
+    items = []
+    for row in result.mappings().all():
+        item = dict(row)
+        item["seats_remaining"] = max(0, item["available_seats"] - item["accepted_seats"])
+        items.append(item)
+    return {"items": items, "count": len(items)}
+
+
+@router.get("/oversight/operator")
+async def operator_shared_ride_oversight(
+    user: dict = Depends(require_operator_owner),
+    session: AsyncSession = Depends(get_session),
+):
+    """Read-only shared rides belonging to vehicles in this operator's fleet."""
+    return await _shared_ride_oversight(session, str(user["user_id"]))
+
+
+@router.get("/oversight/admin")
+async def admin_shared_ride_oversight(
+    _: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+):
+    """Read-only cross-platform shared-ride overview for administrators."""
+    return await _shared_ride_oversight(session)
 
 
 @router.get("/vehicles/me")
