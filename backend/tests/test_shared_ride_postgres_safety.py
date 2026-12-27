@@ -10,9 +10,10 @@ import uuid
 
 import asyncpg
 import pytest
+import pytest_asyncio
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def shared_ride_db():
     database_url = os.getenv("TEST_DATABASE_URL")
     if not database_url:
