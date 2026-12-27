@@ -375,5 +375,6 @@
   "sharedRideTryAgain": "Taagah tatrus",
   "sharedRideEmpty": "Qaxxaariinoh safaritte hinnay bicsimte.",
   "sharedRideStatusPublished": "Qimbise",
-  "sharedRideStatusCancelled": "Gabaabise"
+  "sharedRideStatusCancelled": "Gabaabise",
+  "adminEditCity": "Magaala xisne"
 }
