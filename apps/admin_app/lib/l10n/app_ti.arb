@@ -375,5 +375,6 @@
   "sharedRideTryAgain": "እንደገና ፈትን",
   "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።",
   "sharedRideStatusPublished": "ተሓቲሙ",
-  "sharedRideStatusCancelled": "ተሰሪዙ"
+  "sharedRideStatusCancelled": "ተሰሪዙ",
+  "adminEditCity": "ከተማ ኣስተኻኽል"
 }
