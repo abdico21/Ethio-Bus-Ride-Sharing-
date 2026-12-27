@@ -243,8 +243,11 @@ async def list_my_shared_rides(
 ):
     result = await session.execute(
         text("""
-            select r.id::text as id, r.origin_label, r.destination_label, r.departure_at,
-                   r.available_seats, r.fare_per_seat_minor, r.currency, r.status::text as status,
+            select r.id::text as id, r.origin_label, r.destination_label,
+                   r.origin_latitude, r.origin_longitude,
+                   r.destination_latitude, r.destination_longitude,
+                   r.departure_at, r.available_seats, r.fare_per_seat_minor,
+                   r.currency, r.status::text as status,
                    greatest(r.available_seats - coalesce(sum(q.seats_requested)
                        filter (where q.status = 'accepted'), 0), 0)::int as seats_remaining
             from public.shared_rides r
