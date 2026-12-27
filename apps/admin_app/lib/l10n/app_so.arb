@@ -375,5 +375,6 @@
   "sharedRideTryAgain": "Mar kale isku day",
   "sharedRideEmpty": "Weli lama daabicin safar wadaag ah.",
   "sharedRideStatusPublished": "La daabacay",
-  "sharedRideStatusCancelled": "La joojiyay"
+  "sharedRideStatusCancelled": "La joojiyay",
+  "adminEditCity": "Wax ka beddel magaalada"
 }
