@@ -341,5 +341,6 @@
   "sharedRideSeatsAvailable": "መቐመጢታት ኣለዉ",
   "sharedRideRequestSent": "ሕቶ መቐመጢ ተላኢኹ።",
   "sharedRidePickupDropoffRequired": "ቦታ ምውሳድን ምውራድን ኣእቱ።",
-  "noRideRequests": "ሕቶ ሓባራዊ ጉዕዞ የብልካን።"
+  "noRideRequests": "ሕቶ ሓባራዊ ጉዕዞ የብልካን።",
+  "chooseDestinationOnMap": "መዕረፊ ቦታ ኣብ ካርታ ምረጽ"
 }
