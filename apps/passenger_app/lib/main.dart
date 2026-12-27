@@ -1369,15 +1369,31 @@ class PassengerTrackingPage extends StatefulWidget {
 
 class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
   late Future<Map<String, dynamic>> future = widget.api.tracking(widget.bookingId);
+  final MapController mapController = MapController();
   Timer? timer;
+  bool refreshing = false;
+  bool mapReady = false;
   @override void initState() {
     super.initState();
-    timer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (mounted) setState(() => future = widget.api.tracking(widget.bookingId));
-    });
+    timer = Timer.periodic(const Duration(seconds: 20), (_) => refresh());
   }
   @override void dispose() { timer?.cancel(); super.dispose(); }
-  Future<void> refresh() async { final next = widget.api.tracking(widget.bookingId); setState(() => future = next); await next; }
+  Future<void> refresh() async {
+    if (refreshing || !mounted) return;
+    refreshing = true;
+    final next = widget.api.tracking(widget.bookingId);
+    setState(() => future = next);
+    try {
+      final data = await next;
+      final lat = (data['latitude'] as num?)?.toDouble();
+      final lon = (data['longitude'] as num?)?.toDouble();
+      if (mounted && mapReady && lat != null && lon != null) {
+        mapController.move(LatLng(lat, lon), 14);
+      }
+    } finally {
+      refreshing = false;
+    }
+  }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveBusTracking), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
@@ -1395,7 +1411,12 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
         Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
-          options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
+          mapController: mapController,
+          options: MapOptions(
+            initialCenter: point,
+            initialZoom: hasPoint ? 13 : 6,
+            onMapReady: () => mapReady = true,
+          ),
           children: [
             TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'org.ethiobus.passenger'),
             if (hasPoint) MarkerLayer(markers: [Marker(point: point, width: 56, height: 56, child: const Icon(Icons.directions_bus, size: 42, color: brandGreen))]),
