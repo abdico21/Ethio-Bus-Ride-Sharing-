@@ -341,5 +341,6 @@
   "sharedRideSeatsAvailable": "seats available",
   "sharedRideRequestSent": "Your seat request was sent.",
   "sharedRidePickupDropoffRequired": "Enter pickup and drop-off points.",
-  "noRideRequests": "You have no shared-ride requests."
+  "noRideRequests": "You have no shared-ride requests.",
+  "chooseDestinationOnMap": "Choose destination on map"
 }
