@@ -68,12 +68,12 @@ jobs:
           pip install -r requirements.txt 2>&1 | tee -a "$GITHUB_WORKSPACE/backend-ci-install.log"
           install_status=${PIPESTATUS[0]}
           exit "$install_status"
-      - name: Run tests
+      - name: Run tests with skip reasons
         working-directory: backend
         shell: bash
         run: |
           set +e
-          pytest -q 2>&1 | tee "$GITHUB_WORKSPACE/backend-ci-pytest.log"
+          pytest -q -rs 2>&1 | tee "$GITHUB_WORKSPACE/backend-ci-pytest.log"
           test_status=${PIPESTATUS[0]}
           echo "Pytest exit code: $test_status" >> "$GITHUB_STEP_SUMMARY"
           exit "$test_status"
