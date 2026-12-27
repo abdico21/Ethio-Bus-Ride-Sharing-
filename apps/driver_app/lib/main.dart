@@ -1158,7 +1158,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
                               ? null
                               : sharingLocation ? stopLocationSharing : startLocationSharing,
                           child: Text(_locationStartInProgress
-                              ? 'Getting GPS…'
+                              ? AppLocalizations.of(context)!.gpsGettingLocation
                               : sharingLocation
                                   ? AppLocalizations.of(context)!.cancelLabel
                                   : AppLocalizations.of(context)!.retryGps),
