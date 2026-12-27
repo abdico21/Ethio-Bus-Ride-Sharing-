@@ -837,6 +837,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
   late Future<List<dynamic>> citiesFuture = widget.api.cities();
   late Future<List<dynamic>> stationsFuture = widget.api.stations();
   final citySearch = TextEditingController();
+  String locationTypeFilter = 'all';
   static const regions = <String>[
     'Addis Ababa', 'Afar', 'Amhara', 'Benishangul-Gumuz', 'Central Ethiopia',
     'Dire Dawa', 'Gambella', 'Harari', 'Oromia', 'Sidama', 'Somali',
@@ -940,12 +941,26 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminCityReferenceData, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddCity))]),
       SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: seedDirectory, icon: const Icon(Icons.public), label: const Text('Load Ethiopia city directory (126 cities)'))),
       TextField(controller: citySearch, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search city or region'), onChanged: (_) => setState(() {})),
+      DropdownButtonFormField<String>(
+        initialValue: locationTypeFilter,
+        decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType),
+        items: [
+          DropdownMenuItem(value: 'all', child: Text(AppLocalizations.of(context)!.adminLocationTypeAll)),
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ],
+        onChanged: (value) => setState(() => locationTypeFilter = value ?? 'all'),
+      ),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
         if (snap.hasError) return Text('${AppLocalizations.of(context)!.adminCouldNotLoadCities}: ${snap.error}');
         final items = (snap.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).where((c) {
           final q = citySearch.text.trim().toLowerCase();
-          return q.isEmpty || c['name'].toString().toLowerCase().contains(q) || c['region'].toString().toLowerCase().contains(q);
+          final type = c['location_type']?.toString() ?? 'unspecified';
+          final matchesType = locationTypeFilter == 'all' || type == locationTypeFilter;
+          final matchesSearch = q.isEmpty || c['name'].toString().toLowerCase().contains(q) || (c['region']?.toString().toLowerCase().contains(q) ?? false);
+          return matchesType && matchesSearch;
         }).toList();
         if (items.isEmpty) return Card(child: ListTile(title: Text(AppLocalizations.of(context)!.adminNoCitiesYet), subtitle: Text(AppLocalizations.of(context)!.adminAddOnlyVerifiedCities)));
         final grouped = <String, List<Map<String, dynamic>>>{};
