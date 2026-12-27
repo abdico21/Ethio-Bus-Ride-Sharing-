@@ -573,12 +573,24 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 30),
+          ),
+        );
+      } on TimeoutException {
+        // Reuse a recent device fix when GPS cannot obtain a fresh fix in time.
+        final cached = await Geolocator.getLastKnownPosition();
+        if (cached == null ||
+            DateTime.now().difference(cached.timestamp).inMilliseconds.abs() >
+                const Duration(minutes: 2).inMilliseconds) {
+          rethrow;
+        }
+        position = cached;
+      }
       if (!mounted) return;
       setState(() {
         originLat.text = position.latitude.toStringAsFixed(6);
@@ -739,7 +751,14 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
               icon: const Icon(Icons.my_location),
               label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
             ),
-            coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
+            if (originLat.text.isNotEmpty && originLon.text.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Text(
+                  'Pickup GPS: ${originLat.text}, ${originLon.text}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             OutlinedButton.icon(
               onPressed: busy ? null : chooseDestinationOnMap,
               icon: const Icon(Icons.map_outlined),
