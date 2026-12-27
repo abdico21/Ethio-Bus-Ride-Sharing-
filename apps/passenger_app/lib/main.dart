@@ -1662,6 +1662,13 @@ class _WalletPageState extends State<WalletPage> {
         key: formKey,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
+          const SizedBox(height: 8),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '1. Transfer the amount to the receiving account below.  2. Return here and enter the transaction reference shown by your bank.  3. Attach your receipt. Your wallet stays pending until staff independently confirm the money arrived.',
+            ),
+          ),
           const SizedBox(height: 12),
           Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank', style: const TextStyle(fontWeight: FontWeight.bold))),
           Align(alignment: Alignment.centerLeft, child: Text(receiving['bank_name']?.toString() ?? '—')),
@@ -1698,7 +1705,10 @@ class _WalletPageState extends State<WalletPage> {
           ),
           TextFormField(
             controller: reference,
-            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference),
+            decoration: const InputDecoration(
+              labelText: 'Bank transaction reference',
+              helperText: 'Enter the transaction ID/reference from your bank receipt, not the receiving account number.',
+            ),
             validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null,
           ),
         ]),
