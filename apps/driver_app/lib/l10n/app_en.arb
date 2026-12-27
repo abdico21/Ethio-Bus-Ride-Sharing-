@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "Destination latitude",
   "sharedRideDestinationLongitude": "Destination longitude",
   "sharedRideSeats": "Available seats",
-  "sharedRideDepartureWindow": "Departure date"
+  "sharedRideDepartureWindow": "Departure date",
+  "driverNoEligibleSharedRideVehicles": "No verified vehicle is assigned to your account."
 }
