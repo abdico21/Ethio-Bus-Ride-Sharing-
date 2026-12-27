@@ -1,3 +1,7 @@
+from pydantic import ValidationError
+import pytest
+
+from app.api.v1.routes.admin import CityCreate
 from app.ethiopia_city_directory import ETHIOPIA_CITIES
 
 
@@ -32,3 +36,14 @@ def test_ethiopia_city_directory_marks_each_first_level_capital():
     assert capitals["Dire Dawa"] == "Dire Dawa"
     assert capitals["Bahir Dar"] == "Amhara"
     assert capitals["Adama"] == "Oromia"
+
+
+def test_admin_city_model_accepts_city_town_and_unclassified_values():
+    assert CityCreate(name="Addis Ababa", region="Addis Ababa", location_type="city").location_type == "city"
+    assert CityCreate(name="Shakiso", region="Oromia", location_type="town").location_type == "town"
+    assert CityCreate(name="New location", region="Oromia").location_type == "unspecified"
+
+
+def test_admin_city_model_rejects_unverified_location_categories():
+    with pytest.raises(ValidationError):
+        CityCreate(name="Shakiso", region="Oromia", location_type="village")
