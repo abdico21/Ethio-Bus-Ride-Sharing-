@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "ከተማ",
   "adminLocationTypeTown": "ንኡስ ከተማ",
   "adminLocationTypeUnspecified": "ዘይተመደበ",
-  "adminLocationTypeAll": "ኩሎም ዓይነታት"
+  "adminLocationTypeAll": "ኩሎም ዓይነታት",
+  "adminSearchCityOrRegion": "ከተማ ወይ ክልል ድለይ",
+  "adminLoadEthiopiaCityDirectory": "ዝርዝር ከተማታት ኢትዮጵያ ጽዓን (126)"
 }
