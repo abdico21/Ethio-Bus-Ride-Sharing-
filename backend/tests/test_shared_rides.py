@@ -60,6 +60,7 @@ def test_ride_request_seat_count_is_bounded():
         }),
         ("get", "/api/v1/shared-rides/search?origin_latitude=8.75&origin_longitude=38.98&destination_latitude=9.03&destination_longitude=38.74&departure_from=2030-01-01T00:00:00%2B03:00&departure_to=2030-01-02T00:00:00%2B03:00", None),
         ("get", "/api/v1/shared-rides/me", None),
+        ("get", "/api/v1/shared-rides/vehicles/me", None),
         ("post", "/api/v1/shared-rides/00000000-0000-0000-0000-000000000001/requests", {
             "seats_requested": 1, "pickup_label": "Bishoftu", "dropoff_label": "Addis Ababa",
         }),
