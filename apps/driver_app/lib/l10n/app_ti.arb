@@ -132,8 +132,36 @@
   "driverNoMessagesYet": "ገና መልእኽቲ የለን።",
   "driverWriteTripMessage": "መልእኽቲ ጉዕዞ ጸሓፍ",
   "driverTripStatusUpdated": "ኩነታት ጉዕዞ ናብ {status} ተቐይሩ",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "ካብ መስመር ወጻኢ ዝግበር ስካን ኣይቅበልን። ተሳፋሪ ቅድሚ ምስቃሉ ናይ ሰርቨር ምርግጋጽ የድሊ።",
   "driverReportsLoadError": "ጸብጻባት ምጽዓን ኣይተኻእለን፦ {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "ሓባራዊ ጉዕዞታት",
+  "driverPublishSharedRide": "ሓባራዊ ጉዕዞ ኣውጽእ",
+  "driverVerifiedVehicleId": "ዝተረጋገጸ መለለዪ ተሽከርካሪ",
+  "driverFarePerSeatMinor": "ክፍሊት ንሓደ መቐመጢ (ብሳንቲም)",
+  "driverSharedRidePublished": "ሓባራዊ ጉዕዞ ተሓቲሙ።",
+  "driverSharedRideRequests": "ሕቶታት ተጓዓዝቲ",
+  "driverNoSharedRideRequests": "ገና ሕቶ ተጓዓዛይ የለን።",
+  "driverNoSharedRides": "ሓባራዊ ጉዕዞ ኣየውጻእካን።",
+  "sharedRideOrigin": "መበገሲ",
+  "sharedRideDestination": "መዕርፎ",
+  "sharedRideOriginLatitude": "ኬክሮስ መበገሲ",
+  "sharedRideOriginLongitude": "ኬንትሮስ መበገሲ",
+  "sharedRideDestinationLatitude": "ኬክሮስ መዕርፎ",
+  "sharedRideDestinationLongitude": "ኬንትሮስ መዕርፎ",
+  "sharedRideSeats": "ዘለዉ መቐመጢታት",
+  "sharedRideDepartureWindow": "ዕለት ምብጋስ"
 }
