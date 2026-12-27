@@ -383,5 +383,7 @@
   "adminLocationTypeUnspecified": "ዘይተመደበ",
   "adminLocationTypeAll": "ኩሎም ዓይነታት",
   "adminSearchCityOrRegion": "ከተማ ወይ ክልል ድለይ",
-  "adminLoadEthiopiaCityDirectory": "ዝርዝር ከተማታት ኢትዮጵያ ጽዓን (126)"
+  "adminLoadEthiopiaCityDirectory": "ዝርዝር ከተማታት ኢትዮጵያ ጽዓን (126)",
+  "walletDepositIndependentVerificationInstruction": "ቅድሚ እቲ ገንዘብ ምእታውኩም፡ ናይቲ ተቐባሊ ባንኪ መግለጺ ሒሳብ ብናጻ ኣረጋግጹ። ስእሊ ወይ መወከሲ ጥራይ ገንዘብ ከምዝበጽሐ ኣየረጋግጽን። ናይ ባንኪ ምርግጋጽኩም ኣብቲ ኣብ ታሕቲ ዘሎ መዘኻኸሪ መዝግቡ።",
+  "walletDepositIndependentVerificationRequired": "ገንዘብ ናብ ሒሳብ ባንኪ ተቐባሊ ከምዝበጽሐ ብናጻ ብኸመይ ከምዘረጋገጽኩም መዝግቡ።"
 }
