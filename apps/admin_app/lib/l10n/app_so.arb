@@ -380,5 +380,6 @@
   "adminLocationType": "Nooca goobta",
   "adminLocationTypeCity": "Magaalo",
   "adminLocationTypeTown": "Magaalo yar",
-  "adminLocationTypeUnspecified": "Aan la kala saarin"
+  "adminLocationTypeUnspecified": "Aan la kala saarin",
+  "adminLocationTypeAll": "Dhammaan noocyada"
 }
