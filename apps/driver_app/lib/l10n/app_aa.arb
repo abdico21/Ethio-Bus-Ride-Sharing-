@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "Gaba latitude",
   "sharedRideDestinationLongitude": "Gaba longitude",
   "sharedRideSeats": "Geytimta kursi",
-  "sharedRideDepartureWindow": "Baxa ayro"
+  "sharedRideDepartureWindow": "Baxa ayro",
+  "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta."
 }
