@@ -1,10 +1,18 @@
 from datetime import datetime, timedelta, timezone
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.api.v1.routes.shared_rides import RideRequestCreate, SharedRideCreate, SharedRideUpdate
+from app.api.v1.routes.shared_rides import (
+    RideRequestCreate,
+    SharedRideCreate,
+    SharedRideUpdate,
+    _write_shared_ride_audit,
+)
 from app.main import app
 
 client = TestClient(app)
@@ -85,3 +93,27 @@ def test_shared_ride_update_requires_at_least_one_field():
 def test_shared_ride_update_rejects_naive_departure():
     with pytest.raises(ValidationError):
         SharedRideUpdate(departure_at=(datetime.now(timezone.utc) + timedelta(days=1)).replace(tzinfo=None))
+
+
+@pytest.mark.asyncio
+async def test_shared_ride_audit_event_is_written_with_json_metadata():
+    session = SimpleNamespace(execute=AsyncMock())
+    metadata = {"ride_id": "ride-123", "seats_requested": 2}
+
+    await _write_shared_ride_audit(
+        session,
+        actor_user_id="actor-123",
+        action="ride_request.created",
+        resource_type="ride_request",
+        resource_id="request-123",
+        metadata=metadata,
+    )
+
+    session.execute.assert_awaited_once()
+    statement, parameters = session.execute.await_args.args
+    assert "insert into public.audit_logs" in str(statement).lower()
+    assert parameters["actor_user_id"] == "actor-123"
+    assert parameters["action"] == "ride_request.created"
+    assert parameters["resource_type"] == "ride_request"
+    assert parameters["resource_id"] == "request-123"
+    assert json.loads(parameters["metadata"]) == metadata
