@@ -167,5 +167,6 @@
   "driverNoEligibleSharedRideVehicles": "No verified vehicle is assigned to your account.",
   "driverEditSharedRide": "Edit shared ride",
   "driverSharedRideUpdated": "Shared ride updated",
-  "gpsSharingActive": "Live location is being shared with passengers on this trip."
+  "gpsSharingActive": "Live location is being shared with passengers on this trip.",
+  "driverSelectSharedRideCities": "Select an origin and destination city."
 }
