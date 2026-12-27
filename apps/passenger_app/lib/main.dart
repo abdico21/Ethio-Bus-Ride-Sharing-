@@ -133,6 +133,33 @@ class ApiClient {
     final r = await dio.post('/wallet/bookings/$bookingId/pay', options: Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(r.data);
   }
+
+  Future<List<dynamic>> searchSharedRides({
+    required double originLatitude, required double originLongitude,
+    required double destinationLatitude, required double destinationLongitude,
+    required DateTime departureFrom, required DateTime departureTo, required int seats,
+  }) async {
+    await authorize();
+    final r = await dio.get('/shared-rides/search', queryParameters: {
+      'origin_latitude': originLatitude, 'origin_longitude': originLongitude,
+      'destination_latitude': destinationLatitude, 'destination_longitude': destinationLongitude,
+      'departure_from': departureFrom.toUtc().toIso8601String(),
+      'departure_to': departureTo.toUtc().toIso8601String(), 'seats': seats,
+    });
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<Map<String, dynamic>> requestSharedRide(String rideId, int seats, String pickup, String dropoff, String key) async {
+    await authorize();
+    final r = await dio.post('/shared-rides/$rideId/requests',
+      data: {'seats_requested': seats, 'pickup_label': pickup, 'dropoff_label': dropoff},
+      options: Options(headers: {'Idempotency-Key': key}));
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<List<dynamic>> mySharedRideRequests() async {
+    await authorize();
+    final r = await dio.get('/shared-rides/requests/me');
+    return List<dynamic>.from(r.data['items']);
+  }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -400,7 +427,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api), PassengerSharedRidesPage(api: api)];
     return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
@@ -432,7 +459,7 @@ class _PassengerHomeState extends State<PassengerHome> {
       IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
     ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance)] ),
+      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance), NavigationDestination(icon: Icon(Icons.people_alt_outlined), label: AppLocalizations.of(context)!.sharedRides)] ),
     );
   }
 }
@@ -507,6 +534,108 @@ class _TripsPageState extends State<TripsPage> {
       }));
     }))
   ]);
+}
+
+
+class PassengerSharedRidesPage extends StatefulWidget {
+  const PassengerSharedRidesPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<PassengerSharedRidesPage> createState() => _PassengerSharedRidesPageState();
+}
+class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
+  final originLat = TextEditingController(), originLon = TextEditingController();
+  final destLat = TextEditingController(), destLon = TextEditingController();
+  final pickup = TextEditingController(), dropoff = TextEditingController();
+  DateTime departureFrom = DateTime.now().add(const Duration(hours: 1));
+  DateTime departureTo = DateTime.now().add(const Duration(days: 1));
+  int seats = 1;
+  bool busy = false, showRequests = false;
+  List<dynamic> results = [], requests = [];
+  String? error;
+  @override void dispose() { originLat.dispose(); originLon.dispose(); destLat.dispose(); destLon.dispose(); pickup.dispose(); dropoff.dispose(); super.dispose(); }
+  Future<void> search() async {
+    setState(() { busy = true; error = null; });
+    try {
+      final found = await widget.api.searchSharedRides(
+        originLatitude: double.parse(originLat.text), originLongitude: double.parse(originLon.text),
+        destinationLatitude: double.parse(destLat.text), destinationLongitude: double.parse(destLon.text),
+        departureFrom: departureFrom, departureTo: departureTo, seats: seats);
+      if (mounted) setState(() => results = found);
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> loadRequests() async {
+    setState(() { busy = true; error = null; showRequests = true; });
+    try { final found = await widget.api.mySharedRideRequests(); if (mounted) setState(() => requests = found); }
+    catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> request(Map<String,dynamic> ride) async {
+    if (pickup.text.trim().length < 2 || dropoff.text.trim().length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRidePickupDropoffRequired))); return;
+    }
+    try {
+      await widget.api.requestSharedRide(ride['id'].toString(), seats, pickup.text.trim(), dropoff.text.trim(), const Uuid().v4());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRideRequestSent)));
+      await loadRequests();
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+  Widget coordField(TextEditingController c, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())));
+  @override Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 6), child: Row(children: [
+        Expanded(child: Text(l.sharedRides, style: Theme.of(context).textTheme.titleLarge)),
+        TextButton(onPressed: busy ? null : loadRequests, child: Text(l.myRideRequests)),
+        TextButton(onPressed: () => setState(() => showRequests = false), child: Text(l.searchSharedRides)),
+      ])),
+      if (!showRequests) Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+        Text(l.sharedRideOrigin, style: Theme.of(context).textTheme.titleMedium),
+        coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
+        Text(l.sharedRideDestination, style: Theme.of(context).textTheme.titleMedium),
+        coordField(destLat, l.sharedRideDestinationLatitude), coordField(destLon, l.sharedRideDestinationLongitude),
+        TextField(controller: pickup, decoration: InputDecoration(labelText: l.sharedRidePickup, border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        TextField(controller: dropoff, decoration: InputDecoration(labelText: l.sharedRideDropoff, border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<int>(value: seats, decoration: InputDecoration(labelText: l.sharedRideSeats, border: const OutlineInputBorder()),
+          items: List.generate(8, (i) => DropdownMenuItem(value: i+1, child: Text('${i+1}'))), onChanged: (v) => setState(() => seats = v ?? 1)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () async {
+          final d = await showDatePicker(context: context, initialDate: departureFrom, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 180)));
+          if (d != null && mounted) setState(() { departureFrom = DateTime(d.year,d.month,d.day,departureFrom.hour); departureTo = departureFrom.add(const Duration(hours: 12)); });
+        }, icon: const Icon(Icons.calendar_month), label: Text('${l.sharedRideDepartureWindow}: ${DateFormat('d MMM HH:mm').format(departureFrom)} – ${DateFormat('d MMM HH:mm').format(departureTo)}')),
+        FilledButton.icon(onPressed: busy ? null : search, icon: const Icon(Icons.search), label: Text(l.searchSharedRides)),
+        if (busy) const Center(child: CircularProgressIndicator()),
+        if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+        if (results.isEmpty && !busy) Text(l.noSharedRides, textAlign: TextAlign.center),
+        ...results.map((raw) {
+          final ride = Map<String,dynamic>.from(raw);
+          final fare = ((ride['fare_per_seat_minor'] as num?) ?? 0) / 100;
+          return Card(child: ListTile(
+            leading: const Icon(Icons.people_alt_outlined),
+            title: Text('${ride['origin_label']} → ${ride['destination_label']}'),
+            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable} • ${ride['origin_distance_km'].toStringAsFixed(1)} km'),
+            isThreeLine: true,
+            trailing: Text('${ride['currency']} ${fare.toStringAsFixed(2)}'),
+            onTap: () => request(ride),
+          ));
+        }),
+      ])) else Expanded(child: busy ? const Center(child: CircularProgressIndicator()) : requests.isEmpty
+        ? Center(child: Text(error ?? l.noRideRequests))
+        : ListView(children: requests.map((raw) {
+          final item = Map<String,dynamic>.from(raw);
+          return Card(child: ListTile(
+            title: Text('${item['origin_label']} → ${item['destination_label']}'),
+            subtitle: Text('${item['pickup_label']} → ${item['dropoff_label']}\n${item['seats_requested']} • ${item['status']}'),
+          ));
+        }).toList())),
+    ]);
+  }
 }
 
 class SeatSelectionPage extends StatefulWidget { const SeatSelectionPage({super.key, required this.api, required this.trip}); final ApiClient api; final Map<String, dynamic> trip; @override State<SeatSelectionPage> createState() => _SeatSelectionPageState(); }
