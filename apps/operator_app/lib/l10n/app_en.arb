@@ -242,5 +242,20 @@
   "walletDepositReference": "Reference",
   "walletDepositSenderAccount": "Sender account ending",
   "walletDepositSender": "Sender",
-  "amountLabel": "Amount"
+  "amountLabel": "Amount",
+  "sharedRideOversightTitle": "Shared rides",
+  "sharedRideOversightDescription": "Monitor ride offers, passenger requests and available seats.",
+  "sharedRideRoute": "Route",
+  "sharedRideStatus": "Status",
+  "sharedRideDriver": "Driver",
+  "sharedRideOperator": "Operator",
+  "sharedRideVehicle": "Vehicle",
+  "sharedRideDeparture": "Departure",
+  "sharedRideRequestCount": "Requests",
+  "sharedRideWaitingRequests": "Waiting",
+  "sharedRideSeatsRemaining": "Seats left",
+  "sharedRideFare": "Fare",
+  "sharedRideLoadError": "Could not load shared rides",
+  "sharedRideTryAgain": "Try again",
+  "sharedRideEmpty": "No shared rides have been published yet."
 }
