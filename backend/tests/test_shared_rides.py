@@ -105,6 +105,27 @@ def test_shared_ride_update_rejects_naive_departure():
         SharedRideUpdate(departure_at=(datetime.now(timezone.utc) + timedelta(days=1)).replace(tzinfo=None))
 
 
+def test_shared_ride_update_rejects_partial_coordinate_changes():
+    with pytest.raises(ValidationError, match="provide all four coordinates"):
+        SharedRideUpdate(origin_latitude=8.75)
+
+
+def test_shared_ride_update_accepts_complete_coordinate_changes():
+    update = SharedRideUpdate(
+        origin_latitude=8.75,
+        origin_longitude=38.98,
+        destination_latitude=9.03,
+        destination_longitude=38.74,
+    )
+    assert update.origin_latitude == 8.75
+    assert update.destination_longitude == 38.74
+
+
+def test_shared_ride_update_allows_non_coordinate_changes():
+    update = SharedRideUpdate(origin_label="Shakiso Bus Station")
+    assert update.origin_label == "Shakiso Bus Station"
+
+
 @pytest.mark.asyncio
 async def test_shared_ride_audit_event_is_written_with_json_metadata():
     session = SimpleNamespace(execute=AsyncMock())
