@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "ከተማ",
   "adminLocationTypeTown": "ከተማ ንዑስ ደረጃ",
   "adminLocationTypeUnspecified": "ያልተመደበ",
-  "adminLocationTypeAll": "ሁሉም ዓይነቶች"
+  "adminLocationTypeAll": "ሁሉም ዓይነቶች",
+  "adminSearchCityOrRegion": "ከተማ ወይም ክልል ፈልግ",
+  "adminLoadEthiopiaCityDirectory": "የኢትዮጵያ የከተሞች ዝርዝር ጫን (126 ከተሞች)"
 }
