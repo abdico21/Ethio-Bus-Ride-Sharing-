@@ -161,6 +161,10 @@ async def test_shared_ride_search_matches_driver_offers_by_city_labels():
     result = await search_shared_rides(
         _={},
         session=session,
+        origin_latitude=None,
+        origin_longitude=None,
+        destination_latitude=None,
+        destination_longitude=None,
         origin_label="Bishoftu",
         destination_label="Addis Ababa",
         departure_from=start,
