@@ -135,14 +135,19 @@ class ApiClient {
   }
 
   Future<List<dynamic>> searchSharedRides({
-    required double originLatitude, required double originLongitude,
-    required double destinationLatitude, required double destinationLongitude,
+    double? originLatitude, double? originLongitude,
+    double? destinationLatitude, double? destinationLongitude,
+    String? originLabel, String? destinationLabel,
     required DateTime departureFrom, required DateTime departureTo, required int seats,
   }) async {
     await authorize();
     final r = await dio.get('/shared-rides/search', queryParameters: {
-      'origin_latitude': originLatitude, 'origin_longitude': originLongitude,
-      'destination_latitude': destinationLatitude, 'destination_longitude': destinationLongitude,
+      if (originLatitude != null) 'origin_latitude': originLatitude,
+      if (originLongitude != null) 'origin_longitude': originLongitude,
+      if (destinationLatitude != null) 'destination_latitude': destinationLatitude,
+      if (destinationLongitude != null) 'destination_longitude': destinationLongitude,
+      if (originLabel != null) 'origin_label': originLabel,
+      if (destinationLabel != null) 'destination_label': destinationLabel,
       'departure_from': departureFrom.toUtc().toIso8601String(),
       'departure_to': departureTo.toUtc().toIso8601String(), 'seats': seats,
     });
@@ -546,6 +551,8 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
   final originLat = TextEditingController(), originLon = TextEditingController();
   final destLat = TextEditingController(), destLon = TextEditingController();
   final pickup = TextEditingController(), dropoff = TextEditingController();
+  late Future<List<dynamic>> cityOptionsFuture = widget.api.cities();
+  String? selectedOriginCity, selectedDestinationCity;
   DateTime departureFrom = DateTime.now().add(const Duration(hours: 1));
   DateTime departureTo = DateTime.now().add(const Duration(days: 1));
   int seats = 1;
@@ -649,11 +656,21 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
   }
 
   Future<void> search() async {
-    setState(() { busy = true; error = null; });
+    final hasCoordinates = originLat.text.trim().isNotEmpty && originLon.text.trim().isNotEmpty
+        && destLat.text.trim().isNotEmpty && destLon.text.trim().isNotEmpty;
+    if (!hasCoordinates && (selectedOriginCity == null || selectedDestinationCity == null)) {
+      setState(() => error = 'Choose an origin and destination city, or provide all four GPS coordinates.');
+      return;
+    }
+    setState(() { busy = true; error = null; results = []; });
     try {
       final found = await widget.api.searchSharedRides(
-        originLatitude: double.parse(originLat.text), originLongitude: double.parse(originLon.text),
-        destinationLatitude: double.parse(destLat.text), destinationLongitude: double.parse(destLon.text),
+        originLatitude: hasCoordinates ? double.parse(originLat.text) : null,
+        originLongitude: hasCoordinates ? double.parse(originLon.text) : null,
+        destinationLatitude: hasCoordinates ? double.parse(destLat.text) : null,
+        destinationLongitude: hasCoordinates ? double.parse(destLon.text) : null,
+        originLabel: hasCoordinates ? null : selectedOriginCity,
+        destinationLabel: hasCoordinates ? null : selectedDestinationCity,
         departureFrom: departureFrom, departureTo: departureTo, seats: seats);
       if (mounted) setState(() => results = found);
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
@@ -689,21 +706,49 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
         TextButton(onPressed: () => setState(() => showRequests = false), child: Text(l.searchSharedRides)),
       ])),
       if (!showRequests) Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-        Text(l.sharedRideOrigin, style: Theme.of(context).textTheme.titleMedium),
-        OutlinedButton.icon(
-          onPressed: busy ? null : useCurrentLocation,
-          icon: const Icon(Icons.my_location),
-          label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
+        FutureBuilder<List<dynamic>>(
+          future: cityOptionsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+            if (snapshot.hasError) return Text('Could not load city list: ${snapshot.error}');
+            final cities = (snapshot.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).toList();
+            if (cities.isEmpty) return const Text('No cities are available yet.');
+            return Column(children: [
+              DropdownButtonFormField<String>(
+                value: selectedOriginCity,
+                decoration: InputDecoration(labelText: l.sharedRideOrigin, border: const OutlineInputBorder()),
+                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
+                onChanged: (value) => setState(() => selectedOriginCity = value),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: selectedDestinationCity,
+                decoration: InputDecoration(labelText: l.sharedRideDestination, border: const OutlineInputBorder()),
+                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
+                onChanged: (value) => setState(() => selectedDestinationCity = value),
+              ),
+              const SizedBox(height: 8),
+            ]);
+          },
         ),
-        coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
-        Text(l.sharedRideDestination, style: Theme.of(context).textTheme.titleMedium),
-        OutlinedButton.icon(
-          onPressed: busy ? null : chooseDestinationOnMap,
-          icon: const Icon(Icons.map_outlined),
-          label: Text(l.chooseDestinationOnMap),
+        ExpansionTile(
+          title: const Text('Use GPS instead (optional)'),
+          children: [
+            OutlinedButton.icon(
+              onPressed: busy ? null : useCurrentLocation,
+              icon: const Icon(Icons.my_location),
+              label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
+            ),
+            coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
+            OutlinedButton.icon(
+              onPressed: busy ? null : chooseDestinationOnMap,
+              icon: const Icon(Icons.map_outlined),
+              label: Text(l.chooseDestinationOnMap),
+            ),
+            if (destLat.text.isNotEmpty && destLon.text.isNotEmpty)
+              Text('${destLat.text}, ${destLon.text}', style: Theme.of(context).textTheme.bodySmall),
+          ],
         ),
-        if (destLat.text.isNotEmpty && destLon.text.isNotEmpty)
-          Text('${destLat.text}, ${destLon.text}', style: Theme.of(context).textTheme.bodySmall),
         TextField(controller: pickup, decoration: InputDecoration(labelText: l.sharedRidePickup, border: const OutlineInputBorder())),
         const SizedBox(height: 8),
         TextField(controller: dropoff, decoration: InputDecoration(labelText: l.sharedRideDropoff, border: const OutlineInputBorder())),
@@ -725,7 +770,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
           return Card(child: ListTile(
             leading: const Icon(Icons.people_alt_outlined),
             title: Text('${ride['origin_label']} → ${ride['destination_label']}'),
-            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable} • ${ride['origin_distance_km'].toStringAsFixed(1)} km'),
+            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable} • ${ride['origin_distance_km'] is num ? '${(ride['origin_distance_km'] as num).toStringAsFixed(1)} km' : 'City match'}'),
             isThreeLine: true,
             trailing: Text('${ride['currency']} ${fare.toStringAsFixed(2)}'),
             onTap: () => request(ride),
