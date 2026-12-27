@@ -373,5 +373,7 @@
   "sharedRideFare": "Fare",
   "sharedRideLoadError": "Could not load shared rides",
   "sharedRideTryAgain": "Try again",
-  "sharedRideEmpty": "No shared rides have been published yet."
+  "sharedRideEmpty": "No shared rides have been published yet.",
+  "sharedRideStatusPublished": "Published",
+  "sharedRideStatusCancelled": "Cancelled"
 }
