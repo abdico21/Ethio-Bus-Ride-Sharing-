@@ -164,5 +164,7 @@
   "sharedRideDestinationLongitude": "Longitude-ka meesha loo socdo",
   "sharedRideSeats": "Kuraasta bannaan",
   "sharedRideDepartureWindow": "Taariikhda bixitaanka",
-  "driverNoEligibleSharedRideVehicles": "Ma jiro gaari la xaqiijiyay oo akoonkaaga loo qoondeeyay."
+  "driverNoEligibleSharedRideVehicles": "Ma jiro gaari la xaqiijiyay oo akoonkaaga loo qoondeeyay.",
+  "driverEditSharedRide": "Wax ka beddel safarka la wadaago",
+  "driverSharedRideUpdated": "Safarka la wadaago waa la cusboonaysiiyay."
 }
