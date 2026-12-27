@@ -341,5 +341,6 @@
   "sharedRideSeatsAvailable": "kursi geytimta",
   "sharedRideRequestSent": "Kursi abto rubsumte.",
   "sharedRidePickupDropoffRequired": "Ku qaadimta kee ku deqsinta meqe qimbisa.",
-  "noRideRequests": "Qaxxaariinoh safar abto mali."
+  "noRideRequests": "Qaxxaariinoh safar abto mali.",
+  "chooseDestinationOnMap": "Geytimah tan kaartih addat doorit"
 }
