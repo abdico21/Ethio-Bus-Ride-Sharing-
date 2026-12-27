@@ -564,13 +564,6 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       ],
     ));
     if (accepted != true) { note.dispose(); return; }
-    if (action == 'approve' && item['proof_object_path'] == null) {
-      note.dispose();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A receipt must be attached before approval.')),
-      );
-      return;
-    }
     if (action == 'approve' && note.text.trim().length < 8) {
       note.dispose();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
