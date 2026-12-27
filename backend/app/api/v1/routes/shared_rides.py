@@ -243,7 +243,12 @@ async def request_shared_ride(
         )
         previous = existing.mappings().one_or_none()
         if previous:
-            if (str(previous["ride_id"]) != str(ride_id)\n                    or previous["seats_requested"] != payload.seats_requested\n                    or previous["pickup_label"] != payload.pickup_label\n                    or previous["dropoff_label"] != payload.dropoff_label):
+            if (
+                str(previous["ride_id"]) != str(ride_id)
+                or previous["seats_requested"] != payload.seats_requested
+                or previous["pickup_label"] != payload.pickup_label
+                or previous["dropoff_label"] != payload.dropoff_label
+            ):
                 raise HTTPException(status_code=409, detail="Idempotency-Key was used for a different ride request")
             await session.commit()
             return dict(previous)
