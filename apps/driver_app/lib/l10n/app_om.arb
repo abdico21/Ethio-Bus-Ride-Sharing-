@@ -163,5 +163,6 @@
   "sharedRideDestinationLatitude": "Latitude gahumsaa",
   "sharedRideDestinationLongitude": "Longitude gahumsaa",
   "sharedRideSeats": "Teessoo jiru",
-  "sharedRideDepartureWindow": "Guyyaa ka'umsaa"
+  "sharedRideDepartureWindow": "Guyyaa ka'umsaa",
+  "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru."
 }
