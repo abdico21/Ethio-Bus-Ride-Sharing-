@@ -342,5 +342,17 @@
   "sharedRideRequestSent": "Kursi abto rubsumte.",
   "sharedRidePickupDropoffRequired": "Ku qaadimta kee ku deqsinta meqe qimbisa.",
   "noRideRequests": "Qaxxaariinoh safar abto mali.",
-  "chooseDestinationOnMap": "Geytimah tan kaartih addat doorit"
+  "chooseDestinationOnMap": "Geytimah tan kaartih addat doorit",
+  "sharedRidePickupGps": "Baxa GPS: {coordinates}",
+  "walletTransferSteps": "1. Lacagta baxish banki addat rub. 2. Appih gexxa, bankik tece transaction reference qimbis. 3. Receipt edde caddoy. Staff lacagta geyteh diggoysaanah wallet pending akkuk yanne.",
+  "walletReceivingBank": "Baxah banki",
+  "walletBankTransactionReference": "Bank transaction reference",
+  "walletBankTransactionReferenceHelp": "Bank receipt fanah transaction ID/reference qimbis; baxah account number ma qimbisin.",
+  "@sharedRidePickupGps": {
+    "placeholders": {
+      "coordinates": {
+        "type": "String"
+      }
+    }
+  }
 }
