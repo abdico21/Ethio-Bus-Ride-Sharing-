@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "Magaalo",
   "adminLocationTypeTown": "Magaalo yar",
   "adminLocationTypeUnspecified": "Aan la kala saarin",
-  "adminLocationTypeAll": "Dhammaan noocyada"
+  "adminLocationTypeAll": "Dhammaan noocyada",
+  "adminSearchCityOrRegion": "Raadi magaalo ama gobol",
+  "adminLoadEthiopiaCityDirectory": "Soo geli liiska magaalooyinka Itoobiya (126 magaalo)"
 }
