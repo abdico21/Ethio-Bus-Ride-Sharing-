@@ -1683,7 +1683,7 @@ class _WalletPageState extends State<WalletPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
           const SizedBox(height: 8),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               AppLocalizations.of(context)!.walletTransferSteps,
