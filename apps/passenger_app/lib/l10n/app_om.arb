@@ -341,5 +341,6 @@
   "sharedRideSeatsAvailable": "teessoo ni jiru",
   "sharedRideRequestSent": "Gaaffiin teessoo kee ergameera.",
   "sharedRidePickupDropoffRequired": "Bakka si fuudhan fi si buusan galchi.",
-  "noRideRequests": "Gaaffiin imala waliinii hin jiru."
+  "noRideRequests": "Gaaffiin imala waliinii hin jiru.",
+  "chooseDestinationOnMap": "Bakka geessan kaartaan filadhaa"
 }
