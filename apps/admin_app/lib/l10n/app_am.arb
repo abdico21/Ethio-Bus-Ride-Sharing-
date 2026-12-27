@@ -380,5 +380,6 @@
   "adminLocationType": "የቦታ ዓይነት",
   "adminLocationTypeCity": "ከተማ",
   "adminLocationTypeTown": "ከተማ ንዑስ ደረጃ",
-  "adminLocationTypeUnspecified": "ያልተመደበ"
+  "adminLocationTypeUnspecified": "ያልተመደበ",
+  "adminLocationTypeAll": "ሁሉም ዓይነቶች"
 }
