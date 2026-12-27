@@ -358,5 +358,20 @@
   "walletDepositReference": "Reference",
   "walletDepositSenderAccount": "Sender account last digits",
   "walletDepositSender": "Sender",
-  "amountLabel": "Lacag"
+  "amountLabel": "Lacag",
+  "sharedRideOversightTitle": "Qaxxaariinoh safaritte",
+  "sharedRideOversightDescription": "Safar bicsa, rakaakay maroh abto kee geytimta kursitte gexa.",
+  "sharedRideRoute": "Gita",
+  "sharedRideStatus": "Mabla",
+  "sharedRideDriver": "Gaari wadha",
+  "sharedRideOperator": "Opareeter",
+  "sharedRideVehicle": "Gaari",
+  "sharedRideDeparture": "Baxa",
+  "sharedRideRequestCount": "Maroh abto",
+  "sharedRideWaitingRequests": "Sugte",
+  "sharedRideSeatsRemaining": "Geytimta kursi",
+  "sharedRideFare": "Qada",
+  "sharedRideLoadError": "Qaxxaariinoh safaritte ma fanah",
+  "sharedRideTryAgain": "Taagah tatrus",
+  "sharedRideEmpty": "Qaxxaariinoh safaritte hinnay bicsimte."
 }
