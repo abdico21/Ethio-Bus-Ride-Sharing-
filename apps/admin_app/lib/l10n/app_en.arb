@@ -380,5 +380,6 @@
   "adminLocationType": "Location type",
   "adminLocationTypeCity": "City",
   "adminLocationTypeTown": "Town",
-  "adminLocationTypeUnspecified": "Not classified"
+  "adminLocationTypeUnspecified": "Not classified",
+  "adminLocationTypeAll": "All types"
 }
