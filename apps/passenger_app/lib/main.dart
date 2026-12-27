@@ -642,6 +642,11 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
                       child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
                     ),
                   ]),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
+                    ],
+                  ),
                 ],
               )),
               Padding(
