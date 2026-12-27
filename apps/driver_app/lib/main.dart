@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -173,6 +174,18 @@ class ApiClient {
     );
     return Map<String, dynamic>.from(response.data);
   }
+  Future<void> reportDriverLocation(String tripId, Position position) async {
+    await authorize();
+    await dio.post('/crew/driver/trips/$tripId/location', data: {
+      'latitude': position.latitude,
+      'longitude': position.longitude,
+      'accuracy_m': position.accuracy.isFinite ? position.accuracy : null,
+      'speed_mps': position.speed.isFinite ? position.speed.clamp(0, 150) : null,
+      'bearing_degrees': position.heading.isFinite && position.heading >= 0 && position.heading < 360 ? position.heading : null,
+      'captured_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
   Future<void> reportIncident(String tripId, String category, String severity, String description) async {
     await authorize();
     await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description});
@@ -837,6 +850,71 @@ class DriverTripPage extends StatefulWidget {
 class _DriverTripPageState extends State<DriverTripPage> {
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
+  bool sharingLocation = false;
+  Timer? _locationTimer;
+
+  @override
+  void dispose() {
+    _locationTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<Position> _readCurrentGps() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception('Location services are turned off. Enable GPS and retry.');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      throw Exception('Location permission is required to share the trip location.');
+    }
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
+    );
+  }
+
+  Future<void> startLocationSharing() async {
+    if (sharingLocation) return;
+    try {
+      final position = await _readCurrentGps();
+      await widget.api.reportDriverLocation('${widget.trip['id']}', position);
+      if (!mounted) return;
+      setState(() => sharingLocation = true);
+      _locationTimer?.cancel();
+      _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) async {
+        if (!mounted || !sharingLocation) return;
+        try {
+          final latest = await _readCurrentGps();
+          await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+        } catch (error) {
+          if (mounted) {
+            setState(() => sharingLocation = false);
+            _locationTimer?.cancel();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(widget.api.errorMessage(error))),
+            );
+          }
+        }
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
+      }
+    }
+  }
+
+  void stopLocationSharing() {
+    _locationTimer?.cancel();
+    _locationTimer = null;
+    if (mounted) setState(() => sharingLocation = false);
+  }
 
   Future<Map<String, dynamic>> _load() async {
     return await widget.api.manifest('${widget.trip['id']}');
@@ -870,6 +948,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     setState(() => updating = true);
     try {
       await widget.api.updateTripStatus('${widget.trip['id']}', status);
+      if (status == 'completed' || status == 'cancelled') stopLocationSharing();
       await refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.driverTripStatusUpdated(status))),
@@ -950,6 +1029,25 @@ class _DriverTripPageState extends State<DriverTripPage> {
                     leading: Icon(Icons.check_circle, color: Colors.green),
                     title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
+                  if (status == 'boarding' || status == 'in_progress')
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          sharingLocation ? Icons.location_on : Icons.location_searching,
+                          color: sharingLocation ? Colors.green : null,
+                        ),
+                        title: Text(AppLocalizations.of(context)!.driverGpsSharing),
+                        subtitle: Text(sharingLocation
+                            ? AppLocalizations.of(context)!.trackingRefreshNotice
+                            : AppLocalizations.of(context)!.gpsWaiting),
+                        trailing: FilledButton.tonal(
+                          onPressed: sharingLocation ? stopLocationSharing : startLocationSharing,
+                          child: Text(sharingLocation
+                              ? AppLocalizations.of(context)!.cancelLabel
+                              : AppLocalizations.of(context)!.retryGps),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   Text(AppLocalizations.of(context)!.passengerManifest, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
