@@ -164,5 +164,7 @@
   "sharedRideDestinationLongitude": "Longitude gahumsaa",
   "sharedRideSeats": "Teessoo jiru",
   "sharedRideDepartureWindow": "Guyyaa ka'umsaa",
-  "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru."
+  "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru.",
+  "driverEditSharedRide": "Imala waliin qoodamu gulaali",
+  "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera."
 }
