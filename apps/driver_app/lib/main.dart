@@ -881,6 +881,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
   bool updating = false;
   bool sharingLocation = false;
   bool _locationStartInProgress = false;
+  int _locationStartGeneration = 0;
   bool _locationUpdateInProgress = false;
   Position? _driverMapPosition;
   Timer? _locationTimer;
@@ -893,8 +894,11 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && sharingLocation) {
-      stopLocationSharing();
+    if (state != AppLifecycleState.resumed) {
+      // Invalidate any GPS acquisition still in flight so it cannot start sharing
+      // after the app has moved to the background.
+      _locationStartGeneration++;
+      if (sharingLocation) stopLocationSharing();
     }
   }
 
@@ -936,9 +940,15 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
 
   Future<void> startLocationSharing() async {
     if (sharingLocation || _locationStartInProgress) return;
+    final startGeneration = ++_locationStartGeneration;
     setState(() => _locationStartInProgress = true);
     try {
       final position = await _readCurrentGps();
+      if (!mounted ||
+          startGeneration != _locationStartGeneration ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       try {
         await widget.api.reportDriverLocation('${widget.trip['id']}', position);
       } on DioException catch (error) {
@@ -946,7 +956,11 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
         // anti-spam window. That means tracking is already fresh, not that GPS failed.
         if (error.response?.statusCode != 429) rethrow;
       }
-      if (!mounted) return;
+      if (!mounted ||
+          startGeneration != _locationStartGeneration ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       setState(() { sharingLocation = true; _driverMapPosition = position; });
       _locationTimer?.cancel();
       _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) {
