@@ -144,6 +144,7 @@ class ApiClient {
   }
 
 
+  Future<List<dynamic>> cities() async { await authorize(); final r = await dio.get('/transport/cities'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
   Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
@@ -653,7 +654,8 @@ class DriverSharedRidesPage extends StatefulWidget {
 class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   late Future<List<dynamic>> future = widget.api.mySharedRides();
   late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();
-  String? selectedVehicleId;
+  late Future<List<dynamic>> cityFuture = widget.api.cities();
+  String? selectedVehicleId, selectedOriginCity, selectedDestinationCity;
   final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
   final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
   DateTime departure = DateTime.now().add(const Duration(days: 1));
@@ -661,10 +663,14 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   Future<void> refresh() async { final next=widget.api.mySharedRides(); setState(()=>future=next); await next; }
   @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
   Future<void> publish() async {
+    if (selectedOriginCity == null || selectedDestinationCity == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Choose an origin and destination city.')));
+      return;
+    }
     setState(()=>busy=true);
     try {
       await widget.api.publishSharedRide({
-        'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': origin.text.trim(), 'destination_label': destination.text.trim(),
+        'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': selectedOriginCity!, 'destination_label': selectedDestinationCity!,
         'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
         'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB'
       });
@@ -783,7 +789,28 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
               onChanged:(v)=>setState(()=>selectedVehicleId=v),
             );
           }),
-          field(origin,l.sharedRideOrigin),field(destination,l.sharedRideDestination),
+          FutureBuilder<List<dynamic>>(future:cityFuture,builder:(context,snapshot){
+            if(snapshot.connectionState==ConnectionState.waiting)return const LinearProgressIndicator();
+            if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+            final cities=(snapshot.data??[]).map((raw)=>Map<String,dynamic>.from(raw)).toList();
+            if(cities.isEmpty)return const Text('No city directory entries are available.');
+            return Column(children:[
+              DropdownButtonFormField<String>(
+                value:selectedOriginCity,
+                decoration:InputDecoration(labelText:l.sharedRideOrigin,border:const OutlineInputBorder()),
+                items:cities.map((city)=>DropdownMenuItem<String>(value:city['name'].toString(),child:Text('${city['name']} • ${city['region']??''}'))).toList(),
+                onChanged:(value)=>setState(()=>selectedOriginCity=value),
+              ),
+              const SizedBox(height:8),
+              DropdownButtonFormField<String>(
+                value:selectedDestinationCity,
+                decoration:InputDecoration(labelText:l.sharedRideDestination,border:const OutlineInputBorder()),
+                items:cities.map((city)=>DropdownMenuItem<String>(value:city['name'].toString(),child:Text('${city['name']} • ${city['region']??''}'))).toList(),
+                onChanged:(value)=>setState(()=>selectedDestinationCity=value),
+              ),
+              const SizedBox(height:8),
+            ]);
+          }),
           field(seats,l.sharedRideSeats,numeric:true),field(fare,l.driverFarePerSeatMinor,numeric:true),
           OutlinedButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:departure,firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:180)));if(d!=null&&mounted)setState(()=>departure=DateTime(d.year,d.month,d.day,departure.hour,departure.minute));},icon:const Icon(Icons.calendar_month),label:Text('${l.sharedRideDepartureWindow}: ${_dateTime(departure.toIso8601String())}')),
           FilledButton(onPressed:busy?null:publish,child:Text(busy?l.loadingLabel:l.driverPublishSharedRide))
