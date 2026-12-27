@@ -471,10 +471,12 @@ async def update_shared_ride(
     try:
         locked = await session.execute(
             text("""
-                select id, available_seats, status::text as status, departure_at
-                from public.shared_rides
-                where id = :ride_id and driver_user_id = :driver_id
-                for update
+                select r.id, r.available_seats, r.status::text as status, r.departure_at,
+                       v.seat_capacity
+                from public.shared_rides r
+                join public.vehicles v on v.id = r.vehicle_id
+                where r.id = :ride_id and r.driver_user_id = :driver_id
+                for update of r
             """),
             {"ride_id": str(ride_id), "driver_id": user["user_id"]},
         )
@@ -497,8 +499,8 @@ async def update_shared_ride(
 
         values = payload.model_dump()
         new_seats = values["available_seats"] if values["available_seats"] is not None else ride["available_seats"]
-        if new_seats < 1:
-            raise HTTPException(status_code=422, detail="Available seats must be positive")
+        if new_seats > ride["seat_capacity"]:
+            raise HTTPException(status_code=422, detail="Available seats exceed the verified vehicle capacity")
 
         updated = await session.execute(
             text("""
