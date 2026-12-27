@@ -381,5 +381,7 @@
   "adminLocationTypeCity": "Magaalaa",
   "adminLocationTypeTown": "Magaalaa xiqqaa",
   "adminLocationTypeUnspecified": "Hin ramadamne",
-  "adminLocationTypeAll": "Gosoota hunda"
+  "adminLocationTypeAll": "Gosoota hunda",
+  "adminSearchCityOrRegion": "Magaalaa ykn naannoo barbaadi",
+  "adminLoadEthiopiaCityDirectory": "Galmee magaalota Itoophiyaa fe'i (magaalota 126)"
 }
