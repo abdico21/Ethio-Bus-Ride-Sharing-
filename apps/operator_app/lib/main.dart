@@ -139,6 +139,12 @@ class OperatorApi {
   }
 
 
+  Future<List<dynamic>> sharedRideOversight() async {
+    await _authorize();
+    final response = await dio.get('/shared-rides/oversight/operator');
+    return List<dynamic>.from(response.data['items']);
+  }
+
   Future<Map<String, dynamic>> schedulingOptions() async {
     await _authorize();
     final response = await dio.get('/crew/operator/scheduling-options');
@@ -719,6 +725,7 @@ class _OperatorHomeState extends State<OperatorHome> {
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
           actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
+            IconButton(tooltip: 'Shared rides', icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
             IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)))),
@@ -793,6 +800,44 @@ class _OperatorHomeState extends State<OperatorHome> {
 }
 
 
+class OperatorSharedRideOversightPage extends StatefulWidget {
+  const OperatorSharedRideOversightPage({super.key, required this.api});
+  final OperatorApi api;
+  @override State<OperatorSharedRideOversightPage> createState() => _OperatorSharedRideOversightPageState();
+}
+
+class _OperatorSharedRideOversightPageState extends State<OperatorSharedRideOversightPage> {
+  late Future<List<dynamic>> future = widget.api.sharedRideOversight();
+  Future<void> refresh() async { final next = widget.api.sharedRideOversight(); setState(() => future = next); await next; }
+  String money(dynamic minor, dynamic currency) {
+    final amount = (minor is num ? minor : 0) / 100;
+    return '${currency ?? 'ETB'} ${amount.toStringAsFixed(2)}';
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Shared rides'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load shared rides: ${friendlyApiError(snapshot.error!)}'), TextButton(onPressed: refresh, child: const Text('Try again'))])));
+      final rides = snapshot.data ?? [];
+      if (rides.isEmpty) return const Center(child: Text('No shared rides in your fleet yet.'));
+      return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
+        padding: const EdgeInsets.all(12), itemCount: rides.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final ride = Map<String, dynamic>.from(rides[index] as Map);
+          final departure = DateTime.tryParse(ride['departure_at']?.toString() ?? '')?.toLocal();
+          return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text('${ride['status']}'))]),
+            const SizedBox(height: 6),
+            Text('Driver: ${ride['driver_name'] ?? 'Not available'} • Vehicle: ${ride['plate_number'] ?? '—'}'),
+            Text('Departure: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
+            const SizedBox(height: 8),
+            Wrap(spacing: 12, runSpacing: 6, children: [Text('Requests: ${ride['request_count'] ?? 0}'), Text('Waiting: ${ride['pending_requests'] ?? 0}'), Text('Seats left: ${ride['seats_remaining'] ?? 0}'), Text('Fare: ${money(ride['fare_per_seat_minor'], ride['currency'])}')]),
+          ])));
+        },
+      ));
+    }),
+  );
+}
 class OperatorScheduleTripPage extends StatefulWidget {
   const OperatorScheduleTripPage({super.key, required this.api});
   final OperatorApi api;
