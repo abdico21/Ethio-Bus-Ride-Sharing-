@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -12,7 +13,9 @@ from app.api.v1.routes.shared_rides import (
     SharedRideCreate,
     SharedRideUpdate,
     _write_shared_ride_audit,
+    search_shared_rides,
 )
+from app.api.v1.routes.transport import list_cities
 from app.main import app
 
 client = TestClient(app)
@@ -148,3 +151,70 @@ async def test_shared_ride_audit_event_is_written_with_json_metadata():
     assert parameters["resource_type"] == "ride_request"
     assert parameters["resource_id"] == "request-123"
     assert json.loads(parameters["metadata"]) == metadata
+
+
+@pytest.mark.asyncio
+async def test_shared_ride_search_matches_driver_offers_by_city_labels():
+    rows = SimpleNamespace(all=lambda: [])
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(mappings=lambda: rows)))
+    start = datetime.now(timezone.utc) + timedelta(hours=1)
+    result = await search_shared_rides(
+        _={},
+        session=session,
+        origin_label="Bishoftu",
+        destination_label="Addis Ababa",
+        departure_from=start,
+        departure_to=start + timedelta(hours=12),
+        radius_km=10,
+        seats=1,
+        limit=30,
+        offset=0,
+    )
+    assert result["items"] == []
+    statement, parameters = session.execute.await_args.args
+    assert "lower(trim(r.origin_label)) = lower(trim(:origin_label))" in str(statement)
+    assert parameters["origin_label"] == "Bishoftu"
+    assert parameters["destination_label"] == "Addis Ababa"
+    assert parameters["has_labels"] is True
+    assert parameters["has_coordinates"] is False
+
+
+@pytest.mark.asyncio
+async def test_shared_ride_search_rejects_partial_gps_coordinates():
+    session = SimpleNamespace(execute=AsyncMock())
+    start = datetime.now(timezone.utc) + timedelta(hours=1)
+    with pytest.raises(HTTPException) as error:
+        await search_shared_rides(
+            _={},
+            session=session,
+            origin_latitude=8.75,
+            origin_longitude=None,
+            destination_latitude=None,
+            destination_longitude=None,
+            origin_label=None,
+            destination_label=None,
+            departure_from=start,
+            departure_to=start + timedelta(hours=12),
+            radius_km=10,
+            seats=1,
+            limit=30,
+            offset=0,
+        )
+    assert error.value.status_code == 422
+    session.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_transport_city_list_returns_directory_not_only_routed_cities():
+    rows = [
+        {"id": 1, "name": "Bishoftu", "region": "Oromia", "location_type": "unspecified"},
+        {"id": 2, "name": "Dessie", "region": "Amhara", "location_type": "unspecified"},
+    ]
+    mappings = SimpleNamespace(all=lambda: rows)
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(mappings=lambda: mappings)))
+    result = await list_cities(_={}, session=session)
+    assert result["items"] == rows
+    statement = str(session.execute.await_args.args[0]).lower()
+    assert "from public.cities" in statement
+    assert "country_code = 'et'" in statement
+    assert "join public.stations" not in statement
