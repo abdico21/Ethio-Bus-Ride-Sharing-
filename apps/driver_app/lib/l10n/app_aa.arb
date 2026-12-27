@@ -167,5 +167,6 @@
   "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta.",
   "driverEditSharedRide": "Shared ride edit",
   "driverSharedRideUpdated": "Shared ride updated",
-  "gpsSharingActive": "Adda luk yama geytimah yanih addal tanih tan."
+  "gpsSharingActive": "Adda luk yama geytimah yanih addal tanih tan.",
+  "driverSelectSharedRideCities": "Magaala ka'aan kee gexsi doorit."
 }
