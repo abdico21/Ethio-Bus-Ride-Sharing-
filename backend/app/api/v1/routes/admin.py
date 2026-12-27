@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import require_roles
 from app.core.db import get_session
 from app.notifications.service import create_notification, dispatch_push
+from app.ethiopia_city_directory import ETHIOPIA_CITIES
 
 router = APIRouter()
 
@@ -435,11 +436,10 @@ async def set_route_active(
 
 # Admin-managed reference data and fleet registration. All writes are audited.
 class CityCreate(BaseModel):
-    # City IDs are canonical reference-data IDs; the database does not generate them.
-    id: int = Field(gt=0)
     name: str = Field(min_length=2, max_length=120)
     region: str | None = Field(default=None, max_length=120)
     country_code: str = Field(default="ET", min_length=2, max_length=2, pattern="^[A-Z]{2}$")
+    location_type: str = Field(default="unspecified", pattern="^(city|town|unspecified)$")
 
 
 class StationCreate(BaseModel):
@@ -477,10 +477,69 @@ async def list_cities(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     result = await session.execute(text("""
-        select id, name, region, country_code from public.cities
+        select id, name, region, country_code, location_type from public.cities
         order by name, region nulls first
     """))
     return {"items": [dict(r) for r in result.mappings().all()]}
+
+
+@router.post("/cities/ethiopia-directory")
+async def seed_ethiopia_city_directory(
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    # Insert the curated 126-city list in one statement. Re-running is safe.
+    values_sql = []
+    params: dict[str, Any] = {}
+    for index, (name, region, _is_capital) in enumerate(ETHIOPIA_CITIES):
+        values_sql.append(f"(:name_{index}, :region_{index}, 'ET')")
+        params[f"name_{index}"] = name
+        params[f"region_{index}"] = region
+    result = await session.execute(text(
+        "insert into public.cities (name, region, country_code) values "
+        + ", ".join(values_sql)
+        + " on conflict (name, region, country_code) do nothing returning id"
+    ), params)
+    inserted = len(result.fetchall())
+    await _audit(session, admin["user_id"], "city.directory_seeded", "city_directory", "ET",
+                 {"catalog_count": len(ETHIOPIA_CITIES), "inserted_count": inserted})
+    await session.commit()
+    return {"catalog_count": len(ETHIOPIA_CITIES), "inserted_count": inserted,
+            "already_present_count": len(ETHIOPIA_CITIES) - inserted}
+
+
+@router.patch("/cities/{city_id}")
+async def update_city(
+    city_id: int,
+    city: CityCreate,
+    admin: dict = Depends(require_roles("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    existing = await session.execute(
+        text("select id from public.cities where id = :id"),
+        {"id": city_id},
+    )
+    if existing.scalar_one_or_none() is None:
+        raise HTTPException(404, "City not found")
+    duplicate = await session.execute(text("""
+        select id from public.cities
+        where name = :name
+          and region is not distinct from :region
+          and country_code = :country_code
+          and id <> :id
+    """), {**city.model_dump(), "id": city_id})
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(409, "Another city with this name and region already exists")
+    result = await session.execute(text("""
+        update public.cities
+        set name = :name, region = :region, country_code = :country_code, location_type = :location_type
+        where id = :id
+        returning id, name, region, country_code, location_type
+    """), {**city.model_dump(), "id": city_id})
+    row = result.mappings().one()
+    await _audit(session, admin["user_id"], "city.updated", "city", str(city_id), city.model_dump())
+    await session.commit()
+    return dict(row)
 
 
 @router.post("/cities", status_code=201)
@@ -498,9 +557,9 @@ async def create_city(
     if duplicate.scalar_one_or_none() is not None:
         raise HTTPException(409, "This city and region already exist")
     result = await session.execute(text("""
-        insert into public.cities (id, name, region, country_code)
-        values (:id, :name, :region, :country_code)
-        returning id, name, region, country_code
+        insert into public.cities (name, region, country_code, location_type)
+        values (:name, :region, :country_code, :location_type)
+        returning id, name, region, country_code, location_type
     """), city.model_dump())
     row = result.mappings().one()
     await _audit(session, admin["user_id"], "city.created", "city", str(row["id"]), {})

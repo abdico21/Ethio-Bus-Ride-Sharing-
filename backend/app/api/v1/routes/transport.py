@@ -16,15 +16,13 @@ async def list_cities(
     _: dict = Depends(require_accessible_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    """List Ethiopian cities represented by active transport stations."""
+    """List the full Ethiopian city/town directory, independent of route setup."""
     result = await session.execute(
         text("""
-            select distinct c.id, c.name, c.region
-            from public.cities c
-            join public.stations s on s.city_id = c.id
-            join public.routes r on r.origin_station_id = s.id or r.destination_station_id = s.id
-            where r.active = true
-            order by c.name
+            select id, name, region, location_type
+            from public.cities
+            where country_code = 'ET'
+            order by name, region nulls first
         """)
     )
     return {"items": [dict(row) for row in result.mappings().all()]}

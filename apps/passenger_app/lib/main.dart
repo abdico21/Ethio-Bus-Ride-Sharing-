@@ -133,6 +133,38 @@ class ApiClient {
     final r = await dio.post('/wallet/bookings/$bookingId/pay', options: Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(r.data);
   }
+
+  Future<List<dynamic>> searchSharedRides({
+    double? originLatitude, double? originLongitude,
+    double? destinationLatitude, double? destinationLongitude,
+    String? originLabel, String? destinationLabel,
+    required DateTime departureFrom, required DateTime departureTo, required int seats,
+  }) async {
+    await authorize();
+    final r = await dio.get('/shared-rides/search', queryParameters: {
+      if (originLatitude != null) 'origin_latitude': originLatitude,
+      if (originLongitude != null) 'origin_longitude': originLongitude,
+      if (destinationLatitude != null) 'destination_latitude': destinationLatitude,
+      if (destinationLongitude != null) 'destination_longitude': destinationLongitude,
+      if (originLabel != null) 'origin_label': originLabel,
+      if (destinationLabel != null) 'destination_label': destinationLabel,
+      'departure_from': departureFrom.toUtc().toIso8601String(),
+      'departure_to': departureTo.toUtc().toIso8601String(), 'seats': seats,
+    });
+    return List<dynamic>.from(r.data['items']);
+  }
+  Future<Map<String, dynamic>> requestSharedRide(String rideId, int seats, String pickup, String dropoff, String key) async {
+    await authorize();
+    final r = await dio.post('/shared-rides/$rideId/requests',
+      data: {'seats_requested': seats, 'pickup_label': pickup, 'dropoff_label': dropoff},
+      options: Options(headers: {'Idempotency-Key': key}));
+    return Map<String, dynamic>.from(r.data);
+  }
+  Future<List<dynamic>> mySharedRideRequests() async {
+    await authorize();
+    final r = await dio.get('/shared-rides/requests/me');
+    return List<dynamic>.from(r.data['items']);
+  }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -400,7 +432,7 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api)];
+    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api), PassengerSharedRidesPage(api: api)];
     return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
@@ -432,7 +464,7 @@ class _PassengerHomeState extends State<PassengerHome> {
       IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
     ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance)] ),
+      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance), NavigationDestination(icon: Icon(Icons.people_alt_outlined), label: AppLocalizations.of(context)!.sharedRides)] ),
     );
   }
 }
@@ -507,6 +539,254 @@ class _TripsPageState extends State<TripsPage> {
       }));
     }))
   ]);
+}
+
+
+class PassengerSharedRidesPage extends StatefulWidget {
+  const PassengerSharedRidesPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<PassengerSharedRidesPage> createState() => _PassengerSharedRidesPageState();
+}
+class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
+  final originLat = TextEditingController(), originLon = TextEditingController();
+  final destLat = TextEditingController(), destLon = TextEditingController();
+  final pickup = TextEditingController(), dropoff = TextEditingController();
+  late Future<List<dynamic>> cityOptionsFuture = widget.api.cities();
+  String? selectedOriginCity, selectedDestinationCity;
+  DateTime departureFrom = DateTime.now().add(const Duration(hours: 1));
+  DateTime departureTo = DateTime.now().add(const Duration(days: 1));
+  int seats = 1;
+  bool busy = false, showRequests = false;
+  List<dynamic> results = [], requests = [];
+  String? error;
+  @override void dispose() { originLat.dispose(); originLon.dispose(); destLat.dispose(); destLon.dispose(); pickup.dispose(); dropoff.dispose(); super.dispose(); }
+  Future<void> useCurrentLocation() async {
+    setState(() { busy = true; error = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        originLat.text = position.latitude.toStringAsFixed(6);
+        originLon.text = position.longitude.toStringAsFixed(6);
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> chooseDestinationOnMap() async {
+    if (originLat.text.isEmpty || originLon.text.isEmpty) {
+      await useCurrentLocation();
+    }
+    if (!mounted || originLat.text.isEmpty || originLon.text.isEmpty) return;
+    final origin = LatLng(double.parse(originLat.text), double.parse(originLon.text));
+    var selected = origin;
+    final point = await showModalBottomSheet<LatLng>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * 0.72,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(AppLocalizations.of(sheetContext)!.chooseDestinationOnMap,
+                    style: Theme.of(sheetContext).textTheme.titleMedium),
+              ),
+              Expanded(child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: origin,
+                  initialZoom: 12,
+                  onTap: (_, point) => setSheetState(() => selected = point),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'et.ethiobus.staging.passenger',
+                  ),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: selected,
+                      width: 44,
+                      height: 44,
+                      child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                    ),
+                  ]),
+                ],
+              )),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext, selected),
+                    child: Text(AppLocalizations.of(sheetContext)!.saveLabel),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (point != null && mounted) {
+      setState(() {
+        destLat.text = point.latitude.toStringAsFixed(6);
+        destLon.text = point.longitude.toStringAsFixed(6);
+      });
+    }
+  }
+
+  Future<void> search() async {
+    final hasCoordinates = originLat.text.trim().isNotEmpty && originLon.text.trim().isNotEmpty
+        && destLat.text.trim().isNotEmpty && destLon.text.trim().isNotEmpty;
+    if (!hasCoordinates && (selectedOriginCity == null || selectedDestinationCity == null)) {
+      setState(() => error = AppLocalizations.of(context)!.sharedRidePickupDropoffRequired);
+      return;
+    }
+    setState(() { busy = true; error = null; results = []; });
+    try {
+      final found = await widget.api.searchSharedRides(
+        originLatitude: hasCoordinates ? double.parse(originLat.text) : null,
+        originLongitude: hasCoordinates ? double.parse(originLon.text) : null,
+        destinationLatitude: hasCoordinates ? double.parse(destLat.text) : null,
+        destinationLongitude: hasCoordinates ? double.parse(destLon.text) : null,
+        originLabel: hasCoordinates ? null : selectedOriginCity,
+        destinationLabel: hasCoordinates ? null : selectedDestinationCity,
+        departureFrom: departureFrom, departureTo: departureTo, seats: seats);
+      if (mounted) setState(() => results = found);
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> loadRequests() async {
+    setState(() { busy = true; error = null; showRequests = true; });
+    try { final found = await widget.api.mySharedRideRequests(); if (mounted) setState(() => requests = found); }
+    catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> request(Map<String,dynamic> ride) async {
+    if (pickup.text.trim().length < 2 || dropoff.text.trim().length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRidePickupDropoffRequired))); return;
+    }
+    try {
+      await widget.api.requestSharedRide(ride['id'].toString(), seats, pickup.text.trim(), dropoff.text.trim(), const Uuid().v4());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRideRequestSent)));
+      await loadRequests();
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+  Widget coordField(TextEditingController c, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())));
+  @override Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 6), child: Row(children: [
+        Expanded(child: Text(l.sharedRides, style: Theme.of(context).textTheme.titleLarge)),
+        TextButton(onPressed: busy ? null : loadRequests, child: Text(l.myRideRequests)),
+        TextButton(onPressed: () => setState(() => showRequests = false), child: Text(l.searchSharedRides)),
+      ])),
+      if (!showRequests) Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+        FutureBuilder<List<dynamic>>(
+          future: cityOptionsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+            if (snapshot.hasError) return Text('${l.errorLabel}: ${snapshot.error}');
+            final cities = (snapshot.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).toList();
+            if (cities.isEmpty) return Text(l.noSharedRides);
+            return Column(children: [
+              DropdownButtonFormField<String>(
+                value: selectedOriginCity,
+                decoration: InputDecoration(labelText: l.sharedRideOrigin, border: const OutlineInputBorder()),
+                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
+                onChanged: (value) => setState(() { selectedOriginCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: selectedDestinationCity,
+                decoration: InputDecoration(labelText: l.sharedRideDestination, border: const OutlineInputBorder()),
+                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
+                onChanged: (value) => setState(() { selectedDestinationCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
+              ),
+              const SizedBox(height: 8),
+            ]);
+          },
+        ),
+        ExpansionTile(
+          title: Text(l.attachGpsLocation),
+          children: [
+            OutlinedButton.icon(
+              onPressed: busy ? null : useCurrentLocation,
+              icon: const Icon(Icons.my_location),
+              label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
+            ),
+            coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
+            OutlinedButton.icon(
+              onPressed: busy ? null : chooseDestinationOnMap,
+              icon: const Icon(Icons.map_outlined),
+              label: Text(l.chooseDestinationOnMap),
+            ),
+            if (destLat.text.isNotEmpty && destLon.text.isNotEmpty)
+              Text('${destLat.text}, ${destLon.text}', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+        TextField(controller: pickup, decoration: InputDecoration(labelText: l.sharedRidePickup, border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        TextField(controller: dropoff, decoration: InputDecoration(labelText: l.sharedRideDropoff, border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<int>(value: seats, decoration: InputDecoration(labelText: l.sharedRideSeats, border: const OutlineInputBorder()),
+          items: List.generate(8, (i) => DropdownMenuItem(value: i+1, child: Text('${i+1}'))), onChanged: (v) => setState(() => seats = v ?? 1)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () async {
+          final d = await showDatePicker(context: context, initialDate: departureFrom, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 180)));
+          if (d != null && mounted) setState(() { departureFrom = DateTime(d.year,d.month,d.day,departureFrom.hour); departureTo = departureFrom.add(const Duration(hours: 12)); });
+        }, icon: const Icon(Icons.calendar_month), label: Text('${l.sharedRideDepartureWindow}: ${DateFormat('d MMM HH:mm').format(departureFrom)} – ${DateFormat('d MMM HH:mm').format(departureTo)}')),
+        FilledButton.icon(onPressed: busy ? null : search, icon: const Icon(Icons.search), label: Text(l.searchSharedRides)),
+        if (busy) const Center(child: CircularProgressIndicator()),
+        if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+        if (results.isEmpty && !busy) Text(l.noSharedRides, textAlign: TextAlign.center),
+        ...results.map((raw) {
+          final ride = Map<String,dynamic>.from(raw);
+          final fare = ((ride['fare_per_seat_minor'] as num?) ?? 0) / 100;
+          return Card(child: ListTile(
+            leading: const Icon(Icons.people_alt_outlined),
+            title: Text('${ride['origin_label']} → ${ride['destination_label']}'),
+            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable}${ride['origin_distance_km'] is num ? ' • ${(ride['origin_distance_km'] as num).toStringAsFixed(1)} km' : ''}'),
+            isThreeLine: true,
+            trailing: Text('${ride['currency']} ${fare.toStringAsFixed(2)}'),
+            onTap: () => request(ride),
+          ));
+        }),
+      ])) else Expanded(child: busy ? const Center(child: CircularProgressIndicator()) : requests.isEmpty
+        ? Center(child: Text(error ?? l.noRideRequests))
+        : ListView(children: requests.map((raw) {
+          final item = Map<String,dynamic>.from(raw);
+          return Card(child: ListTile(
+            title: Text('${item['origin_label']} → ${item['destination_label']}'),
+            subtitle: Text('${item['pickup_label']} → ${item['dropoff_label']}\n${item['seats_requested']} • ${item['status']}'),
+          ));
+        }).toList())),
+    ]);
+  }
 }
 
 class SeatSelectionPage extends StatefulWidget { const SeatSelectionPage({super.key, required this.api, required this.trip}); final ApiClient api; final Map<String, dynamic> trip; @override State<SeatSelectionPage> createState() => _SeatSelectionPageState(); }
@@ -1134,15 +1414,31 @@ class PassengerTrackingPage extends StatefulWidget {
 
 class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
   late Future<Map<String, dynamic>> future = widget.api.tracking(widget.bookingId);
+  final MapController mapController = MapController();
   Timer? timer;
+  bool refreshing = false;
+  bool mapReady = false;
   @override void initState() {
     super.initState();
-    timer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (mounted) setState(() => future = widget.api.tracking(widget.bookingId));
-    });
+    timer = Timer.periodic(const Duration(seconds: 20), (_) => refresh());
   }
   @override void dispose() { timer?.cancel(); super.dispose(); }
-  Future<void> refresh() async { final next = widget.api.tracking(widget.bookingId); setState(() => future = next); await next; }
+  Future<void> refresh() async {
+    if (refreshing || !mounted) return;
+    refreshing = true;
+    final next = widget.api.tracking(widget.bookingId);
+    setState(() => future = next);
+    try {
+      final data = await next;
+      final lat = (data['latitude'] as num?)?.toDouble();
+      final lon = (data['longitude'] as num?)?.toDouble();
+      if (mounted && mapReady && lat != null && lon != null) {
+        mapController.move(LatLng(lat, lon), 14);
+      }
+    } finally {
+      refreshing = false;
+    }
+  }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.liveBusTracking), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) {
@@ -1160,7 +1456,12 @@ class _PassengerTrackingPageState extends State<PassengerTrackingPage> {
         Wrap(spacing: 8, children: [Chip(label: Text('${AppLocalizations.of(context)!.trip}: ${passengerTripStatusLabel(AppLocalizations.of(context)!, data['trip_status'])}')), Chip(avatar: Icon(fresh ? Icons.wifi : Icons.wifi_off, size: 16), label: Text(!hasPoint ? AppLocalizations.of(context)!.waitingForDriverGps : fresh ? AppLocalizations.of(context)!.locationLive : AppLocalizations.of(context)!.locationStale))]),
         const SizedBox(height: 12),
         SizedBox(height: 360, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: FlutterMap(
-          options: MapOptions(initialCenter: point, initialZoom: hasPoint ? 13 : 6),
+          mapController: mapController,
+          options: MapOptions(
+            initialCenter: point,
+            initialZoom: hasPoint ? 13 : 6,
+            onMapReady: () => mapReady = true,
+          ),
           children: [
             TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'org.ethiobus.passenger'),
             if (hasPoint) MarkerLayer(markers: [Marker(point: point, width: 56, height: 56, child: const Icon(Icons.directions_bus, size: 42, color: brandGreen))]),

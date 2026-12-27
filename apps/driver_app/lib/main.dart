@@ -2,13 +2,13 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -143,6 +143,15 @@ class ApiClient {
     await dio.post('/messages/bookings/$bookingId', data: {'body': body});
   }
 
+
+  Future<List<dynamic>> cities() async { await authorize(); final r = await dio.get('/transport/cities'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }
+  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
+  Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
+  Future<Map<String,dynamic>> updateSharedRide(String rideId, Map<String,dynamic> data) async { await authorize(); final r = await dio.patch('/shared-rides/$rideId', data: data); return Map<String,dynamic>.from(r.data); }
+  Future<List<dynamic>> sharedRideRequests(String rideId) async { await authorize(); final r = await dio.get('/shared-rides/$rideId/requests'); return List<dynamic>.from(r.data['items']); }
+  Future<void> decideSharedRideRequest(String requestId, String decision) async { await authorize(); await dio.patch('/shared-rides/requests/$requestId', data: {'decision': decision}); }
+  Future<void> cancelSharedRide(String rideId) async { await authorize(); await dio.post('/shared-rides/$rideId/cancel'); }
   Future<Map<String, dynamic>> manifest(String tripId) async {
     await authorize();
     final response = await dio.get('/crew/driver/trips/$tripId/manifest');
@@ -158,15 +167,6 @@ class ApiClient {
     return Map<String, dynamic>.from(response.data);
   }
 
-  Future<void> reportLocation(String tripId, Position position) async {
-    await authorize();
-    await dio.post('/crew/driver/trips/$tripId/location', data: {
-      'latitude': position.latitude, 'longitude': position.longitude,
-      'accuracy_m': position.accuracy, 'speed_mps': position.speed,
-      'bearing_degrees': position.heading, 'captured_at': DateTime.now().toUtc().toIso8601String(),
-    });
-  }
-
   Future<Map<String, dynamic>> scan(String payload) async {
     await authorize();
     final response = await dio.post(
@@ -175,9 +175,21 @@ class ApiClient {
     );
     return Map<String, dynamic>.from(response.data);
   }
-  Future<void> reportIncident(String tripId, String category, String severity, String description, {double? latitude, double? longitude}) async {
+  Future<void> reportDriverLocation(String tripId, Position position) async {
     await authorize();
-    await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description, if (latitude != null && longitude != null) 'latitude': latitude, if (latitude != null && longitude != null) 'longitude': longitude});
+    await dio.post('/crew/driver/trips/$tripId/location', data: {
+      'latitude': position.latitude,
+      'longitude': position.longitude,
+      'accuracy_m': position.accuracy.isFinite ? position.accuracy : null,
+      'speed_mps': position.speed.isFinite ? position.speed.clamp(0, 150) : null,
+      'bearing_degrees': position.heading.isFinite && position.heading >= 0 && position.heading < 360 ? position.heading : null,
+      'captured_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  Future<void> reportIncident(String tripId, String category, String severity, String description) async {
+    await authorize();
+    await dio.post('/incidents', data: {'trip_id': tripId, 'category': category, 'severity': severity, 'description': description});
   }
 
   Future<List<dynamic>> myIncidents() async {
@@ -584,6 +596,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
+          IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
           IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
@@ -632,6 +645,192 @@ class _DriverHomePageState extends State<DriverHomePage> {
 }
 
 
+
+class DriverSharedRidesPage extends StatefulWidget {
+  const DriverSharedRidesPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<DriverSharedRidesPage> createState() => _DriverSharedRidesPageState();
+}
+class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
+  late Future<List<dynamic>> future = widget.api.mySharedRides();
+  late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();
+  late Future<List<dynamic>> cityFuture = widget.api.cities();
+  String? selectedVehicleId, selectedOriginCity, selectedDestinationCity;
+  final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
+  final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
+  DateTime departure = DateTime.now().add(const Duration(days: 1));
+  bool busy = false;
+  Future<void> refresh() async { final next=widget.api.mySharedRides(); setState(()=>future=next); await next; }
+  @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
+  Future<void> publish() async {
+    if (selectedOriginCity == null || selectedDestinationCity == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSelectSharedRideCities)));
+      return;
+    }
+    setState(()=>busy=true);
+    try {
+      await widget.api.publishSharedRide({
+        'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': selectedOriginCity!, 'destination_label': selectedDestinationCity!,
+        'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
+        'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB'
+      });
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSharedRidePublished)));
+      await refresh();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.api.errorMessage(e)))); }
+    finally { if(mounted)setState(()=>busy=false); }
+  }
+  Future<void> editRide(Map<String,dynamic> ride) async {
+    final originEdit = TextEditingController(text: ride['origin_label']?.toString() ?? '');
+    final destinationEdit = TextEditingController(text: ride['destination_label']?.toString() ?? '');
+    final seatsEdit = TextEditingController(text: ride['available_seats']?.toString() ?? '1');
+    final fareEdit = TextEditingController(text: ride['fare_per_seat_minor']?.toString() ?? '0');
+    var departureEdit = DateTime.parse(ride['departure_at'].toString()).toLocal();
+    var saving = false;
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(AppLocalizations.of(context)!.driverEditSharedRide),
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              field(originEdit, AppLocalizations.of(context)!.sharedRideOrigin),
+              field(destinationEdit, AppLocalizations.of(context)!.sharedRideDestination),
+              field(seatsEdit, AppLocalizations.of(context)!.sharedRideSeats, numeric: true),
+              field(fareEdit, AppLocalizations.of(context)!.driverFarePerSeatMinor, numeric: true),
+              OutlinedButton.icon(
+                onPressed: saving ? null : () async {
+                  final selected = await showDatePicker(
+                    context: dialogContext,
+                    initialDate: departureEdit,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 180)),
+                  );
+                  if (selected != null) setDialogState(() => departureEdit = DateTime(
+                    selected.year, selected.month, selected.day, departureEdit.hour, departureEdit.minute,
+                  ));
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: Text('${AppLocalizations.of(context)!.sharedRideDepartureWindow}: ${_dateTime(departureEdit.toIso8601String())}'),
+              ),
+            ])),
+            actions: [
+              TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
+              FilledButton(
+                onPressed: saving ? null : () async {
+                  setDialogState(() => saving = true);
+                  try {
+                    await widget.api.updateSharedRide(ride['id'].toString(), {
+                      'origin_label': originEdit.text.trim(),
+                      'destination_label': destinationEdit.text.trim(),
+                      'departure_at': departureEdit.toUtc().toIso8601String(),
+                      'available_seats': int.parse(seatsEdit.text),
+                      'fare_per_seat_minor': int.parse(fareEdit.text),
+                    });
+                    if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                  } catch (e) {
+                    if (dialogContext.mounted) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(widget.api.errorMessage(e))));
+                    }
+                  } finally {
+                    if (dialogContext.mounted) setDialogState(() => saving = false);
+                  }
+                },
+                child: Text(saving ? AppLocalizations.of(context)!.loadingLabel : AppLocalizations.of(context)!.saveLabel),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (saved == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSharedRideUpdated)));
+        await refresh();
+      }
+    } finally {
+      originEdit.dispose(); destinationEdit.dispose(); seatsEdit.dispose(); fareEdit.dispose();
+    }
+  }
+
+  Future<void> showRequests(Map<String,dynamic> ride) async {
+    try {
+      final items=await widget.api.sharedRideRequests(ride['id'].toString());
+      if(!mounted)return;
+      await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child: ListView(
+        shrinkWrap:true,padding:const EdgeInsets.all(16),children:[
+          Text(AppLocalizations.of(context)!.driverSharedRideRequests,style:Theme.of(context).textTheme.titleLarge),
+          if(items.isEmpty) Text(AppLocalizations.of(context)!.driverNoSharedRideRequests),
+          ...items.map((raw){final item=Map<String,dynamic>.from(raw); return Card(child:ListTile(
+            title:Text('${item['pickup_label']} → ${item['dropoff_label']}'),
+            subtitle:Text('${item['seats_requested']} • ${item['status']}'),
+            trailing:item['status']=='requested'?Wrap(children:[
+              IconButton(icon:const Icon(Icons.check,color:Colors.green),onPressed:()async{await widget.api.decideSharedRideRequest(item['id'].toString(),'accepted');if(ctx.mounted)Navigator.pop(ctx);if(mounted)await refresh();}),
+              IconButton(icon:const Icon(Icons.close,color:Colors.red),onPressed:()async{await widget.api.decideSharedRideRequest(item['id'].toString(),'rejected');if(ctx.mounted)Navigator.pop(ctx);if(mounted)await refresh();})
+            ]):null,
+          ));})
+        ])));
+      await refresh();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e)))); }
+  }
+  Widget field(TextEditingController c,String label,{bool numeric=false})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true,signed:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  @override Widget build(BuildContext context) {
+    final l=AppLocalizations.of(context)!;
+    return Scaffold(appBar:AppBar(title:Text(l.driverSharedRides),actions:[IconButton(onPressed:refresh,icon:const Icon(Icons.refresh))]),
+      body:ListView(padding:const EdgeInsets.all(12),children:[
+        ExpansionTile(title:Text(l.driverPublishSharedRide),children:[
+          FutureBuilder<List<dynamic>>(future:vehicleFuture,builder:(context,snapshot){
+            if(snapshot.connectionState==ConnectionState.waiting)return const LinearProgressIndicator();
+            if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+            final eligible=snapshot.data??[];
+            if(eligible.isEmpty)return Text(l.driverNoEligibleSharedRideVehicles);
+            return DropdownButtonFormField<String>(
+              value:selectedVehicleId,
+              decoration:InputDecoration(labelText:l.driverVerifiedVehicleId,border:const OutlineInputBorder()),
+              items:eligible.map((raw){final v=Map<String,dynamic>.from(raw);return DropdownMenuItem<String>(value:v['id'].toString(),child:Text('${v['plate_number']} • ${v['seat_capacity']}'));}).toList(),
+              onChanged:(v)=>setState(()=>selectedVehicleId=v),
+            );
+          }),
+          FutureBuilder<List<dynamic>>(future:cityFuture,builder:(context,snapshot){
+            if(snapshot.connectionState==ConnectionState.waiting)return const LinearProgressIndicator();
+            if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+            final cities=(snapshot.data??[]).map((raw)=>Map<String,dynamic>.from(raw)).toList();
+            if(cities.isEmpty)return Text(l.driverNoSharedRides);
+            return Column(children:[
+              DropdownButtonFormField<String>(
+                value:selectedOriginCity,
+                decoration:InputDecoration(labelText:l.sharedRideOrigin,border:const OutlineInputBorder()),
+                items:cities.map((city)=>DropdownMenuItem<String>(value:city['name'].toString(),child:Text('${city['name']} • ${city['region']??''}'))).toList(),
+                onChanged:(value)=>setState(()=>selectedOriginCity=value),
+              ),
+              const SizedBox(height:8),
+              DropdownButtonFormField<String>(
+                value:selectedDestinationCity,
+                decoration:InputDecoration(labelText:l.sharedRideDestination,border:const OutlineInputBorder()),
+                items:cities.map((city)=>DropdownMenuItem<String>(value:city['name'].toString(),child:Text('${city['name']} • ${city['region']??''}'))).toList(),
+                onChanged:(value)=>setState(()=>selectedDestinationCity=value),
+              ),
+              const SizedBox(height:8),
+            ]);
+          }),
+          field(seats,l.sharedRideSeats,numeric:true),field(fare,l.driverFarePerSeatMinor,numeric:true),
+          OutlinedButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:departure,firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:180)));if(d!=null&&mounted)setState(()=>departure=DateTime(d.year,d.month,d.day,departure.hour,departure.minute));},icon:const Icon(Icons.calendar_month),label:Text('${l.sharedRideDepartureWindow}: ${_dateTime(departure.toIso8601String())}')),
+          FilledButton(onPressed:busy?null:publish,child:Text(busy?l.loadingLabel:l.driverPublishSharedRide))
+        ]),
+        FutureBuilder<List<dynamic>>(future:future,builder:(context,snapshot){
+          if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+          if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+          final items=snapshot.data??[];
+          if(items.isEmpty)return Padding(padding:const EdgeInsets.all(20),child:Text(l.driverNoSharedRides,textAlign:TextAlign.center));
+          return Column(children:items.map((raw){final ride=Map<String,dynamic>.from(raw);return Card(child:ListTile(
+            title:Text('${ride['origin_label']} → ${ride['destination_label']}'),
+            subtitle:Text('${_dateTime(ride['departure_at'])}\n${ride['seats_remaining']} / ${ride['available_seats']} • ${ride['status']}'),
+            isThreeLine:true,
+            trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='requests'){await showRequests(ride);}else if(v=='edit'){await editRide(ride);}else if(v=='cancel'){try{await widget.api.cancelSharedRide(ride['id'].toString());await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e))));}}},itemBuilder:(_)=>[PopupMenuItem(value:'requests',child:Text(l.driverSharedRideRequests)),if(ride['status']=='published') PopupMenuItem(value:'edit',child:Text(l.driverEditSharedRide)),if(ride['status']=='published') PopupMenuItem(value:'cancel',child:Text(l.cancelLabel))]),
+          ));}).toList());
+        })
+      ]));
+  }
+}
+
 class DriverAppNotificationsPage extends StatefulWidget {
   const DriverAppNotificationsPage({super.key, required this.api});
   final ApiClient api;
@@ -675,43 +874,101 @@ class DriverTripPage extends StatefulWidget {
   State<DriverTripPage> createState() => _DriverTripPageState();
 }
 
-class _DriverTripPageState extends State<DriverTripPage> {
+class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObserver {
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
-  StreamSubscription<Position>? locationSubscription;
-  String? locationMessage;
+  bool sharingLocation = false;
+  bool _locationUpdateInProgress = false;
+  Timer? _locationTimer;
 
-  Future<Map<String, dynamic>> _load() async {
-    final data = await widget.api.manifest('${widget.trip['id']}');
-    final status = data['trip']?['trip_status']?.toString();
-    if (status == 'boarding' || status == 'in_progress') { unawaited(startLocationSharing()); }
-    else { await stopLocationSharing(); }
-    return data;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  Future<void> stopLocationSharing() async {
-    await locationSubscription?.cancel();
-    locationSubscription = null;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && sharingLocation) {
+      stopLocationSharing();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _locationTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<Position> _readCurrentGps() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception('Location services are turned off. Enable GPS and retry.');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      throw Exception('Location permission is required to share the trip location.');
+    }
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
+    );
   }
 
   Future<void> startLocationSharing() async {
-    if (locationSubscription != null) return;
+    if (sharingLocation) return;
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) { if (mounted) setState(() => locationMessage = 'Enable device location to share the bus position.'); return; }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        if (mounted) setState(() => locationMessage = 'Location permission is required while this trip is active.'); return;
+      final position = await _readCurrentGps();
+      await widget.api.reportDriverLocation('${widget.trip['id']}', position);
+      if (!mounted) return;
+      setState(() => sharingLocation = true);
+      _locationTimer?.cancel();
+      _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        _sendLocationUpdate();
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
       }
-      const settings = LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15);
-      locationSubscription = Geolocator.getPositionStream(locationSettings: settings).listen((position) async {
-        try { await widget.api.reportLocation('${widget.trip['id']}', position); if (mounted) setState(() => locationMessage = 'GPS sharing active • updated ${DateTime.now().toLocal().toString().substring(11, 19)}'); }
-        catch (error) { if (mounted) setState(() => locationMessage = 'GPS update pending: ${widget.api.errorMessage(error)}'); }
-      }, onError: (Object error) { if (mounted) setState(() => locationMessage = 'GPS stream error: $error'); });
-      if (mounted) setState(() => locationMessage = 'GPS sharing active while this screen is open.');
-    } catch (error) { if (mounted) setState(() => locationMessage = 'Could not start GPS sharing: $error'); }
+    }
   }
+
+  Future<void> _sendLocationUpdate() async {
+    if (!mounted || !sharingLocation || _locationUpdateInProgress) return;
+    _locationUpdateInProgress = true;
+    try {
+      final latest = await _readCurrentGps();
+      if (!mounted || !sharingLocation) return;
+      await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+    } catch (error) {
+      if (mounted) {
+        stopLocationSharing();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
+      }
+    } finally {
+      _locationUpdateInProgress = false;
+    }
+  }
+
+  void stopLocationSharing() {
+    _locationTimer?.cancel();
+    _locationTimer = null;
+    if (mounted) setState(() => sharingLocation = false);
+  }
+
+  Future<Map<String, dynamic>> _load() async {
+    return await widget.api.manifest('${widget.trip['id']}');
+  }
+
   Future<void> refresh() async {
     final next = _load();
     setState(() => future = next);
@@ -740,7 +997,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     setState(() => updating = true);
     try {
       await widget.api.updateTripStatus('${widget.trip['id']}', status);
-      if (status == 'boarding' || status == 'in_progress') { await startLocationSharing(); } else { await stopLocationSharing(); }
+      if (status == 'completed' || status == 'cancelled') stopLocationSharing();
       await refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.driverTripStatusUpdated(status))),
@@ -761,7 +1018,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (mounted) await refresh();
   }
 
-  @override void dispose() { locationSubscription?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -822,8 +1078,26 @@ class _DriverTripPageState extends State<DriverTripPage> {
                     leading: Icon(Icons.check_circle, color: Colors.green),
                     title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
+                  if (status == 'boarding' || status == 'in_progress')
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          sharingLocation ? Icons.location_on : Icons.location_searching,
+                          color: sharingLocation ? Colors.green : null,
+                        ),
+                        title: Text(AppLocalizations.of(context)!.driverGpsSharing),
+                        subtitle: Text(sharingLocation
+                            ? AppLocalizations.of(context)!.gpsSharingActive
+                            : AppLocalizations.of(context)!.gpsWaiting),
+                        trailing: FilledButton.tonal(
+                          onPressed: sharingLocation ? stopLocationSharing : startLocationSharing,
+                          child: Text(sharingLocation
+                              ? AppLocalizations.of(context)!.cancelLabel
+                              : AppLocalizations.of(context)!.retryGps),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 20),
-                  if (status == 'boarding' || status == 'in_progress') Card(child: ListTile(leading: const Icon(Icons.my_location, color: Colors.green), title: Text(AppLocalizations.of(context)!.driverGpsSharing), subtitle: Text(locationMessage ?? AppLocalizations.of(context)!.gpsWaiting), trailing: IconButton(tooltip: AppLocalizations.of(context)!.retryGps, onPressed: startLocationSharing, icon: const Icon(Icons.refresh)))),
                   Text(AppLocalizations.of(context)!.passengerManifest, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   if (passengers.isEmpty) Card(
@@ -1060,27 +1334,14 @@ class IncidentReportPage extends StatefulWidget {
 class _IncidentReportPageState extends State<IncidentReportPage> {
   final description = TextEditingController();
   String category = 'safety', severity = 'high';
-  bool sending = false, attachLocation = true, locating = false;
+  bool sending = false;
   String? error;
   @override void dispose() { description.dispose(); super.dispose(); }
-  Future<Position?> _currentPosition() async {
-    if (!attachLocation) return null;
-    setState(() => locating = true);
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('Location services are turned off. You can submit without GPS.');
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('Location permission was not granted. You can submit without GPS.');
-      return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
-    } finally { if (mounted) setState(() => locating = false); }
-  }
   Future<void> submit() async {
     if (description.text.trim().length < 5) { setState(() => error = AppLocalizations.of(context)!.describeIssueMin); return; }
     setState(() { sending = true; error = null; });
     try {
-      Position? position;
-      try { position = await _currentPosition(); } catch (locationError) { if (mounted) setState(() => error = locationError.toString().replaceFirst('Exception: ', '')); }
-      await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim(), latitude: position?.latitude, longitude: position?.longitude);
+      await widget.api.reportIncident(widget.tripId, category, severity, description.text.trim());
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.incidentSubmitted)));
       Navigator.pop(context);
@@ -1100,11 +1361,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
         items: [DropdownMenuItem(value:'low',child:Text(AppLocalizations.of(context)!.low)),DropdownMenuItem(value:'medium',child:Text(AppLocalizations.of(context)!.medium)),DropdownMenuItem(value:'high',child:Text(AppLocalizations.of(context)!.high)),DropdownMenuItem(value:'critical',child:Text(AppLocalizations.of(context)!.critical))],
         onChanged: (v) => setState(() => severity = v ?? severity)),
       const SizedBox(height: 8),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: attachLocation, onChanged: sending ? null : (v) => setState(() => attachLocation = v), title: Text(AppLocalizations.of(context)!.attachCurrentGps), subtitle: Text(locating ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.optionalGpsOnly)),
-      const SizedBox(height: 8),
       TextField(controller: description, minLines: 4, maxLines: 7, maxLength: 2000, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.whatHappened, hintText: AppLocalizations.of(context)!.incidentHint, border: OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      FilledButton.icon(onPressed: sending || locating ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitIncidentReport)),
+      FilledButton.icon(onPressed: sending ? null : submit, icon: const Icon(Icons.sos), label: Text(sending ? AppLocalizations.of(context)!.incidentSubmitting : AppLocalizations.of(context)!.submitIncidentReport)),
       const SizedBox(height: 10),
       Text(AppLocalizations.of(context)!.emergencyNotice, style: TextStyle(fontSize: 12, color: Colors.black54)),
     ]),

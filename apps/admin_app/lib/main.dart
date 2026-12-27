@@ -217,6 +217,11 @@ class AdminApi {
 
   Future<Map<String,dynamic>> profile() async { await auth(); final r = await dio.get('/users/me'); return Map<String,dynamic>.from(r.data); }
   Future<Map<String,dynamic>> dashboard() async { await auth(); final r = await dio.get('/admin/dashboard'); return Map<String,dynamic>.from(r.data); }
+  Future<List<dynamic>> sharedRideOversight() async {
+    await auth();
+    final r = await dio.get('/shared-rides/oversight/admin');
+    return List<dynamic>.from(r.data['items']);
+  }
   Future<List<dynamic>> users() async { await auth(); final r = await dio.get('/admin/users'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> phoneVerificationQueue({bool? verified}) async {
     await auth();
@@ -234,8 +239,16 @@ class AdminApi {
   Future<void> reviewOperatorApplication(String id, String status, {String? note}) async { await auth(); await dio.patch('/operator-applications/admin/$id', data: {'status': status, 'review_note': note}); }
   Future<List<dynamic>> cities() async { await auth(); final r = await dio.get('/admin/cities'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> stations({int? cityId}) async { await auth(); final r = await dio.get('/admin/stations', queryParameters: {if (cityId != null) 'city_id': cityId}); return List<dynamic>.from(r.data['items']); }
-  Future<void> createCity({required int id, required String name, String? region, String countryCode = 'ET'}) async {
-    await auth(); await dio.post('/admin/cities', data: {'id': id, 'name': name, 'region': region, 'country_code': countryCode});
+  Future<void> createCity({required String name, required String region, String countryCode = 'ET', String locationType = 'unspecified'}) async {
+    await auth(); await dio.post('/admin/cities', data: {'name': name, 'region': region, 'country_code': countryCode, 'location_type': locationType});
+  }
+  Future<void> updateCity({required int id, required String name, required String region, String countryCode = 'ET', String locationType = 'unspecified'}) async {
+    await auth();
+    await dio.patch('/admin/cities/$id', data: {'name': name, 'region': region, 'country_code': countryCode, 'location_type': locationType});
+  }
+  Future<Map<String, dynamic>> seedEthiopiaCityDirectory() async {
+    await auth(); final r = await dio.post('/admin/cities/ethiopia-directory');
+    return Map<String, dynamic>.from(r.data);
   }
   Future<void> createStation({required int cityId, required String name, String? address}) async {
     await auth(); await dio.post('/admin/stations', data: {'city_id': cityId, 'name': name, 'address': address});
@@ -478,6 +491,7 @@ class _DashboardPageState extends State<DashboardPage> {
       Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminPhoneVerification), subtitle: Text(AppLocalizations.of(context)!.adminPhoneVerificationDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneVerificationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: Text(AppLocalizations.of(context)!.adminPaymentReviewDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.assignment_return_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminRefunds), subtitle: Text(AppLocalizations.of(context)!.adminRefundsDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundReviewPage(api: widget.api))))),
+      Card(child: ListTile(leading: const Icon(Icons.people_alt_outlined, color: green), title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle), subtitle: Text(AppLocalizations.of(context)!.sharedRideOversightDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminSharedRideOversightPage(api: widget.api))))),
       const SizedBox(height: 22), Text(AppLocalizations.of(context)!.pendingApprovals, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
       if (pending.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(AppLocalizations.of(context)!.noPendingApprovals))),
       ...pending.map((item) => Card(child: ListTile(isThreeLine: true, leading: Icon(item['kind'] == 'vehicle' ? Icons.directions_bus : item['kind'] == 'operator' ? Icons.business : Icons.person), title: Text('${item['title']}'), subtitle: Text('${item['kind']} • ${item['status']}\n${DateFormat.yMMMd().format(DateTime.parse(item['created_at']).toLocal())}'), trailing: PopupMenuButton<String>(tooltip: AppLocalizations.of(context)!.adminReviewAction, onSelected: (v) => action(item, v), itemBuilder: (_) => [PopupMenuItem(value: 'active', child: Text(AppLocalizations.of(context)!.adminApproveActivate)), PopupMenuItem(value: 'rejected', child: Text(AppLocalizations.of(context)!.adminReject))])))),
@@ -485,6 +499,44 @@ class _DashboardPageState extends State<DashboardPage> {
   });
 }
 
+class AdminSharedRideOversightPage extends StatefulWidget {
+  const AdminSharedRideOversightPage({super.key, required this.api});
+  final AdminApi api;
+  @override State<AdminSharedRideOversightPage> createState() => _AdminSharedRideOversightPageState();
+}
+
+class _AdminSharedRideOversightPageState extends State<AdminSharedRideOversightPage> {
+  late Future<List<dynamic>> future = widget.api.sharedRideOversight();
+  Future<void> refresh() async { final next = widget.api.sharedRideOversight(); setState(() => future = next); await next; }
+  String money(dynamic minor, dynamic currency) => '${currency ?? 'ETB'} ${((minor is num ? minor : 0) / 100).toStringAsFixed(2)}';
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      final l10n = AppLocalizations.of(context)!;
+      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${l10n.sharedRideLoadError}: ${snapshot.error}'), TextButton(onPressed: refresh, child: Text(l10n.sharedRideTryAgain))])));
+      final rides = snapshot.data ?? [];
+      if (rides.isEmpty) return Center(child: Text(l10n.sharedRideEmpty));
+      return RefreshIndicator(onRefresh: refresh, child: ListView.separated(padding: const EdgeInsets.all(12), itemCount: rides.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (context, index) {
+        final ride = Map<String, dynamic>.from(rides[index] as Map);
+        final departure = DateTime.tryParse(ride['departure_at']?.toString() ?? '')?.toLocal();
+          final rideStatus = switch (ride['status']?.toString()) {
+            'published' => l10n.sharedRideStatusPublished,
+            'cancelled' => l10n.sharedRideStatusCancelled,
+            final value => value?.replaceAll('_', ' ') ?? l10n.sharedRideStatus,
+          };
+        return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text(rideStatus))]),
+          const SizedBox(height: 6),
+          Text('${l10n.sharedRideDriver}: ${ride['driver_name'] ?? 'Not available'} • ${l10n.sharedRideOperator}: ${ride['operator_name'] ?? 'Not assigned'} • ${l10n.sharedRideVehicle}: ${ride['plate_number'] ?? '—'}'),
+          Text('${l10n.sharedRideDeparture}: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
+          const SizedBox(height: 8),
+          Wrap(spacing: 12, runSpacing: 6, children: [Text('${l10n.sharedRideRequestCount}: ${ride['request_count'] ?? 0}'), Text('${l10n.sharedRideWaitingRequests}: ${ride['pending_requests'] ?? 0}'), Text('${l10n.sharedRideSeatsRemaining}: ${ride['seats_remaining'] ?? 0}'), Text('${l10n.sharedRideFare}: ${money(ride['fare_per_seat_minor'], ride['currency'])}')]),
+        ])));
+      }));
+    }),
+  );
+}
 class AdminWalletDepositsPage extends StatefulWidget {
   const AdminWalletDepositsPage({super.key, required this.api});
   final AdminApi api;
@@ -504,7 +556,7 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
         TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositApproveCredit : AppLocalizations.of(context)!.walletDepositReject)),
       ],
     ));
@@ -679,7 +731,7 @@ class _FleetPageState extends State<FleetPage> {
             TextField(controller: type, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminVehicleType)),
             TextField(controller: seats, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCapacity)),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, operatorId != null && plate.text.trim().length >= 3 && type.text.trim().length >= 2 && (int.tryParse(seats.text) ?? 0) > 0), child: const Text('Create'))])));
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(ctx, operatorId != null && plate.text.trim().length >= 3 && type.text.trim().length >= 2 && (int.tryParse(seats.text) ?? 0) > 0), child: const Text('Create'))])));
         if (ok == true && operatorId != null) { await widget.api.createVehicle(operatorId: operatorId!, plateNumber: plate.text.trim().toUpperCase(), vehicleType: type.text.trim(), seatCapacity: int.parse(seats.text)); message('Vehicle registered as pending verification.'); }
         plate.dispose(); type.dispose(); seats.dispose();
       } else if (kind == 'routes') {
@@ -698,7 +750,7 @@ class _FleetPageState extends State<FleetPage> {
             DropdownButtonFormField<String?>(initialValue: operatorId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminOptionalOperator), items: [DropdownMenuItem<String?>(value: null, child: Text(AppLocalizations.of(context)!.adminOpenRoute)), ...operators.map((o) => DropdownMenuItem<String?>(value: o['id'].toString(), child: Text(o['display_name'].toString())))], onChanged: (v) => setD(() => operatorId = v)),
             TextField(controller: distance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminDistanceKmOptional)),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(ctx, origin != null && destination != null && origin != destination && (distance.text.trim().isEmpty || (double.tryParse(distance.text) ?? 0) > 0)), child: const Text('Create'))])));
         if (ok == true && origin != null && destination != null) { await widget.api.createRoute(originStationId: origin!, destinationStationId: destination!, operatorId: operatorId, distanceKm: distance.text.trim().isEmpty ? null : double.parse(distance.text)); message('Route created.'); }
         distance.dispose();
 
@@ -738,7 +790,7 @@ class _FleetPageState extends State<FleetPage> {
             TextField(controller: seats, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminSeatCodes, hintText: '1A, 1B, 2A, 2B')),
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(AppLocalizations.of(context)!.adminSeatCodeGuidance, style: TextStyle(fontSize: 12))),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () {
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () {
             final dep = DateTime.tryParse(departure.text.trim());
             final arrText = arrival.text.trim();
             final arr = arrText.isEmpty ? null : DateTime.tryParse(arrText);
@@ -784,29 +836,93 @@ class ReferenceDataPage extends StatefulWidget {
 class _ReferenceDataPageState extends State<ReferenceDataPage> {
   late Future<List<dynamic>> citiesFuture = widget.api.cities();
   late Future<List<dynamic>> stationsFuture = widget.api.stations();
+  final citySearch = TextEditingController();
+  String locationTypeFilter = 'all';
+  static const regions = <String>[
+    'Addis Ababa', 'Afar', 'Amhara', 'Benishangul-Gumuz', 'Central Ethiopia',
+    'Dire Dawa', 'Gambella', 'Harari', 'Oromia', 'Sidama', 'Somali',
+    'South Ethiopia', 'South West Ethiopia Peoples', 'Tigray',
+  ];
   Future<void> refresh() async {
     final c = widget.api.cities(); final s = widget.api.stations();
     setState(() { citiesFuture = c; stationsFuture = s; });
     await Future.wait([c, s]);
   }
+  String locationTypeLabel(String value) => switch (value) {
+    'city' => AppLocalizations.of(context)!.adminLocationTypeCity,
+    'town' => AppLocalizations.of(context)!.adminLocationTypeTown,
+    _ => AppLocalizations.of(context)!.adminLocationTypeUnspecified,
+  };
+
+  Future<void> seedDirectory() async {
+    try {
+      final result = await widget.api.seedEthiopiaCityDirectory();
+      await refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ethiopia directory: ${result['inserted_count']} added, ${result['already_present_count']} already existed.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not load Ethiopia city directory: $e')));
+    }
+  }
   Future<void> addCity() async {
-    final id = TextEditingController(); final name = TextEditingController();
-    final region = TextEditingController(); final country = TextEditingController(text: 'ET');
+    final name = TextEditingController();
+    final country = TextEditingController(text: 'ET');
+    String? region = regions.first;
+    String locationType = 'unspecified';
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.adminAddCityReference), content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: id, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCanonicalCityId), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? AppLocalizations.of(context)!.adminEnterPositiveCityId : null),
         TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
-        TextFormField(controller: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional)),
+        DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
+        DropdownButtonFormField<String>(initialValue: locationType, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType), items: [
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ], onChanged: (v) => locationType = v ?? 'unspecified'),
         TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
       ]))),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity))]));
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(context, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity))]));
     if (accepted == true) {
-      try { await widget.api.createCity(id: int.parse(id.text), name: name.text.trim(), region: region.text.trim().isEmpty ? null : region.text.trim(), countryCode: country.text.trim().toUpperCase()); await refresh(); }
+      try { await widget.api.createCity(name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase(), locationType: locationType); await refresh(); }
       catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e'))); }
     }
-    id.dispose(); name.dispose(); region.dispose(); country.dispose();
+    name.dispose(); country.dispose();
   }
+  Future<void> editCity(Map<String, dynamic> city) async {
+    final name = TextEditingController(text: city['name']?.toString() ?? '');
+    final country = TextEditingController(text: city['country_code']?.toString() ?? 'ET');
+    String? region = city['region']?.toString();
+    if (region == null || !regions.contains(region)) region = regions.first;
+    String locationType = ['city', 'town', 'unspecified'].contains(city['location_type']) ? city['location_type'].toString() : 'unspecified';
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(context)!.adminEditCity),
+      content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCityName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterCityName : null),
+        DropdownButtonFormField<String>(initialValue: region, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminRegionOptional), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => region = v),
+        DropdownButtonFormField<String>(initialValue: locationType, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType), items: [
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ], onChanged: (v) => locationType = v ?? 'unspecified'),
+        TextFormField(controller: country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminCountryCode)),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveCity)),
+      ],
+    ));
+    if (accepted == true && region != null) {
+      try {
+        await widget.api.updateCity(id: int.parse(city['id'].toString()), name: name.text.trim(), region: region!, countryCode: country.text.trim().toUpperCase(), locationType: locationType);
+        await refresh();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddCity}: $e')));
+      }
+    }
+    name.dispose();
+    country.dispose();
+  }
+
   Future<void> addStation(List<dynamic> cities) async {
     if (cities.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.adminAddVerifiedCityFirst))); return; }
     final name = TextEditingController(); final address = TextEditingController(); int? cityId = int.tryParse(cities.first['id'].toString());
@@ -817,23 +933,65 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
         TextFormField(controller: name, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminStationName), validator: (v) => (v ?? '').trim().length < 2 ? AppLocalizations.of(context)!.adminEnterStationName : null),
         TextFormField(controller: address, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminAddressOptional)),
       ]))),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, cityId != null && formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveStation))])));
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(context, cityId != null && formKey.currentState!.validate()), child: Text(AppLocalizations.of(context)!.adminSaveStation))])));
     if (accepted == true && cityId != null) {
       try { await widget.api.createStation(cityId: cityId!, name: name.text.trim(), address: address.text.trim().isEmpty ? null : address.text.trim()); await refresh(); }
       catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppLocalizations.of(context)!.adminCouldNotAddStation}: $e'))); }
     }
     name.dispose(); address.dispose();
   }
+  @override void dispose() { citySearch.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context)!.adminCitiesAndStations), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminCityReferenceData, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: addCity, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddCity))]),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: seedDirectory, icon: const Icon(Icons.public), label: Text(AppLocalizations.of(context)!.adminLoadEthiopiaCityDirectory))),
+      TextField(controller: citySearch, decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: AppLocalizations.of(context)!.adminSearchCityOrRegion), onChanged: (_) => setState(() {})),
+      DropdownButtonFormField<String>(
+        initialValue: locationTypeFilter,
+        decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminLocationType),
+        items: [
+          DropdownMenuItem(value: 'all', child: Text(AppLocalizations.of(context)!.adminLocationTypeAll)),
+          DropdownMenuItem(value: 'city', child: Text(AppLocalizations.of(context)!.adminLocationTypeCity)),
+          DropdownMenuItem(value: 'town', child: Text(AppLocalizations.of(context)!.adminLocationTypeTown)),
+          DropdownMenuItem(value: 'unspecified', child: Text(AppLocalizations.of(context)!.adminLocationTypeUnspecified)),
+        ],
+        onChanged: (value) => setState(() => locationTypeFilter = value ?? 'all'),
+      ),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
         if (snap.hasError) return Text('${AppLocalizations.of(context)!.adminCouldNotLoadCities}: ${snap.error}');
-        final items = snap.data ?? [];
+        final items = (snap.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).where((c) {
+          final q = citySearch.text.trim().toLowerCase();
+          final type = c['location_type']?.toString() ?? 'unspecified';
+          final matchesType = locationTypeFilter == 'all' || type == locationTypeFilter;
+          final matchesSearch = q.isEmpty || c['name'].toString().toLowerCase().contains(q) || (c['region']?.toString().toLowerCase().contains(q) ?? false);
+          return matchesType && matchesSearch;
+        }).toList();
         if (items.isEmpty) return Card(child: ListTile(title: Text(AppLocalizations.of(context)!.adminNoCitiesYet), subtitle: Text(AppLocalizations.of(context)!.adminAddOnlyVerifiedCities)));
-        return Column(children: items.map((raw) { final c = Map<String,dynamic>.from(raw); return Card(child: ListTile(leading: const Icon(Icons.location_city), title: Text(c['name'].toString()), subtitle: Text('ID ${c['id']} • ${c['region'] ?? 'Region not specified'} • ${c['country_code']}'))); }).toList());
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final c in items) { (grouped[c['region']?.toString() ?? 'Unassigned'] ??= []).add(c); }
+        final orderedRegions = [...regions, ...grouped.keys.where((r) => !regions.contains(r))];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: orderedRegions.where(grouped.containsKey).map((regionName) {
+          final citiesInRegion = grouped[regionName]!;
+          citiesInRegion.sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+          return Card(child: ExpansionTile(
+            initiallyExpanded: citySearch.text.isNotEmpty || regionName == 'Oromia' || regionName == 'Amhara',
+            title: Text(regionName, style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: Text('${citiesInRegion.length}'),
+            children: citiesInRegion.map((c) => ListTile(
+              dense: true,
+              leading: const Icon(Icons.location_city),
+              title: Text(c['name'].toString()),
+              subtitle: Text('${locationTypeLabel(c['location_type']?.toString() ?? 'unspecified')} • ID ${c['id']} • ${c['country_code']}'),
+              trailing: IconButton(
+                tooltip: AppLocalizations.of(context)!.adminEditCity,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => editCity(c),
+              ),
+            )).toList(),
+          ));
+        }).toList());
       }),
       const Divider(height: 28),
       Row(children: [Expanded(child: Text(AppLocalizations.of(context)!.adminStations, style: Theme.of(context).textTheme.titleLarge)), TextButton.icon(onPressed: () async { final cities = await widget.api.cities(); if (mounted) await addStation(cities); }, icon: const Icon(Icons.add), label: Text(AppLocalizations.of(context)!.adminAddStation))]),
@@ -901,7 +1059,7 @@ class _AdminIncidentsPageState extends State<AdminIncidentsPage> {
       final controller = TextEditingController();
       final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.adminResolveIncident), content: TextField(controller: controller, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminResolutionNoteRequired)),
-        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim().isNotEmpty), child: Text(AppLocalizations.of(context)!.adminResolve))]));
+        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim().isNotEmpty), child: Text(AppLocalizations.of(context)!.adminResolve))]));
       if (accepted != true) { controller.dispose(); return; }
       note = controller.text.trim(); controller.dispose();
     }
@@ -946,7 +1104,7 @@ class _DriverApplicationsPageState extends State<DriverApplicationsPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminDriverApproveQuestion : AppLocalizations.of(context)!.adminDriverRejectQuestion),
       content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminReviewNoteOptional, border: OutlineInputBorder())),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? AppLocalizations.of(context)!.adminApproveLabel : AppLocalizations.of(context)!.adminReject))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? AppLocalizations.of(context)!.adminApproveLabel : AppLocalizations.of(context)!.adminReject))],
     ));
     if (confirmed != true) { note.dispose(); return; }
     setState(() => busy = true);
@@ -1002,7 +1160,7 @@ class _OperatorApplicationsPageState extends State<OperatorApplicationsPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(status == 'approved' ? AppLocalizations.of(context)!.adminAssociationApproveQuestion : AppLocalizations.of(context)!.adminAssociationRejectQuestion),
       content: TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.adminReviewNoteOptional, border: OutlineInputBorder())),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.cancelLabel)), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(status == 'approved' ? 'Approve' : 'Reject'))],
     ));
     if (confirmed != true) { note.dispose(); return; }
     setState(() => busy = true);
@@ -1289,7 +1447,7 @@ class _CallCenterQueuePageState extends State<CallCenterQueuePage> {
               onChanged: (value) => setDialogState(() => selectedSeat = value),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
               FilledButton(
                 onPressed: selectedSeat == null ? null : () => Navigator.pop(dialogContext, true),
                 child: Text(AppLocalizations.of(context)!.callCenterCreateBookingHold),

@@ -132,8 +132,41 @@
   "driverNoMessagesYet": "Ammaaf ergaan hin jiru.",
   "driverWriteTripMessage": "Ergaa imalaa barreessi",
   "driverTripStatusUpdated": "Haalli imalaa gara {status} jijjiirameera",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "Skaanin interneetii malee hin fudhatamu. Imaltoonni osoo hin yaabbatin mirkaneessi sarvaraa barbaachisa.",
   "driverReportsLoadError": "Gabaasawwan fe'uun hin danda'amne: {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "Imala waliinii",
+  "driverPublishSharedRide": "Imala waliinii maxxansi",
+  "driverVerifiedVehicleId": "Eenyummaa konkolaataa mirkanaa'e",
+  "driverFarePerSeatMinor": "Gatii teessoo tokkoo (ETB xiqqaa)",
+  "driverSharedRidePublished": "Imalli waliinii maxxanfameera.",
+  "driverSharedRideRequests": "Gaaffii imaltootaa",
+  "driverNoSharedRideRequests": "Gaaffiin imaltootaa amma hin jiru.",
+  "driverNoSharedRides": "Imala waliinii hin maxxansine.",
+  "sharedRideOrigin": "Bakka ka'umsaa",
+  "sharedRideDestination": "Bakka gahumsaa",
+  "sharedRideOriginLatitude": "Latitude ka'umsaa",
+  "sharedRideOriginLongitude": "Longitude ka'umsaa",
+  "sharedRideDestinationLatitude": "Latitude gahumsaa",
+  "sharedRideDestinationLongitude": "Longitude gahumsaa",
+  "sharedRideSeats": "Teessoo jiru",
+  "sharedRideDepartureWindow": "Guyyaa ka'umsaa",
+  "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru.",
+  "driverEditSharedRide": "Imala waliin qoodamu gulaali",
+  "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera.",
+  "gpsSharingActive": "Bakka jirtan yeroo ammaa imaltoota imala kanaa waliin qoodamaa jira.",
+  "driverSelectSharedRideCities": "Magaalaa ka'umsaa fi ga'umsaa filadhu."
 }

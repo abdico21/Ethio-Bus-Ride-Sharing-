@@ -132,8 +132,41 @@
   "driverNoMessagesYet": "Weli farriimo ma jiraan.",
   "driverWriteTripMessage": "Qor farriin safar",
   "driverTripStatusUpdated": "Xaaladda safarka waxaa loo beddelay {status}",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "Iskaanada internet la'aanta lama aqbalo. Xaqiijin server ayaa loo baahan yahay ka hor fuulitaanka.",
   "driverReportsLoadError": "Lama soo dejin karin warbixinnada: {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "Safarro wadaag ah",
+  "driverPublishSharedRide": "Daabac safar wadaag ah",
+  "driverVerifiedVehicleId": "Aqoonsiga gaari la xaqiijiyay",
+  "driverFarePerSeatMinor": "Qiimaha kursigiiba (ETB qayb yar)",
+  "driverSharedRidePublished": "Safarka wadaagga ah waa la daabacay.",
+  "driverSharedRideRequests": "Codsiyada rakaabka",
+  "driverNoSharedRideRequests": "Weli ma jiraan codsiyo rakaab.",
+  "driverNoSharedRides": "Ma aadan daabicin safarro wadaag ah.",
+  "sharedRideOrigin": "Meesha laga baxayo",
+  "sharedRideDestination": "Meesha loo socdo",
+  "sharedRideOriginLatitude": "Latitude-ka bilowga",
+  "sharedRideOriginLongitude": "Longitude-ka bilowga",
+  "sharedRideDestinationLatitude": "Latitude-ka meesha loo socdo",
+  "sharedRideDestinationLongitude": "Longitude-ka meesha loo socdo",
+  "sharedRideSeats": "Kuraasta bannaan",
+  "sharedRideDepartureWindow": "Taariikhda bixitaanka",
+  "driverNoEligibleSharedRideVehicles": "Ma jiro gaari la xaqiijiyay oo akoonkaaga loo qoondeeyay.",
+  "driverEditSharedRide": "Wax ka beddel safarka la wadaago",
+  "driverSharedRideUpdated": "Safarka la wadaago waa la cusboonaysiiyay.",
+  "gpsSharingActive": "Goobtaada tooska ah waxaa lala wadaagayaa rakaabka safarkan.",
+  "driverSelectSharedRideCities": "Dooro magaalada laga baxayo iyo magaalada loo socdo."
 }

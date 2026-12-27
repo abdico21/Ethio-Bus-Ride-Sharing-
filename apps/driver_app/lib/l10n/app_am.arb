@@ -132,8 +132,41 @@
   "driverNoMessagesYet": "እስካሁን መልዕክቶች የሉም።",
   "driverWriteTripMessage": "የጉዞ መልዕክት ይጻፉ",
   "driverTripStatusUpdated": "የጉዞ ሁኔታ ወደ {status} ተቀይሯል",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "ከመስመር ውጭ የሚደረጉ ስካኖች አይቀበሉም። ተሳፋሪ ከመሳፈሩ በፊት የሰርቨር ማረጋገጫ ያስፈልጋል።",
   "driverReportsLoadError": "ሪፖርቶችን መጫን አልተቻለም፦ {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "የጋራ ጉዞዎች",
+  "driverPublishSharedRide": "የጋራ ጉዞ አትም",
+  "driverVerifiedVehicleId": "የተረጋገጠ የተሽከርካሪ መለያ",
+  "driverFarePerSeatMinor": "የአንድ መቀመጫ ክፍያ (በሳንቲም)",
+  "driverSharedRidePublished": "የጋራ ጉዞው ታትሟል።",
+  "driverSharedRideRequests": "የተሳፋሪ ጥያቄዎች",
+  "driverNoSharedRideRequests": "ገና የተሳፋሪ ጥያቄ የለም።",
+  "driverNoSharedRides": "ምንም የጋራ ጉዞ አላተሙም።",
+  "sharedRideOrigin": "መነሻ",
+  "sharedRideDestination": "መድረሻ",
+  "sharedRideOriginLatitude": "የመነሻ ኬክሮስ",
+  "sharedRideOriginLongitude": "የመነሻ ኬንትሮስ",
+  "sharedRideDestinationLatitude": "የመድረሻ ኬክሮስ",
+  "sharedRideDestinationLongitude": "የመድረሻ ኬንትሮስ",
+  "sharedRideSeats": "የሚገኙ መቀመጫዎች",
+  "sharedRideDepartureWindow": "የመነሻ ቀን",
+  "driverNoEligibleSharedRideVehicles": "በመለያዎ ላይ የተመደበ የተረጋገጠ ተሽከርካሪ የለም።",
+  "driverEditSharedRide": "የጋራ ጉዞን አርትዕ ያድርጉ",
+  "driverSharedRideUpdated": "የጋራ ጉዞ ተዘምኗል።",
+  "gpsSharingActive": "የቀጥታ አካባቢዎ ለዚህ ጉዞ ከተሳፋሪዎች ጋር እየተጋራ ነው።",
+  "driverSelectSharedRideCities": "የመነሻ እና የመድረሻ ከተማ ይምረጡ።"
 }

@@ -132,8 +132,41 @@
   "driverNoMessagesYet": "Elle xayyowte message mali.",
   "driverWriteTripMessage": "Safar message cul",
   "driverTripStatusUpdated": "Safar xaalat {status} fanah doorime",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "Offline scan maaqat hinnay. Rakaakay yabbixak naharsi server xaqiijine faxximta.",
   "driverReportsLoadError": "Reportitte luk ma duddube: {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "Qaxxaariinoh safaritte",
+  "driverPublishSharedRide": "Qaxxaariinoh safaritte bicsa",
+  "driverVerifiedVehicleId": "Xaqijiyya le gaari ID",
+  "driverFarePerSeatMinor": "Kursi inki gita (ETB)",
+  "driverSharedRidePublished": "Qaxxaariinoh safar bicsimte.",
+  "driverSharedRideRequests": "Safar maroh abto",
+  "driverNoSharedRideRequests": "Safar maroh abto mali.",
+  "driverNoSharedRides": "Qaxxaariinoh safaritte bicsa hinnay.",
+  "sharedRideOrigin": "Baxa",
+  "sharedRideDestination": "Gaba",
+  "sharedRideOriginLatitude": "Baxa latitude",
+  "sharedRideOriginLongitude": "Baxa longitude",
+  "sharedRideDestinationLatitude": "Gaba latitude",
+  "sharedRideDestinationLongitude": "Gaba longitude",
+  "sharedRideSeats": "Geytimta kursi",
+  "sharedRideDepartureWindow": "Baxa ayro",
+  "driverNoEligibleSharedRideVehicles": "Xaqijiyya le gaari ku akawntih tanim ma geytimta.",
+  "driverEditSharedRide": "Shared ride edit",
+  "driverSharedRideUpdated": "Shared ride updated",
+  "gpsSharingActive": "Adda luk yama geytimah yanih addal tanih tan.",
+  "driverSelectSharedRideCities": "Magaala ka'aan kee gexsi doorit."
 }
