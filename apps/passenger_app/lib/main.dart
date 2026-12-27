@@ -718,14 +718,14 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
                 value: selectedOriginCity,
                 decoration: InputDecoration(labelText: l.sharedRideOrigin, border: const OutlineInputBorder()),
                 items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
-                onChanged: (value) => setState(() => selectedOriginCity = value),
+                onChanged: (value) => setState(() { selectedOriginCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 value: selectedDestinationCity,
                 decoration: InputDecoration(labelText: l.sharedRideDestination, border: const OutlineInputBorder()),
                 items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
-                onChanged: (value) => setState(() => selectedDestinationCity = value),
+                onChanged: (value) => setState(() { selectedDestinationCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
               ),
               const SizedBox(height: 8),
             ]);
