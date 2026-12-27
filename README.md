@@ -23,6 +23,9 @@ must not be changed by staging workflows.
 The platform includes passenger booking, driver/operator trip operations, admin review,
 manual Ethiopian bank-transfer review, wallet foundations, signed QR tickets, PDF receipts,
 and six language catalogs (English, Amharic, Afaan Oromo, Tigrinya, Somali, Afar).
+The catalogs are present, but complete localization of every screen and workflow, on-device
+locale persistence/rendering checks, and fluent-speaker translation review remain open
+acceptance work tracked in [issue #82](https://github.com/abdico21/Ethio-Bus-Ride-Sharing-/issues/82).
 No live Telebirr, CBE, or Chapa payment gateway is enabled. SMS/email delivery, push
 notification delivery, shared-ride matching, monitoring, backups, and production security
 readiness require separate verification or completion before public launch.
