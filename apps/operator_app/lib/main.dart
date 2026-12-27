@@ -814,10 +814,11 @@ class _OperatorSharedRideOversightPageState extends State<OperatorSharedRideOver
     return '${currency ?? 'ETB'} ${amount.toStringAsFixed(2)}';
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Shared rides'), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle), actions: [IconButton(onPressed: refresh, icon: const Icon(Icons.refresh))]),
     body: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
+      final l10n = AppLocalizations.of(context)!;
       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('Could not load shared rides: ${friendlyApiError(snapshot.error!)}'), TextButton(onPressed: refresh, child: const Text('Try again'))])));
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${l10n.sharedRideLoadError}: ${friendlyApiError(snapshot.error!)}'), TextButton(onPressed: refresh, child: Text(l10n.sharedRideTryAgain))])));
       final rides = snapshot.data ?? [];
       if (rides.isEmpty) return const Center(child: Text('No shared rides in your fleet yet.'));
       return RefreshIndicator(onRefresh: refresh, child: ListView.separated(
@@ -828,10 +829,10 @@ class _OperatorSharedRideOversightPageState extends State<OperatorSharedRideOver
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [Expanded(child: Text('${ride['origin_label']} → ${ride['destination_label']}', style: Theme.of(context).textTheme.titleMedium)), Chip(label: Text('${ride['status']}'))]),
             const SizedBox(height: 6),
-            Text('Driver: ${ride['driver_name'] ?? 'Not available'} • Vehicle: ${ride['plate_number'] ?? '—'}'),
-            Text('Departure: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
+            Text('${l10n.sharedRideDriver}: ${ride['driver_name'] ?? 'Not available'} • ${l10n.sharedRideVehicle}: ${ride['plate_number'] ?? '—'}'),
+            Text('${l10n.sharedRideDeparture}: ${departure == null ? '—' : DateFormat.yMMMd().add_jm().format(departure)}'),
             const SizedBox(height: 8),
-            Wrap(spacing: 12, runSpacing: 6, children: [Text('Requests: ${ride['request_count'] ?? 0}'), Text('Waiting: ${ride['pending_requests'] ?? 0}'), Text('Seats left: ${ride['seats_remaining'] ?? 0}'), Text('Fare: ${money(ride['fare_per_seat_minor'], ride['currency'])}')]),
+            Wrap(spacing: 12, runSpacing: 6, children: [Text('${l10n.sharedRideRequestCount}: ${ride['request_count'] ?? 0}'), Text('${l10n.sharedRideWaitingRequests}: ${ride['pending_requests'] ?? 0}'), Text('${l10n.sharedRideSeatsRemaining}: ${ride['seats_remaining'] ?? 0}'), Text('${l10n.sharedRideFare}: ${money(ride['fare_per_seat_minor'], ride['currency'])}')]),
           ])));
         },
       ));
