@@ -257,5 +257,7 @@
   "sharedRideFare": "Qada",
   "sharedRideLoadError": "Qaxxaariinoh safaritte ma fanah",
   "sharedRideTryAgain": "Taagah tatrus",
-  "sharedRideEmpty": "Qaxxaariinoh safaritte hinnay bicsimte."
+  "sharedRideEmpty": "Qaxxaariinoh safaritte hinnay bicsimte.",
+  "sharedRideStatusPublished": "Qimbise",
+  "sharedRideStatusCancelled": "Gabaabise"
 }
