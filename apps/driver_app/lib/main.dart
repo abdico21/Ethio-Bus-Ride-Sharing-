@@ -143,6 +143,12 @@ class ApiClient {
     await dio.post('/messages/bookings/$bookingId', data: {'body': body});
   }
 
+
+  Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
+  Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
+  Future<List<dynamic>> sharedRideRequests(String rideId) async { await authorize(); final r = await dio.get('/shared-rides/$rideId/requests'); return List<dynamic>.from(r.data['items']); }
+  Future<void> decideSharedRideRequest(String requestId, String decision) async { await authorize(); await dio.patch('/shared-rides/requests/$requestId', data: {'decision': decision}); }
+  Future<void> cancelSharedRide(String rideId) async { await authorize(); await dio.post('/shared-rides/$rideId/cancel'); }
   Future<Map<String, dynamic>> manifest(String tripId) async {
     await authorize();
     final response = await dio.get('/crew/driver/trips/$tripId/manifest');
@@ -584,7 +590,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
-          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
+          IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),\n          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
           IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
           IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: AppLocalizations.of(context)!.driverSignOut),
@@ -631,6 +637,87 @@ class _DriverHomePageState extends State<DriverHomePage> {
       );
 }
 
+
+
+class DriverSharedRidesPage extends StatefulWidget {
+  const DriverSharedRidesPage({super.key, required this.api});
+  final ApiClient api;
+  @override State<DriverSharedRidesPage> createState() => _DriverSharedRidesPageState();
+}
+class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
+  late Future<List<dynamic>> future = widget.api.mySharedRides();
+  final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
+  final olat = TextEditingController(), olon = TextEditingController(), dlat = TextEditingController(), dlon = TextEditingController();
+  final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
+  DateTime departure = DateTime.now().add(const Duration(days: 1));
+  bool busy = false;
+  Future<void> refresh() async { final next=widget.api.mySharedRides(); setState(()=>future=next); await next; }
+  @override void dispose() { for(final c in [vehicle,origin,destination,olat,olon,dlat,dlon,seats,fare]) { c.dispose(); } super.dispose(); }
+  Future<void> publish() async {
+    setState(()=>busy=true);
+    try {
+      await widget.api.publishSharedRide({
+        'vehicle_id': vehicle.text.trim(), 'origin_label': origin.text.trim(), 'destination_label': destination.text.trim(),
+        'origin_latitude': double.parse(olat.text), 'origin_longitude': double.parse(olon.text),
+        'destination_latitude': double.parse(dlat.text), 'destination_longitude': double.parse(dlon.text),
+        'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
+        'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB'
+      });
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSharedRidePublished)));
+      await refresh();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.api.errorMessage(e)))); }
+    finally { if(mounted)setState(()=>busy=false); }
+  }
+  Future<void> showRequests(Map<String,dynamic> ride) async {
+    try {
+      final items=await widget.api.sharedRideRequests(ride['id'].toString());
+      if(!mounted)return;
+      await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child: ListView(
+        shrinkWrap:true,padding:const EdgeInsets.all(16),children:[
+          Text(AppLocalizations.of(context)!.driverSharedRideRequests,style:Theme.of(context).textTheme.titleLarge),
+          if(items.isEmpty) Text(AppLocalizations.of(context)!.driverNoSharedRideRequests),
+          ...items.map((raw){final item=Map<String,dynamic>.from(raw); return Card(child:ListTile(
+            title:Text('${item['pickup_label']} → ${item['dropoff_label']}'),
+            subtitle:Text('${item['seats_requested']} • ${item['status']}'),
+            trailing:item['status']=='requested'?Wrap(children:[
+              IconButton(icon:const Icon(Icons.check,color:Colors.green),onPressed:()async{await widget.api.decideSharedRideRequest(item['id'].toString(),'accepted');if(ctx.mounted)Navigator.pop(ctx);if(mounted)await refresh();}),
+              IconButton(icon:const Icon(Icons.close,color:Colors.red),onPressed:()async{await widget.api.decideSharedRideRequest(item['id'].toString(),'rejected');if(ctx.mounted)Navigator.pop(ctx);if(mounted)await refresh();})
+            ]):null,
+          ));})
+        ])));
+      await refresh();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e)))); }
+  }
+  Widget field(TextEditingController c,String label,{bool numeric=false})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true,signed:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  @override Widget build(BuildContext context) {
+    final l=AppLocalizations.of(context)!;
+    return Scaffold(appBar:AppBar(title:Text(l.driverSharedRides),actions:[IconButton(onPressed:refresh,icon:const Icon(Icons.refresh))]),
+      body:ListView(padding:const EdgeInsets.all(12),children:[
+        ExpansionTile(title:Text(l.driverPublishSharedRide),children:[
+          field(vehicle,l.driverVerifiedVehicleId),
+          field(origin,l.sharedRideOrigin),field(destination,l.sharedRideDestination),
+          field(olat,l.sharedRideOriginLatitude,numeric:true),field(olon,l.sharedRideOriginLongitude,numeric:true),
+          field(dlat,l.sharedRideDestinationLatitude,numeric:true),field(dlon,l.sharedRideDestinationLongitude,numeric:true),
+          field(seats,l.sharedRideSeats,numeric:true),field(fare,l.driverFarePerSeatMinor,numeric:true),
+          OutlinedButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:departure,firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:180)));if(d!=null&&mounted)setState(()=>departure=DateTime(d.year,d.month,d.day,departure.hour,departure.minute));},icon:const Icon(Icons.calendar_month),label:Text('${l.sharedRideDepartureWindow}: ${_dateTime(departure.toIso8601String())}')),
+          FilledButton(onPressed:busy?null:publish,child:Text(busy?l.loadingLabel:l.driverPublishSharedRide))
+        ]),
+        FutureBuilder<List<dynamic>>(future:future,builder:(context,snapshot){
+          if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+          if(snapshot.hasError)return Text(widget.api.errorMessage(snapshot.error!));
+          final items=snapshot.data??[];
+          if(items.isEmpty)return Padding(padding:const EdgeInsets.all(20),child:Text(l.driverNoSharedRides,textAlign:TextAlign.center));
+          return Column(children:items.map((raw){final ride=Map<String,dynamic>.from(raw);return Card(child:ListTile(
+            title:Text('${ride['origin_label']} → ${ride['destination_label']}'),
+            subtitle:Text('${_dateTime(ride['departure_at'])}\n${ride['seats_remaining']} / ${ride['available_seats']} • ${ride['status']}'),
+            isThreeLine:true,
+            trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='requests'){await showRequests(ride);}else if(v=='cancel'){try{await widget.api.cancelSharedRide(ride['id'].toString());await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e))));}}},itemBuilder:(_)=>[PopupMenuItem(value:'requests',child:Text(l.driverSharedRideRequests)),PopupMenuItem(value:'cancel',child:Text(l.cancelLabel))]),
+          ));}).toList());
+        })
+      ]));
+  }
+}
 
 class DriverAppNotificationsPage extends StatefulWidget {
   const DriverAppNotificationsPage({super.key, required this.api});
