@@ -376,5 +376,9 @@
   "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne.",
   "sharedRideStatusPublished": "Maxxanfameera",
   "sharedRideStatusCancelled": "Haqameera",
-  "adminEditCity": "Magaalaa gulaali"
+  "adminEditCity": "Magaalaa gulaali",
+  "adminLocationType": "Gosa bakka",
+  "adminLocationTypeCity": "Magaalaa",
+  "adminLocationTypeTown": "Magaalaa xiqqaa",
+  "adminLocationTypeUnspecified": "Hin ramadamne"
 }
