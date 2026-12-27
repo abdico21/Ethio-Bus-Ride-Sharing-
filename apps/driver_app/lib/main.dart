@@ -147,6 +147,7 @@ class ApiClient {
   Future<List<dynamic>> sharedRideVehicles() async { await authorize(); final r = await dio.get('/shared-rides/vehicles/me'); return List<dynamic>.from(r.data['items']); }
   Future<List<dynamic>> mySharedRides() async { await authorize(); final r = await dio.get('/shared-rides/me'); return List<dynamic>.from(r.data['items']); }
   Future<Map<String,dynamic>> publishSharedRide(Map<String,dynamic> data) async { await authorize(); final r = await dio.post('/shared-rides', data: data); return Map<String,dynamic>.from(r.data); }
+  Future<Map<String,dynamic>> updateSharedRide(String rideId, Map<String,dynamic> data) async { await authorize(); final r = await dio.patch('/shared-rides/$rideId', data: data); return Map<String,dynamic>.from(r.data); }
   Future<List<dynamic>> sharedRideRequests(String rideId) async { await authorize(); final r = await dio.get('/shared-rides/$rideId/requests'); return List<dynamic>.from(r.data['items']); }
   Future<void> decideSharedRideRequest(String requestId, String decision) async { await authorize(); await dio.patch('/shared-rides/requests/$requestId', data: {'decision': decision}); }
   Future<void> cancelSharedRide(String rideId) async { await authorize(); await dio.post('/shared-rides/$rideId/cancel'); }
@@ -673,6 +674,90 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
     } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.api.errorMessage(e)))); }
     finally { if(mounted)setState(()=>busy=false); }
   }
+  Future<void> editRide(Map<String,dynamic> ride) async {
+    final originEdit = TextEditingController(text: ride['origin_label']?.toString() ?? '');
+    final destinationEdit = TextEditingController(text: ride['destination_label']?.toString() ?? '');
+    final originLatEdit = TextEditingController(text: ride['origin_latitude']?.toString() ?? '');
+    final originLonEdit = TextEditingController(text: ride['origin_longitude']?.toString() ?? '');
+    final destinationLatEdit = TextEditingController(text: ride['destination_latitude']?.toString() ?? '');
+    final destinationLonEdit = TextEditingController(text: ride['destination_longitude']?.toString() ?? '');
+    final seatsEdit = TextEditingController(text: ride['available_seats']?.toString() ?? '1');
+    final fareEdit = TextEditingController(text: ride['fare_per_seat_minor']?.toString() ?? '0');
+    var departureEdit = DateTime.parse(ride['departure_at'].toString()).toLocal();
+    var saving = false;
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(AppLocalizations.of(context)!.driverEditSharedRide),
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              field(originEdit, AppLocalizations.of(context)!.sharedRideOrigin),
+              field(destinationEdit, AppLocalizations.of(context)!.sharedRideDestination),
+              field(originLatEdit, AppLocalizations.of(context)!.sharedRideOriginLatitude, numeric: true),
+              field(originLonEdit, AppLocalizations.of(context)!.sharedRideOriginLongitude, numeric: true),
+              field(destinationLatEdit, AppLocalizations.of(context)!.sharedRideDestinationLatitude, numeric: true),
+              field(destinationLonEdit, AppLocalizations.of(context)!.sharedRideDestinationLongitude, numeric: true),
+              field(seatsEdit, AppLocalizations.of(context)!.sharedRideSeats, numeric: true),
+              field(fareEdit, AppLocalizations.of(context)!.driverFarePerSeatMinor, numeric: true),
+              OutlinedButton.icon(
+                onPressed: saving ? null : () async {
+                  final selected = await showDatePicker(
+                    context: dialogContext,
+                    initialDate: departureEdit,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 180)),
+                  );
+                  if (selected != null) setDialogState(() => departureEdit = DateTime(
+                    selected.year, selected.month, selected.day, departureEdit.hour, departureEdit.minute,
+                  ));
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: Text('${AppLocalizations.of(context)!.sharedRideDepartureWindow}: ${_dateTime(departureEdit.toIso8601String())}'),
+              ),
+            ])),
+            actions: [
+              TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false), child: Text(AppLocalizations.of(context)!.cancelLabel)),
+              FilledButton(
+                onPressed: saving ? null : () async {
+                  setDialogState(() => saving = true);
+                  try {
+                    await widget.api.updateSharedRide(ride['id'].toString(), {
+                      'origin_label': originEdit.text.trim(),
+                      'destination_label': destinationEdit.text.trim(),
+                      'origin_latitude': double.parse(originLatEdit.text),
+                      'origin_longitude': double.parse(originLonEdit.text),
+                      'destination_latitude': double.parse(destinationLatEdit.text),
+                      'destination_longitude': double.parse(destinationLonEdit.text),
+                      'departure_at': departureEdit.toUtc().toIso8601String(),
+                      'available_seats': int.parse(seatsEdit.text),
+                      'fare_per_seat_minor': int.parse(fareEdit.text),
+                    });
+                    if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                  } catch (e) {
+                    if (dialogContext.mounted) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(widget.api.errorMessage(e))));
+                    }
+                  } finally {
+                    if (dialogContext.mounted) setDialogState(() => saving = false);
+                  }
+                },
+                child: Text(saving ? AppLocalizations.of(context)!.loadingLabel : AppLocalizations.of(context)!.saveLabel),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (saved == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSharedRideUpdated)));
+        await refresh();
+      }
+    } finally {
+      originEdit.dispose(); destinationEdit.dispose(); originLatEdit.dispose(); originLonEdit.dispose();
+      destinationLatEdit.dispose(); destinationLonEdit.dispose(); seatsEdit.dispose(); fareEdit.dispose();
+    }
+  }
+
   Future<void> showRequests(Map<String,dynamic> ride) async {
     try {
       final items=await widget.api.sharedRideRequests(ride['id'].toString());
@@ -727,7 +812,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
             title:Text('${ride['origin_label']} → ${ride['destination_label']}'),
             subtitle:Text('${_dateTime(ride['departure_at'])}\n${ride['seats_remaining']} / ${ride['available_seats']} • ${ride['status']}'),
             isThreeLine:true,
-            trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='requests'){await showRequests(ride);}else if(v=='cancel'){try{await widget.api.cancelSharedRide(ride['id'].toString());await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e))));}}},itemBuilder:(_)=>[PopupMenuItem(value:'requests',child:Text(l.driverSharedRideRequests)),PopupMenuItem(value:'cancel',child:Text(l.cancelLabel))]),
+            trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='requests'){await showRequests(ride);}else if(v=='edit'){await editRide(ride);}else if(v=='cancel'){try{await widget.api.cancelSharedRide(ride['id'].toString());await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(widget.api.errorMessage(e))));}}},itemBuilder:(_)=>[PopupMenuItem(value:'requests',child:Text(l.driverSharedRideRequests)),if(ride['status']=='published') PopupMenuItem(value:'edit',child:Text(l.driverEditSharedRide)),if(ride['status']=='published') PopupMenuItem(value:'cancel',child:Text(l.cancelLabel))]),
           ));}).toList());
         })
       ]));
