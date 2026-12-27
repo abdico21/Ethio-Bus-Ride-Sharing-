@@ -19,6 +19,17 @@ android_ns = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", android_ns)
 tree = ET.parse(manifest)
 xml_root = tree.getroot()
+
+# Driver live trip sharing is foreground-only; request precise and approximate
+# location access without introducing background tracking permission.
+for permission in ("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"):
+    present = any(
+        node.get(f"{{{android_ns}}}name") == permission
+        for node in xml_root.findall("./uses-permission")
+    )
+    if not present:
+        xml_root.insert(0, ET.Element("uses-permission", {f"{{{android_ns}}}name": permission}))
+
 activity = next(
     (node for node in xml_root.findall(".//activity")
      if node.get(f"{{{android_ns}}}name", "").endswith("MainActivity")),
