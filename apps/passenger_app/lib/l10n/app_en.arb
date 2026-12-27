@@ -344,7 +344,7 @@
   "noRideRequests": "You have no shared-ride requests.",
   "chooseDestinationOnMap": "Choose destination on map",
   "sharedRidePickupGps": "Pickup GPS: {coordinates}",
-  "walletTransferSteps": "1. Transfer the amount to the receiving account below. 2. Return here and enter the transaction reference provided by your bank. 3. Attach your receipt. Your wallet will remain pending until staff independently confirm that the money arrived.",
+  "walletTransferSteps": "1. Transfer the amount to the receiving account below. 2. Return here and enter the transaction reference provided by your bank. 3. You may optionally attach your receipt. Your wallet will remain pending until staff independently confirm that the money arrived.",
   "walletReceivingBank": "Receiving bank",
   "walletBankTransactionReference": "Bank transaction reference",
   "walletBankTransactionReferenceHelp": "Enter the transaction ID/reference from your bank receipt, not the receiving account number.",
@@ -354,5 +354,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "walletReceivingAccountNumber": "Receiving bank account number",
+  "walletReceivingAccountName": "Receiving account name"
 }
