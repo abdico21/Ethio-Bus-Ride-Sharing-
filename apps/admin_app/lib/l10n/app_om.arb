@@ -375,5 +375,6 @@
   "sharedRideTryAgain": "Irra deebi'ii yaali",
   "sharedRideEmpty": "Ammaaf imalli waliinii hin maxxanfamne.",
   "sharedRideStatusPublished": "Maxxanfameera",
-  "sharedRideStatusCancelled": "Haqameera"
+  "sharedRideStatusCancelled": "Haqameera",
+  "adminEditCity": "Magaalaa gulaali"
 }
