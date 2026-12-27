@@ -257,5 +257,7 @@
   "sharedRideFare": "Qiime",
   "sharedRideLoadError": "Lama soo rari karin safarrada wadaagga ah",
   "sharedRideTryAgain": "Mar kale isku day",
-  "sharedRideEmpty": "Weli lama daabicin safar wadaag ah."
+  "sharedRideEmpty": "Weli lama daabicin safar wadaag ah.",
+  "sharedRideStatusPublished": "La daabacay",
+  "sharedRideStatusCancelled": "La joojiyay"
 }
