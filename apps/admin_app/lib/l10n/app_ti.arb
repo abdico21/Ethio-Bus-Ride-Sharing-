@@ -380,5 +380,6 @@
   "adminLocationType": "ዓይነት ቦታ",
   "adminLocationTypeCity": "ከተማ",
   "adminLocationTypeTown": "ንኡስ ከተማ",
-  "adminLocationTypeUnspecified": "ዘይተመደበ"
+  "adminLocationTypeUnspecified": "ዘይተመደበ",
+  "adminLocationTypeAll": "ኩሎም ዓይነታት"
 }
