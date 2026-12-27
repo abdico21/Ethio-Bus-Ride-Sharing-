@@ -259,11 +259,6 @@ async def review_wallet_deposit(
             raise HTTPException(409, "Wallet deposit has already been reviewed")
 
         if payload.action == "approve":
-            if not deposit["proof_object_path"]:
-                raise HTTPException(
-                    409,
-                    "A transfer receipt must be attached before wallet credit can be approved",
-                )
             if not payload.review_note or len(payload.review_note.strip()) < 8:
                 raise HTTPException(
                     422,
