@@ -18,7 +18,8 @@ api_router.include_router(phone_verification.router, prefix="/admin/phone-verifi
 api_router.include_router(operator_applications.router, prefix="/operator-applications", tags=["operator applications"])
 api_router.include_router(driver_applications.router, prefix="/driver-applications", tags=["driver applications"])
 
-api_router.include_router(bookings.router, prefix="/bookings", tags=["bookings"])\napi_router.include_router(shared_rides.router, prefix="/shared-rides", tags=["shared rides"])
+api_router.include_router(bookings.router, prefix="/bookings", tags=["bookings"])
+api_router.include_router(shared_rides.router, prefix="/shared-rides", tags=["shared rides"])
 api_router.include_router(call_center.router, prefix="/call-center", tags=["call-center assistance"])
 api_router.include_router(tickets.router, prefix="/tickets", tags=["tickets"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
