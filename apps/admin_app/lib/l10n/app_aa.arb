@@ -380,5 +380,6 @@
   "adminLocationType": "Maqaaneh caddo",
   "adminLocationTypeCity": "Magaala",
   "adminLocationTypeTown": "Magaala caddo",
-  "adminLocationTypeUnspecified": "Maqaaneh ma tatribe"
+  "adminLocationTypeUnspecified": "Maqaaneh ma tatribe",
+  "adminLocationTypeAll": "Maqaaneyti inkih"
 }
