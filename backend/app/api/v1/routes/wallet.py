@@ -244,7 +244,7 @@ async def review_wallet_deposit(
     try:
         result = await session.execute(text("""
             select id::text as id, passenger_user_id::text as passenger_user_id,
-                   amount_minor, currency, status
+                   amount_minor, currency, status, proof_object_path
             from public.wallet_deposit_requests
             where id = :id
             for update
@@ -259,6 +259,16 @@ async def review_wallet_deposit(
             raise HTTPException(409, "Wallet deposit has already been reviewed")
 
         if payload.action == "approve":
+            if not deposit["proof_object_path"]:
+                raise HTTPException(
+                    409,
+                    "A transfer receipt must be attached before wallet credit can be approved",
+                )
+            if not payload.review_note or len(payload.review_note.strip()) < 8:
+                raise HTTPException(
+                    422,
+                    "Record the independent bank-statement verification in the review note",
+                )
             customer = await _customer_wallet(session, deposit["passenger_user_id"])
             clearing = await _system_wallet(session)
             journal = await session.execute(text("""
