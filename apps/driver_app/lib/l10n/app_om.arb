@@ -166,5 +166,6 @@
   "sharedRideDepartureWindow": "Guyyaa ka'umsaa",
   "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru.",
   "driverEditSharedRide": "Imala waliin qoodamu gulaali",
-  "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera."
+  "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera.",
+  "gpsSharingActive": "Bakka jirtan yeroo ammaa imaltoota imala kanaa waliin qoodamaa jira."
 }
