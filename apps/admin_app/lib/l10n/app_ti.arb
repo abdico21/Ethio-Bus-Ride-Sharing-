@@ -373,5 +373,7 @@
   "sharedRideFare": "ክፍሊት",
   "sharedRideLoadError": "ሓባራዊ ጉዕዞታት ምጽዓን ኣይተኻእለን",
   "sharedRideTryAgain": "እንደገና ፈትን",
-  "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።"
+  "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።",
+  "sharedRideStatusPublished": "ተሓቲሙ",
+  "sharedRideStatusCancelled": "ተሰሪዙ"
 }
