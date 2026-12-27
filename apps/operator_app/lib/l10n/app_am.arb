@@ -257,5 +257,7 @@
   "sharedRideFare": "ዋጋ",
   "sharedRideLoadError": "የጋራ ጉዞዎችን መጫን አልተቻለም",
   "sharedRideTryAgain": "እንደገና ይሞክሩ",
-  "sharedRideEmpty": "እስካሁን ምንም የጋራ ጉዞ አልታተመም።"
+  "sharedRideEmpty": "እስካሁን ምንም የጋራ ጉዞ አልታተመም።",
+  "sharedRideStatusPublished": "ታትሟል",
+  "sharedRideStatusCancelled": "ተሰርዟል"
 }
