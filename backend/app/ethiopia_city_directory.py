@@ -39,7 +39,7 @@ ETHIOPIA_CITIES = (
     ("Bedele", "Oromia", False),
     ("Nejo", "Oromia", False),
     ("Bedessa", "Oromia", False),
-    ("Ginچی", "Oromia", False),
+    ("Ginchi", "Oromia", False),
     ("Bekoji", "Oromia", False),
     ("Babile", "Oromia", False),
     ("Yabelo", "Oromia", False),
