@@ -167,5 +167,6 @@
   "driverNoEligibleSharedRideVehicles": "Konkolaataan mirkanaa'e herrega keetti ramadame hin jiru.",
   "driverEditSharedRide": "Imala waliin qoodamu gulaali",
   "driverSharedRideUpdated": "Imalli waliin qoodamu haaromfameera.",
-  "gpsSharingActive": "Bakka jirtan yeroo ammaa imaltoota imala kanaa waliin qoodamaa jira."
+  "gpsSharingActive": "Bakka jirtan yeroo ammaa imaltoota imala kanaa waliin qoodamaa jira.",
+  "driverSelectSharedRideCities": "Magaalaa ka'umsaa fi ga'umsaa filadhu."
 }
