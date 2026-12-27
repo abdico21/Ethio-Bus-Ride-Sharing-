@@ -1692,8 +1692,8 @@ class _WalletPageState extends State<WalletPage> {
           const SizedBox(height: 12),
           Align(alignment: Alignment.centerLeft, child: Text(AppLocalizations.of(context)!.walletReceivingBank, style: const TextStyle(fontWeight: FontWeight.bold))),
           Align(alignment: Alignment.centerLeft, child: Text(receiving['bank_name']?.toString() ?? '—')),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank Account: ${receiving['account_number'] ?? '—'}')),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Account Name: ${receiving['account_name'] ?? '—'}')),
+          Align(alignment: Alignment.centerLeft, child: Text('${AppLocalizations.of(context)!.walletReceivingAccountNumber}: ${receiving['account_number'] ?? '—'}')),
+          Align(alignment: Alignment.centerLeft, child: Text('${AppLocalizations.of(context)!.walletReceivingAccountName}: ${receiving['account_name'] ?? '—'}')),
           const Divider(height: 24),
           TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
           TextFormField(
