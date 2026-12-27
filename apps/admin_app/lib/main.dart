@@ -849,7 +849,12 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
     await Future.wait([c, s]);
   }
   String locationTypeLabel(String value) => switch (value) {
-    'city' => AppLocalizations.of(context)!.adminLocationTypeCity,\n    'town' => AppLocalizations.of(context)!.adminLocationTypeTown,\n    _ => AppLocalizations.of(context)!.adminLocationTypeUnspecified,\n  };\n\n  Future<void> seedDirectory() async {
+    'city' => AppLocalizations.of(context)!.adminLocationTypeCity,
+    'town' => AppLocalizations.of(context)!.adminLocationTypeTown,
+    _ => AppLocalizations.of(context)!.adminLocationTypeUnspecified,
+  };
+
+  Future<void> seedDirectory() async {
     try {
       final result = await widget.api.seedEthiopiaCityDirectory();
       await refresh();
