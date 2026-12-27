@@ -132,8 +132,36 @@
   "driverNoMessagesYet": "No messages yet.",
   "driverWriteTripMessage": "Write a trip message",
   "driverTripStatusUpdated": "Trip status updated to {status}",
-  "@driverTripStatusUpdated": {"placeholders": {"status": {"type": "String"}}},
+  "@driverTripStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "driverOfflineScanWarning": "Offline scans are never accepted. Server confirmation is required for boarding.",
   "driverReportsLoadError": "Could not load reports: {error}",
-  "@driverReportsLoadError": {"placeholders": {"error": {"type": "String"}}}
+  "@driverReportsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSharedRides": "Shared rides",
+  "driverPublishSharedRide": "Publish a shared ride",
+  "driverVerifiedVehicleId": "Verified vehicle ID",
+  "driverFarePerSeatMinor": "Fare per seat (minor ETB units)",
+  "driverSharedRidePublished": "Shared ride published.",
+  "driverSharedRideRequests": "Passenger requests",
+  "driverNoSharedRideRequests": "No passenger requests yet.",
+  "driverNoSharedRides": "You have not published any shared rides.",
+  "sharedRideOrigin": "Origin",
+  "sharedRideDestination": "Destination",
+  "sharedRideOriginLatitude": "Origin latitude",
+  "sharedRideOriginLongitude": "Origin longitude",
+  "sharedRideDestinationLatitude": "Destination latitude",
+  "sharedRideDestinationLongitude": "Destination longitude",
+  "sharedRideSeats": "Available seats",
+  "sharedRideDepartureWindow": "Departure date"
 }
