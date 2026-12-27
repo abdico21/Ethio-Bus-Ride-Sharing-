@@ -553,6 +553,37 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
   List<dynamic> results = [], requests = [];
   String? error;
   @override void dispose() { originLat.dispose(); originLon.dispose(); destLat.dispose(); destLon.dispose(); pickup.dispose(); dropoff.dispose(); super.dispose(); }
+  Future<void> useCurrentLocation() async {
+    setState(() { busy = true; error = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        originLat.text = position.latitude.toStringAsFixed(6);
+        originLon.text = position.longitude.toStringAsFixed(6);
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> search() async {
     setState(() { busy = true; error = null; });
     try {
@@ -595,6 +626,11 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       ])),
       if (!showRequests) Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
         Text(l.sharedRideOrigin, style: Theme.of(context).textTheme.titleMedium),
+        OutlinedButton.icon(
+          onPressed: busy ? null : useCurrentLocation,
+          icon: const Icon(Icons.my_location),
+          label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
+        ),
         coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
         Text(l.sharedRideDestination, style: Theme.of(context).textTheme.titleMedium),
         coordField(destLat, l.sharedRideDestinationLatitude), coordField(destLon, l.sharedRideDestinationLongitude),
