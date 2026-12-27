@@ -878,6 +878,7 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
   bool sharingLocation = false;
+  bool _locationStartInProgress = false;
   bool _locationUpdateInProgress = false;
   Timer? _locationTimer;
 
@@ -912,19 +913,36 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
       throw Exception('Location permission is required to share the trip location.');
     }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
+    } on TimeoutException {
+      // A recent cached fix keeps the driver from waiting indefinitely for a new GPS fix.
+      final cached = await Geolocator.getLastKnownPosition();
+      if (cached != null &&
+          DateTime.now().difference(cached.timestamp).abs() <= const Duration(minutes: 2)) {
+        return cached;
+      }
+      rethrow;
+    }
   }
 
   Future<void> startLocationSharing() async {
-    if (sharingLocation) return;
+    if (sharingLocation || _locationStartInProgress) return;
+    setState(() => _locationStartInProgress = true);
     try {
       final position = await _readCurrentGps();
-      await widget.api.reportDriverLocation('${widget.trip['id']}', position);
+      try {
+        await widget.api.reportDriverLocation('${widget.trip['id']}', position);
+      } on DioException catch (error) {
+        // The API may already have a point from this same trip within its 5-second
+        // anti-spam window. That means tracking is already fresh, not that GPS failed.
+        if (error.response?.statusCode != 429) rethrow;
+      }
       if (!mounted) return;
       setState(() => sharingLocation = true);
       _locationTimer?.cancel();
@@ -937,6 +955,8 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
           SnackBar(content: Text(widget.api.errorMessage(error))),
         );
       }
+    } finally {
+      if (mounted) setState(() => _locationStartInProgress = false);
     }
   }
 
@@ -947,6 +967,13 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
       final latest = await _readCurrentGps();
       if (!mounted || !sharingLocation) return;
       await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 429 && mounted) {
+        stopLocationSharing();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
+      }
     } catch (error) {
       if (mounted) {
         stopLocationSharing();
@@ -1090,10 +1117,14 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
                             ? AppLocalizations.of(context)!.gpsSharingActive
                             : AppLocalizations.of(context)!.gpsWaiting),
                         trailing: FilledButton.tonal(
-                          onPressed: sharingLocation ? stopLocationSharing : startLocationSharing,
-                          child: Text(sharingLocation
-                              ? AppLocalizations.of(context)!.cancelLabel
-                              : AppLocalizations.of(context)!.retryGps),
+                          onPressed: _locationStartInProgress
+                              ? null
+                              : sharingLocation ? stopLocationSharing : startLocationSharing,
+                          child: Text(_locationStartInProgress
+                              ? 'Getting GPS…'
+                              : sharingLocation
+                                  ? AppLocalizations.of(context)!.cancelLabel
+                                  : AppLocalizations.of(context)!.retryGps),
                         ),
                       ),
                     ),
