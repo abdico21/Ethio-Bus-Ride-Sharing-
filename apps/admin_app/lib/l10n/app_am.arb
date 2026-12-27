@@ -383,5 +383,7 @@
   "adminLocationTypeUnspecified": "ያልተመደበ",
   "adminLocationTypeAll": "ሁሉም ዓይነቶች",
   "adminSearchCityOrRegion": "ከተማ ወይም ክልል ፈልግ",
-  "adminLoadEthiopiaCityDirectory": "የኢትዮጵያ የከተሞች ዝርዝር ጫን (126 ከተሞች)"
+  "adminLoadEthiopiaCityDirectory": "የኢትዮጵያ የከተሞች ዝርዝር ጫን (126 ከተሞች)",
+  "walletDepositIndependentVerificationInstruction": "ከማስገባትዎ በፊት የተቀባዩን የባንክ ሂሳብ መግለጫ በተናጠል ያረጋግጡ። የማስረጃ ምስል ወይም ማጣቀሻ ብቻውን ገንዘቡ መድረሱን አያረጋግጥም። የባንክ ማረጋገጫዎን ከታች ባለው ማስታወሻ ይመዝግቡ።",
+  "walletDepositIndependentVerificationRequired": "ገንዘቡ ወደ ተቀባዩ የባንክ ሂሳብ መድረሱን በተናጠል እንዴት እንዳረጋገጡ ይመዝግቡ።"
 }
