@@ -854,6 +854,7 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
   }
   Future<void> addCity() async {
     final name = TextEditingController();
+    final country = TextEditingController(text: 'ET');
     String? region = regions.first;
     final formKey = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
