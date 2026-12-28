@@ -631,7 +631,9 @@ class _DriverHomePageState extends State<DriverHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
-          IconButton(tooltip: _gpsBusy ? AppLocalizations.of(context)!.gpsGettingLocation : AppLocalizations.of(context)!.attachCurrentGps,
+          IconButton(tooltip: _gpsBusy ? AppLocalizations.of(context)!.gpsGettingLocation : (_homeGpsPosition == null
+              ? AppLocalizations.of(context)!.attachCurrentGps
+              : '${_homeGpsPosition!.latitude.toStringAsFixed(5)}, ${_homeGpsPosition!.longitude.toStringAsFixed(5)}'),
             icon: _gpsBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.gps_fixed),
             onPressed: _gpsBusy ? null : _getHomeGps),
           IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
