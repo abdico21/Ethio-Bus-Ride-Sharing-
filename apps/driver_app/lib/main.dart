@@ -573,12 +573,12 @@ class _DriverHomePageState extends State<DriverHomePage> {
     setState(() => _gpsBusy = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('Location services are turned off. Enable GPS and try again.');
+        throw Exception(AppLocalizations.of(context)!.gpsWaiting);
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission was not granted. Allow location access and retry.');
+        throw Exception(AppLocalizations.of(context)!.gpsWaiting);
       }
       Position position;
       try {
@@ -632,7 +632,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
           IconButton(tooltip: _gpsBusy ? AppLocalizations.of(context)!.gpsGettingLocation : AppLocalizations.of(context)!.attachCurrentGps,
-            icon: _gpsBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_homeGpsPosition == null ? Icons.gps_fixed : Icons.gps_not_fixed),
+            icon: _gpsBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.gps_fixed),
             onPressed: _gpsBusy ? null : _getHomeGps),
           IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
           IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
