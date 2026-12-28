@@ -565,7 +565,40 @@ class _DriverHomePageState extends State<DriverHomePage> {
   final api = ApiClient();
   late Future<List<Map<String, dynamic>>> future = api.trips();
   StreamSubscription<String>? _pushTokenSubscription;
+  bool _gpsBusy = false;
+  Position? _homeGpsPosition;
   @override void initState() { super.initState(); _setupPush(); }
+  Future<void> _getHomeGps() async {
+    if (_gpsBusy) return;
+    setState(() => _gpsBusy = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(AppLocalizations.of(context)!.gpsWaiting);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception(AppLocalizations.of(context)!.gpsWaiting);
+      }
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)));
+      } on TimeoutException {
+        final cached = await Geolocator.getLastKnownPosition();
+        if (cached == null || DateTime.now().difference(cached.timestamp).abs() > const Duration(minutes: 2)) rethrow;
+        position = cached;
+      }
+      if (!mounted) return;
+      setState(() => _homeGpsPosition = position);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _gpsBusy = false);
+    }
+  }
   Future<void> _setupPush() async {
     try {
       final messaging = FirebaseMessaging.instance;
@@ -598,6 +631,11 @@ class _DriverHomePageState extends State<DriverHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
+          IconButton(tooltip: _gpsBusy ? AppLocalizations.of(context)!.gpsGettingLocation : (_homeGpsPosition == null
+              ? AppLocalizations.of(context)!.attachCurrentGps
+              : '${_homeGpsPosition!.latitude.toStringAsFixed(5)}, ${_homeGpsPosition!.longitude.toStringAsFixed(5)}'),
+            icon: _gpsBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.gps_fixed),
+            onPressed: _gpsBusy ? null : _getHomeGps),
           IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
           IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
           IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
