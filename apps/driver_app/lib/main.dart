@@ -994,7 +994,7 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
               if (sharedDestinationLatitude != null && sharedDestinationLongitude != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text('${l.sharedRideDestinationLatitude}: ${sharedDestinationLatitude!.toStringAsFixed(6)}, ${l.sharedRideDestinationLongitude!.toStringAsFixed(6)}'),
+                  child: Text('${l.sharedRideDestinationLatitude}: ${sharedDestinationLatitude!.toStringAsFixed(6)}, ${sharedDestinationLongitude!.toStringAsFixed(6)}'),
                 ),
             ],
           ),
