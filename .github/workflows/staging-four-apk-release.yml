@@ -278,7 +278,7 @@ jobs:
             "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
             "$build_tools/apksigner" verify --verbose "$apk"
             if [[ "$folder" == "ethio-bus-passenger-staging-v2" || "$folder" == "ethio-bus-driver-staging-v2" ]]; then
-              permissions="$(\"$build_tools/aapt\" dump permissions "$apk")"
+                            permissions="$("$build_tools/aapt" dump permissions "$apk")"
               for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION; do
                 if ! grep -Fq "uses-permission: name='$permission'" <<<"$permissions"; then
                   echo "::error::Missing GPS permission in $folder APK: $permission"
