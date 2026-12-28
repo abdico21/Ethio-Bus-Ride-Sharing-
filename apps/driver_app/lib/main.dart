@@ -696,10 +696,125 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
   late Future<List<dynamic>> vehicleFuture = widget.api.sharedRideVehicles();
   late Future<List<dynamic>> cityFuture = widget.api.cities();
   String? selectedVehicleId, selectedOriginCity, selectedDestinationCity;
+  double? sharedOriginLatitude, sharedOriginLongitude, sharedDestinationLatitude, sharedDestinationLongitude;
   final vehicle = TextEditingController(), origin = TextEditingController(), destination = TextEditingController();
   final seats = TextEditingController(text: '3'), fare = TextEditingController(text: '0');
   DateTime departure = DateTime.now().add(const Duration(days: 1));
   bool busy = false;
+
+  Future<Position> _readSharedRideGps() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception(AppLocalizations.of(context)!.gpsWaiting);
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      throw Exception(AppLocalizations.of(context)!.gpsWaiting);
+    }
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
+    } on TimeoutException {
+      final cached = await Geolocator.getLastKnownPosition();
+      if (cached != null &&
+          DateTime.now().difference(cached.timestamp).inMilliseconds.abs() <=
+              const Duration(minutes: 2).inMilliseconds) {
+        return cached;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> attachSharedRideOriginGps() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final position = await _readSharedRideGps();
+      if (!mounted) return;
+      setState(() {
+        sharedOriginLatitude = position.latitude;
+        sharedOriginLongitude = position.longitude;
+      });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.api.errorMessage(e))),
+      );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> chooseSharedRideDestination() async {
+    if (sharedOriginLatitude == null || sharedOriginLongitude == null) {
+      await attachSharedRideOriginGps();
+    }
+    if (!mounted || sharedOriginLatitude == null || sharedOriginLongitude == null) return;
+    final originPoint = LatLng(sharedOriginLatitude!, sharedOriginLongitude!);
+    var selected = originPoint;
+    final point = await showModalBottomSheet<LatLng>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * 0.72,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(AppLocalizations.of(sheetContext)!.sharedRideDestination,
+                    style: Theme.of(sheetContext).textTheme.titleMedium),
+              ),
+              Expanded(child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: originPoint,
+                  initialZoom: 12,
+                  onTap: (_, point) => setSheetState(() => selected = point),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'et.ethiobus.staging.driver',
+                  ),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: selected,
+                      width: 44,
+                      height: 44,
+                      child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                    ),
+                  ]),
+                  RichAttributionWidget(
+                    attributions: [TextSourceAttribution('© OpenStreetMap contributors', onTap: () {})],
+                  ),
+                ],
+              )),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext, selected),
+                    child: Text(AppLocalizations.of(sheetContext)!.saveLabel),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (point != null && mounted) {
+      setState(() {
+        sharedDestinationLatitude = point.latitude;
+        sharedDestinationLongitude = point.longitude;
+      });
+    }
+  }
+
   Future<void> refresh() async { final next=widget.api.mySharedRides(); setState(()=>future=next); await next; }
   @override void dispose() { for(final c in [vehicle,origin,destination,seats,fare]) { c.dispose(); } super.dispose(); }
   Future<void> publish() async {
@@ -712,7 +827,14 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
       await widget.api.publishSharedRide({
         'vehicle_id': (selectedVehicleId ?? vehicle.text).trim(), 'origin_label': selectedOriginCity!, 'destination_label': selectedDestinationCity!,
         'departure_at': departure.toUtc().toIso8601String(), 'available_seats': int.parse(seats.text),
-        'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB'
+        'fare_per_seat_minor': int.parse(fare.text), 'currency': 'ETB',
+        if (sharedOriginLatitude != null && sharedOriginLongitude != null &&
+            sharedDestinationLatitude != null && sharedDestinationLongitude != null) ...{
+          'origin_latitude': sharedOriginLatitude,
+          'origin_longitude': sharedOriginLongitude,
+          'destination_latitude': sharedDestinationLatitude,
+          'destination_longitude': sharedDestinationLongitude,
+        }
       });
       if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.driverSharedRidePublished)));
@@ -851,6 +973,31 @@ class _DriverSharedRidesPageState extends State<DriverSharedRidesPage> {
               const SizedBox(height:8),
             ]);
           }),
+          ExpansionTile(
+            title: Text(l.attachCurrentGps),
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy ? null : attachSharedRideOriginGps,
+                icon: const Icon(Icons.my_location),
+                label: Text(busy ? l.gpsGettingLocation : l.attachCurrentGps),
+              ),
+              if (sharedOriginLatitude != null && sharedOriginLongitude != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text('${l.sharedRideOriginLatitude}: ${sharedOriginLatitude!.toStringAsFixed(6)}, ${l.sharedRideOriginLongitude}: ${sharedOriginLongitude!.toStringAsFixed(6)}'),
+                ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : chooseSharedRideDestination,
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l.sharedRideDestination),
+              ),
+              if (sharedDestinationLatitude != null && sharedDestinationLongitude != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('${l.sharedRideDestinationLatitude}: ${sharedDestinationLatitude!.toStringAsFixed(6)}, ${sharedDestinationLongitude!.toStringAsFixed(6)}'),
+                ),
+            ],
+          ),
           field(seats,l.sharedRideSeats,numeric:true),field(fare,l.driverFarePerSeatMinor,numeric:true),
           OutlinedButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:departure,firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:180)));if(d!=null&&mounted)setState(()=>departure=DateTime(d.year,d.month,d.day,departure.hour,departure.minute));},icon:const Icon(Icons.calendar_month),label:Text('${l.sharedRideDepartureWindow}: ${_dateTime(departure.toIso8601String())}')),
           FilledButton(onPressed:busy?null:publish,child:Text(busy?l.loadingLabel:l.driverPublishSharedRide))
