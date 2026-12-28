@@ -521,8 +521,48 @@ class TripsPage extends StatefulWidget { const TripsPage({super.key, required th
 class _TripsPageState extends State<TripsPage> {
   late Future<List<dynamic>> cityFuture = widget.api.cities(); Future<List<dynamic>>? tripFuture;
   int? originId, destinationId;
+  Position? _pickupPosition;
+  bool _gpsBusy = false;
+  String? _gpsError;
   void search() => setState(() => tripFuture = widget.api.trips(origin: originId, destination: destinationId));
+  Future<void> _usePickupGps() async {
+    setState(() { _gpsBusy = true; _gpsError = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
+      }
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)));
+      } on TimeoutException {
+        final cached = await Geolocator.getLastKnownPosition();
+        if (cached == null || DateTime.now().difference(cached.timestamp).abs() > const Duration(minutes: 2)) rethrow;
+        position = cached;
+      }
+      if (mounted) setState(() => _pickupPosition = position);
+    } catch (error) {
+      if (mounted) setState(() => _gpsError = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _gpsBusy = false);
+    }
+  }
   @override Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      OutlinedButton.icon(
+        onPressed: _gpsBusy ? null : _usePickupGps,
+        icon: _gpsBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
+        label: Text(_gpsBusy ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.attachGpsLocation),
+      ),
+      if (_pickupPosition != null)
+        Text(AppLocalizations.of(context)!.sharedRidePickupGps('${_pickupPosition!.latitude.toStringAsFixed(5)}, ${_pickupPosition!.longitude.toStringAsFixed(5)}')),
+      if (_gpsError != null) Text(_gpsError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+    ])),
     Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: FutureBuilder<List<dynamic>>(future: cityFuture, builder: (context, snapshot) {
       if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadCities}: ${snapshot.error}');
       if (!snapshot.hasData) return const LinearProgressIndicator();
