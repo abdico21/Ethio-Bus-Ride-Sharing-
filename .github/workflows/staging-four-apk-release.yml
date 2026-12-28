@@ -152,6 +152,10 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: flutter create --platforms=android --org et.ethiobus.staging --project-name ${{ matrix.project }} .
 
+      - name: Declare and verify foreground GPS permissions
+        if: matrix.app == 'passenger' || matrix.app == 'driver'
+        run: python3 .github/scripts/patch_android_location_permissions.py "${{ matrix.path }}/android/app"
+
       - name: Install ImageMagick for launcher icon rendering
         run: |
           set -euo pipefail
@@ -273,6 +277,16 @@ jobs:
             apk="${matches[0]}"
             "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
             "$build_tools/apksigner" verify --verbose "$apk"
+            if [[ "$folder" == "ethio-bus-passenger-staging-v2" || "$folder" == "ethio-bus-driver-staging-v2" ]]; then
+              permissions="$(\"$build_tools/aapt\" dump permissions "$apk")"
+              for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION; do
+                if ! grep -Fq "uses-permission: name='$permission'" <<<"$permissions"; then
+                  echo "::error::Missing GPS permission in $folder APK: $permission"
+                  exit 1
+                fi
+              done
+              echo "Verified foreground GPS permissions in $folder APK."
+            fi
             actual="$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
             if [[ "$actual" != "${expected[$folder]}" ]]; then
               echo "::error::Unexpected package ID for $folder: ${actual:-missing}; expected ${expected[$folder]}"
