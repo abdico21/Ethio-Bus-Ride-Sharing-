@@ -342,5 +342,19 @@
   "sharedRideRequestSent": "የመቀመጫ ጥያቄዎ ተልኳል።",
   "sharedRidePickupDropoffRequired": "የመውሰጃና የማውረጃ ቦታዎችን ያስገቡ።",
   "noRideRequests": "የጋራ ጉዞ ጥያቄ የለዎትም።",
-  "chooseDestinationOnMap": "መድረሻን በካርታ ይምረጡ"
+  "chooseDestinationOnMap": "መድረሻን በካርታ ይምረጡ",
+  "sharedRidePickupGps": "የመነሻ GPS: {coordinates}",
+  "walletTransferSteps": "1. ገንዘቡን ከታች ወዳለው የተቀባይ የባንክ ሂሳብ ያስተላልፉ። 2. ወደዚህ ተመልሰው ባንክዎ የሰጠውን የግብይት ማጣቀሻ ያስገቡ። 3. ካለዎት የደረሰኝዎን ምስል እንደ አማራጭ ያያይዙ። ሰራተኞች ገንዘቡ መድረሱን በራሳቸው እስኪያረጋግጡ ድረስ የኪስ ቦርሳዎ በትግበራ ሁኔታ ይቆያል።",
+  "walletReceivingBank": "የተቀባይ ባንክ",
+  "walletBankTransactionReference": "የባንክ ግብይት ማጣቀሻ",
+  "walletBankTransactionReferenceHelp": "በባንክ ደረሰኝዎ ላይ ያለውን የግብይት መለያ/ማጣቀሻ ያስገቡ፤ የተቀባይ ሂሳብ ቁጥርን አይደለም።",
+  "@sharedRidePickupGps": {
+    "placeholders": {
+      "coordinates": {
+        "type": "String"
+      }
+    }
+  },
+  "walletReceivingAccountNumber": "የተቀባይ ባንክ ሂሳብ ቁጥር",
+  "walletReceivingAccountName": "የተቀባይ ሂሳብ ስም"
 }

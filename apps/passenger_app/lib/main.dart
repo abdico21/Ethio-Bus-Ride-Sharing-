@@ -573,12 +573,24 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 30),
+          ),
+        );
+      } on TimeoutException {
+        // Reuse a recent device fix when GPS cannot obtain a fresh fix in time.
+        final cached = await Geolocator.getLastKnownPosition();
+        if (cached == null ||
+            DateTime.now().difference(cached.timestamp).inMilliseconds.abs() >
+                const Duration(minutes: 2).inMilliseconds) {
+          rethrow;
+        }
+        position = cached;
+      }
       if (!mounted) return;
       setState(() {
         originLat.text = position.latitude.toStringAsFixed(6);
@@ -630,6 +642,11 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
                       child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
                     ),
                   ]),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
+                    ],
+                  ),
                 ],
               )),
               Padding(
@@ -693,10 +710,6 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       await loadRequests();
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
-  Widget coordField(TextEditingController c, String label) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())));
   @override Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return Column(children: [
@@ -739,7 +752,14 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
               icon: const Icon(Icons.my_location),
               label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
             ),
-            coordField(originLat, l.sharedRideOriginLatitude), coordField(originLon, l.sharedRideOriginLongitude),
+            if (originLat.text.isNotEmpty && originLon.text.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Text(
+                  AppLocalizations.of(context)!.sharedRidePickupGps('${originLat.text}, ${originLon.text}'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             OutlinedButton.icon(
               onPressed: busy ? null : chooseDestinationOnMap,
               icon: const Icon(Icons.map_outlined),
@@ -1662,11 +1682,18 @@ class _WalletPageState extends State<WalletPage> {
         key: formKey,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(AppLocalizations.of(context)!.walletDepositVerificationNotice),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              AppLocalizations.of(context)!.walletTransferSteps,
+            ),
+          ),
           const SizedBox(height: 12),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank', style: const TextStyle(fontWeight: FontWeight.bold))),
+          Align(alignment: Alignment.centerLeft, child: Text(AppLocalizations.of(context)!.walletReceivingBank, style: const TextStyle(fontWeight: FontWeight.bold))),
           Align(alignment: Alignment.centerLeft, child: Text(receiving['bank_name']?.toString() ?? '—')),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Bank Account: ${receiving['account_number'] ?? '—'}')),
-          Align(alignment: Alignment.centerLeft, child: Text('Receiving Account Name: ${receiving['account_name'] ?? '—'}')),
+          Align(alignment: Alignment.centerLeft, child: Text('${AppLocalizations.of(context)!.walletReceivingAccountNumber}: ${receiving['account_number'] ?? '—'}')),
+          Align(alignment: Alignment.centerLeft, child: Text('${AppLocalizations.of(context)!.walletReceivingAccountName}: ${receiving['account_name'] ?? '—'}')),
           const Divider(height: 24),
           TextFormField(controller: bank, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletSenderBank), validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null),
           TextFormField(
@@ -1698,7 +1725,10 @@ class _WalletPageState extends State<WalletPage> {
           ),
           TextFormField(
             controller: reference,
-            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletTransferReference),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.walletBankTransactionReference,
+              helperText: AppLocalizations.of(context)!.walletBankTransactionReferenceHelp,
+            ),
             validator: (v) => (v == null || v.trim().length < 6) ? 'Enter transfer reference' : null,
           ),
         ]),

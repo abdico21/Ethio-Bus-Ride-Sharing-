@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -878,7 +880,10 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
   late Future<Map<String, dynamic>> future = _load();
   bool updating = false;
   bool sharingLocation = false;
+  bool _locationStartInProgress = false;
+  int _locationStartGeneration = 0;
   bool _locationUpdateInProgress = false;
+  Position? _driverMapPosition;
   Timer? _locationTimer;
 
   @override
@@ -889,8 +894,11 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && sharingLocation) {
-      stopLocationSharing();
+    // Android can report "inactive" while a system permission dialog is visible.
+    // Only cancel when the app is actually backgrounded or detached.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _locationStartGeneration++;
+      if (sharingLocation) stopLocationSharing();
     }
   }
 
@@ -912,21 +920,44 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
       throw Exception('Location permission is required to share the trip location.');
     }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
+    } on TimeoutException {
+      // A recent cached fix keeps the driver from waiting indefinitely for a new GPS fix.
+      final cached = await Geolocator.getLastKnownPosition();
+      if (cached != null &&
+          DateTime.now().difference(cached.timestamp).inMilliseconds.abs() <= const Duration(minutes: 2).inMilliseconds) {
+        return cached;
+      }
+      rethrow;
+    }
   }
 
   Future<void> startLocationSharing() async {
-    if (sharingLocation) return;
+    if (sharingLocation || _locationStartInProgress) return;
+    final startGeneration = ++_locationStartGeneration;
+    setState(() => _locationStartInProgress = true);
     try {
       final position = await _readCurrentGps();
-      await widget.api.reportDriverLocation('${widget.trip['id']}', position);
-      if (!mounted) return;
-      setState(() => sharingLocation = true);
+      if (!mounted || startGeneration != _locationStartGeneration) {
+        return;
+      }
+      try {
+        await widget.api.reportDriverLocation('${widget.trip['id']}', position);
+      } on DioException catch (error) {
+        // The API may already have a point from this same trip within its 5-second
+        // anti-spam window. That means tracking is already fresh, not that GPS failed.
+        if (error.response?.statusCode != 429) rethrow;
+      }
+      if (!mounted || startGeneration != _locationStartGeneration) {
+        return;
+      }
+      setState(() { sharingLocation = true; _driverMapPosition = position; });
       _locationTimer?.cancel();
       _locationTimer = Timer.periodic(const Duration(seconds: 20), (_) {
         _sendLocationUpdate();
@@ -937,6 +968,8 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
           SnackBar(content: Text(widget.api.errorMessage(error))),
         );
       }
+    } finally {
+      if (mounted) setState(() => _locationStartInProgress = false);
     }
   }
 
@@ -947,6 +980,14 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
       final latest = await _readCurrentGps();
       if (!mounted || !sharingLocation) return;
       await widget.api.reportDriverLocation('${widget.trip['id']}', latest);
+      if (mounted) setState(() => _driverMapPosition = latest);
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 429 && mounted) {
+        stopLocationSharing();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.api.errorMessage(error))),
+        );
+      }
     } catch (error) {
       if (mounted) {
         stopLocationSharing();
@@ -1078,6 +1119,39 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
                     leading: Icon(Icons.check_circle, color: Colors.green),
                     title: Text(AppLocalizations.of(context)!.thisTripComplete),
                   ),
+                  if (_driverMapPosition != null)
+                    SizedBox(
+                      height: 240,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: FlutterMap(
+                          key: ValueKey(_driverMapPosition!.timestamp),
+                          options: MapOptions(
+                            initialCenter: LatLng(_driverMapPosition!.latitude, _driverMapPosition!.longitude),
+                            initialZoom: 15,
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'et.ethiobus.staging.driver',
+                            ),
+                            MarkerLayer(markers: [
+                              Marker(
+                                point: LatLng(_driverMapPosition!.latitude, _driverMapPosition!.longitude),
+                                width: 48,
+                                height: 48,
+                                child: const Icon(Icons.directions_bus, color: Colors.green, size: 40),
+                              ),
+                            ]),
+                            RichAttributionWidget(
+                              attributions: [
+                                TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (status == 'boarding' || status == 'in_progress')
                     Card(
                       child: ListTile(
@@ -1090,10 +1164,14 @@ class _DriverTripPageState extends State<DriverTripPage> with WidgetsBindingObse
                             ? AppLocalizations.of(context)!.gpsSharingActive
                             : AppLocalizations.of(context)!.gpsWaiting),
                         trailing: FilledButton.tonal(
-                          onPressed: sharingLocation ? stopLocationSharing : startLocationSharing,
-                          child: Text(sharingLocation
-                              ? AppLocalizations.of(context)!.cancelLabel
-                              : AppLocalizations.of(context)!.retryGps),
+                          onPressed: _locationStartInProgress
+                              ? null
+                              : sharingLocation ? stopLocationSharing : startLocationSharing,
+                          child: Text(_locationStartInProgress
+                              ? AppLocalizations.of(context)!.gpsGettingLocation
+                              : sharingLocation
+                                  ? AppLocalizations.of(context)!.cancelLabel
+                                  : AppLocalizations.of(context)!.retryGps),
                         ),
                       ),
                     ),

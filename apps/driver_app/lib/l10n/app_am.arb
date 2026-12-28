@@ -168,5 +168,6 @@
   "driverEditSharedRide": "የጋራ ጉዞን አርትዕ ያድርጉ",
   "driverSharedRideUpdated": "የጋራ ጉዞ ተዘምኗል።",
   "gpsSharingActive": "የቀጥታ አካባቢዎ ለዚህ ጉዞ ከተሳፋሪዎች ጋር እየተጋራ ነው።",
-  "driverSelectSharedRideCities": "የመነሻ እና የመድረሻ ከተማ ይምረጡ።"
+  "driverSelectSharedRideCities": "የመነሻ እና የመድረሻ ከተማ ይምረጡ።",
+  "gpsGettingLocation": "GPS አካባቢን በማግኘት ላይ…"
 }

@@ -259,5 +259,7 @@
   "sharedRideTryAgain": "እንደገና ፈትን",
   "sharedRideEmpty": "ክሳብ ሕጂ ሓባራዊ ጉዕዞ ኣይተሓትመን።",
   "sharedRideStatusPublished": "ተሓቲሙ",
-  "sharedRideStatusCancelled": "ተሰሪዙ"
+  "sharedRideStatusCancelled": "ተሰሪዙ",
+  "walletDepositIndependentVerificationInstruction": "ቅድሚ እቲ ገንዘብ ምእታውኩም፡ ናይቲ ተቐባሊ ባንኪ መግለጺ ሒሳብ ብናጻ ኣረጋግጹ። ስእሊ ወይ መወከሲ ጥራይ ገንዘብ ከምዝበጽሐ ኣየረጋግጽን። ናይ ባንኪ ምርግጋጽኩም ኣብቲ ኣብ ታሕቲ ዘሎ መዘኻኸሪ መዝግቡ።",
+  "walletDepositIndependentVerificationRequired": "ገንዘብ ናብ ሒሳብ ባንኪ ተቐባሊ ከምዝበጽሐ ብናጻ ብኸመይ ከምዘረጋገጽኩም መዝግቡ።"
 }

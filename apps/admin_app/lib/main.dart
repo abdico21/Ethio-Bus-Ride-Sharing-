@@ -552,6 +552,9 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       title: Text(action == 'approve' ? AppLocalizations.of(context)!.walletDepositReviewTitle : AppLocalizations.of(context)!.walletDepositReviewTitle),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(AppLocalizations.of(context)!.walletDepositVerifyNotice),
+        const SizedBox(height: 8),
+        if (action == 'approve')
+          Text(AppLocalizations.of(context)!.walletDepositIndependentVerificationInstruction),
         const SizedBox(height: 12),
         TextField(controller: note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.walletDepositReviewNote)),
       ]),
@@ -561,6 +564,13 @@ class _AdminWalletDepositsPageState extends State<AdminWalletDepositsPage> {
       ],
     ));
     if (accepted != true) { note.dispose(); return; }
+    if (action == 'approve' && note.text.trim().length < 8) {
+      note.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.walletDepositIndependentVerificationRequired)),
+      );
+      return;
+    }
     setState(() => busy = true);
     try {
       await widget.api.reviewWalletDeposit(item['id'].toString(), action, note.text.trim());
