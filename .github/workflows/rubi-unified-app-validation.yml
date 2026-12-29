@@ -12,6 +12,9 @@ on:
       - 'apps/admin_app/**'
       - '.github/scripts/patch_rubi_android_app.py'
       - '.github/workflows/rubi-unified-app-validation.yml'
+      - '.github/scripts/generate_rubi_launcher_icons.py'
+      - 'rubi_full_brand_icon_512.png'
+      - 'README.txt'
 
 permissions:
   contents: read
@@ -106,6 +109,9 @@ jobs:
         run: |
           set -euo pipefail
           flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
+          python3 -m pip install --user pillow
+          python3 ../../.github/scripts/generate_rubi_launcher_icons.py \
+            ../../rubi_full_brand_icon_512.png android/app/src/main/res
           python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
 
       - name: Apply Android release lint compatibility patch
@@ -147,11 +153,34 @@ jobs:
           badging="$("${build_tools}/aapt" dump badging "${apk}")"
           actual="$(awk -F"'" '/^package: name=/ {print $2; exit}' <<<"${badging}")"
           label="$(awk -F"'" '/^application-label:/ {print $2; exit}' <<<"${badging}")"
-          test "${actual}" = "et.ethiobus.staging.rubi_bus_ride"
-          test "${label}" = "ሩቢ ባስ ራይድ"
+          echo "APK package: ${actual}"
+          echo "APK label: ${label}"
+          resources="$("${build_tools}/aapt" dump resources "${apk}")"
+          echo "APK icon resources:"
+          grep -E "mipmap(_round)?/ic_launcher|density=xxxhdpi" <<<"${resources}" | head -40 || true
+          if [[ "${actual}" != "et.ethiobus.staging.rubi_bus_ride" ]]; then
+            echo "::error::Unexpected APK package ID: ${actual}"
+            exit 1
+          fi
+          if [[ "${label}" != "ሩቢ ባስ ራይድ" ]]; then
+            echo "::error::Unexpected APK application label: ${label}"
+            exit 1
+          fi
+          for icon in mipmap/ic_launcher mipmap/ic_launcher_round; do
+            if ! grep -Fq "${icon}" <<<"${resources}"; then
+              echo "::error::Required Rubi launcher resource is missing from APK: ${icon}"
+              exit 1
+            fi
+          done
+          echo "APK launcher icon density metadata:"
+          "${build_tools}/aapt" dump badging "${apk}" | grep -E "^application-icon(-[0-9]+)?:|^application: label=" || true
           permissions="$("${build_tools}/aapt" dump permissions "${apk}")"
           for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.CAMERA; do
-            grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"
+            if ! grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"; then
+              echo "::error::Required Android permission is missing: ${permission}"
+              echo "${permissions}"
+              exit 1
+            fi
           done
           echo "Verified signed Rubi staging APK: ${actual} (${label})"
 
