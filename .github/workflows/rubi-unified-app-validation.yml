@@ -1,0 +1,238 @@
+name: Rubi unified app — signed staging candidate validation
+
+on:
+  pull_request:
+    branches:
+      - staging
+    paths:
+      - 'apps/rubi_bus_app/**'
+      - 'apps/passenger_app/**'
+      - 'apps/driver_app/**'
+      - 'apps/operator_app/**'
+      - 'apps/admin_app/**'
+      - '.github/scripts/patch_rubi_android_app.py'
+      - '.github/workflows/rubi-unified-app-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rubi-unified-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test, and build signed unified staging APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      API_BASE_URL: https://ethio-bus-api-staging-90so.onrender.com/api/v1
+      SUPABASE_URL: https://dsfgquxloatkaewcrobl.supabase.co
+      SUPABASE_ANON_KEY: ${{ secrets.ETHIO_BUS_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check out pull request source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+
+      - name: Validate staging target, anon JWT, and signing secrets
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ANON_KEY}" || { echo "::error::Missing ETHIO_BUS_SUPABASE_ANON_KEY"; exit 1; }
+          python3 - <<'PY'
+          import base64, json, os, sys
+          key = os.environ.get("SUPABASE_ANON_KEY", "")
+          parts = key.split(".")
+          if len(parts) != 3 or not parts[1]:
+              sys.exit("::error::Expected the staging public anon JWT.")
+          try:
+              payload = parts[1] + "=" * (-len(parts[1]) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+          except Exception:
+              sys.exit("::error::Could not validate the Supabase anon JWT.")
+          if claims.get("role") != "anon" or claims.get("ref") != "dsfgquxloatkaewcrobl":
+              sys.exit("::error::The key must be the public anon JWT for Ethio Bus staging.")
+          PY
+          test "${API_BASE_URL}" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
+          test "${SUPABASE_URL}" = "https://dsfgquxloatkaewcrobl.supabase.co"
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required signing secret: ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Set up Java 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate localization libraries for the four workspace packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in passenger_app driver_app operator_app admin_app; do
+            (cd "apps/${app}" && flutter pub get && flutter gen-l10n)
+          done
+
+      - name: Resolve unified app dependencies
+        working-directory: apps/rubi_bus_app
+        run: flutter pub get
+
+      - name: Analyze unified app and imported workspaces
+        working-directory: apps/rubi_bus_app
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Run workspace authorization parsing tests
+        working-directory: apps/rubi_bus_app
+        run: flutter test --no-pub
+
+      - name: Generate Android project and patch app identity/deep links
+        working-directory: apps/rubi_bus_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
+          python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
+
+      - name: Apply Android release lint compatibility patch
+        run: python3 .github/scripts/disable_android_release_lint.py apps/rubi_bus_app/android/app
+
+      - name: Build signed-release candidate APK
+        working-directory: apps/rubi_bus_app
+        env:
+          CI: true
+        run: |
+          set -euo pipefail
+          version_code="$(git log -1 --format=%ct)"
+          if [[ ! "${version_code}" =~ ^[0-9]+$ ]] || (( version_code <= 42 || version_code > 2100000000 )); then
+            echo "::error::Unsafe Android versionCode: ${version_code}"
+            exit 1
+          fi
+          flutter build apk --release --build-number="${version_code}" \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+
+      - name: Sign with approved staging certificate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign_android_apk.sh apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Verify APK alignment, signing identity, package ID, and permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          build_tools="$(find "${sdk_root}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          apk="apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release-signed.apk"
+          "${build_tools}/zipalign" -c -P 16 -v 4 "${apk}"
+          "${build_tools}/apksigner" verify --verbose "${apk}"
+          badging="$("${build_tools}/aapt" dump badging "${apk}")"
+          actual="$(awk -F"'" '/^package: name=/ {print $2; exit}' <<<"${badging}")"
+          label="$(awk -F"'" '/^application-label:/ {print $2; exit}' <<<"${badging}")"
+          test "${actual}" = "et.ethiobus.staging.rubi_bus_ride"
+          test "${label}" = "ሩቢ ባስ ራይድ"
+          permissions="$("${build_tools}/aapt" dump permissions "${apk}")"
+          for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.CAMERA; do
+            grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"
+          done
+          echo "Verified signed Rubi staging APK: ${actual} (${label})"
+
+      - name: Upload signed Rubi staging APK candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rubi-bus-ride-unified-staging-signed
+          path: apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  android-install-smoke:
+    name: Install unified staging APK on Android 15
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Download signed Rubi APK candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rubi-bus-ride-unified-staging-signed
+          path: candidate-apk
+
+      - name: Install Android 15 emulator
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          sdkmanager="$(find "${sdk_root}" -type f -name sdkmanager -print -quit)"
+          avdmanager="$(find "${sdk_root}" -type f -name avdmanager -print -quit)"
+          test -n "${sdkmanager}" && test -n "${avdmanager}"
+          export PATH="$(dirname "${sdkmanager}"):${sdk_root}/platform-tools:${sdk_root}/emulator:${PATH}"
+          timeout 2m bash -c 'yes | "$1" --sdk_root="$2" --licenses' _ "${sdkmanager}" "${sdk_root}"
+          packages=()
+          [[ -x "${sdk_root}/platform-tools/adb" ]] || packages+=("platform-tools")
+          [[ -x "${sdk_root}/emulator/emulator" ]] || packages+=("emulator")
+          [[ -d "${sdk_root}/system-images/android-35/google_apis/x86_64" ]] || packages+=("system-images;android-35;google_apis;x86_64")
+          if (( ${#packages[@]} )); then
+            timeout 22m "${sdkmanager}" --sdk_root="${sdk_root}" --verbose --install "${packages[@]}"
+          fi
+          export ANDROID_AVD_HOME="${HOME}/.android/avd"
+          mkdir -p "${ANDROID_AVD_HOME}"
+          echo "no" | "${avdmanager}" create avd --force --name rubi-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod 666 /dev/kvm
+          else
+            echo "::error::This runner does not expose /dev/kvm."
+            exit 1
+          fi
+          "${sdk_root}/emulator/emulator" -avd rubi-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -no-metrics > "${RUNNER_TEMP}/rubi-emulator.log" 2>&1 &
+          emulator_pid=$!
+          if ! timeout 3m adb wait-for-device; then
+            tail -120 "${RUNNER_TEMP}/rubi-emulator.log" || true
+            exit 1
+          fi
+          booted_ok=false
+          for attempt in $(seq 1 120); do
+            booted="$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "${booted}" == "1" ]]; then booted_ok=true; break; fi
+            if ! kill -0 "${emulator_pid}" 2>/dev/null; then break; fi
+            sleep 5
+          done
+          if [[ "${booted_ok}" != "true" ]]; then
+            tail -120 "${RUNNER_TEMP}/rubi-emulator.log" || true
+            adb devices -l || true
+            exit 1
+          fi
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+
+      - name: Install and verify unified Rubi package
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          export PATH="${sdk_root}/platform-tools:${PATH}"
+          apk="$(find candidate-apk -type f -name '*-signed.apk' -print -quit)"
+          test -s "${apk}"
+          adb install -r "${apk}"
+          installed="$(adb shell pm list packages)"
+          grep -Fq "package:et.ethiobus.staging.rubi_bus_ride" <<<"${installed}"
+          echo "Rubi unified staging APK installed successfully on Android 15."
