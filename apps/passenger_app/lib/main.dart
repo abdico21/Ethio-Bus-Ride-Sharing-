@@ -363,7 +363,7 @@ class _AuthPageState extends State<AuthPage> {
       if (createAccount) {
         if (usePhone) {
           await authenticateWithPhonePassword(phone: phoneValue, password: password.text, createAccount: true);
-          if (mounted) setState(() => info = 'Account created. Your phone number is not verified; keep your password safe.');
+          if (mounted) setState(() => info = '${AppLocalizations.of(context)!.passengerAccountCreated} ${AppLocalizations.of(context)!.authPhoneUnverifiedNotice}');
         } else {
           final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: passengerAuthRedirectUrl);
           if (result.session == null) setState(() => info = AppLocalizations.of(context)!.checkEmailConfirm);
