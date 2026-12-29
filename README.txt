@@ -1,0 +1,1 @@
+Exact supplied Rubi Bus Ride full image, resized without redesign. Copy mipmap-* folders into apps/rubi_bus_app/android/app/src/main/res/. Android manifest should reference @mipmap/ic_launcher and @mipmap/ic_launcher_round.
