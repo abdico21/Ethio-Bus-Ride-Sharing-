@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           for app in passenger_app driver_app operator_app admin_app; do
-            (cd "apps/$app" && flutter gen-l10n)
+            (cd "apps/$app" && flutter pub get && flutter gen-l10n)
           done
 
       - name: Resolve unified app dependencies
