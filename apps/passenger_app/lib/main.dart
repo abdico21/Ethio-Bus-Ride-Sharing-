@@ -165,6 +165,10 @@ class ApiClient {
     final r = await dio.get('/shared-rides/requests/me');
     return List<dynamic>.from(r.data['items']);
   }
+  Future<void> cancelSharedRideRequest(String requestId) async {
+    await authorize();
+    await dio.delete('/shared-rides/requests/$requestId');
+  }
   Future<List<dynamic>> tripReminders() async { await authorize(); final r = await dio.get('/bookings/me/reminders'); return List<dynamic>.from(r.data['items']); }
   Future<void> cancelBooking(String bookingId) async { await authorize(); await dio.post('/bookings/$bookingId/cancel'); }
   Future<Map<String, dynamic>> requestBookingCancellation(String bookingId, String reason) async {
@@ -750,6 +754,32 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
       await loadRequests();
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
+  Future<void> cancelRequest(Map<String, dynamic> item) async {
+    final l = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.cancelLabel),
+        content: Text('${item['origin_label']} → ${item['destination_label']}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l.cancelLabel)),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l.confirmLabel)),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.cancelSharedRideRequest(item['id'].toString());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.bookingCancelled)));
+      await loadRequests();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
   @override Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return Column(children: [
@@ -840,9 +870,15 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
         ? Center(child: Text(error ?? l.noRideRequests))
         : ListView(children: requests.map((raw) {
           final item = Map<String,dynamic>.from(raw);
+          final canCancel = item['status'] == 'requested' || item['status'] == 'accepted';
           return Card(child: ListTile(
             title: Text('${item['origin_label']} → ${item['destination_label']}'),
             subtitle: Text('${item['pickup_label']} → ${item['dropoff_label']}\n${item['seats_requested']} • ${item['status']}'),
+            trailing: canCancel ? IconButton(
+              tooltip: l.cancelLabel,
+              onPressed: busy ? null : () => cancelRequest(item),
+              icon: const Icon(Icons.cancel_outlined),
+            ) : null,
           ));
         }).toList())),
     ]);
