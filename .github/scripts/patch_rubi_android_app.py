@@ -31,7 +31,8 @@ existing_permissions = {
     item.get(A("name")) for item in root.findall("uses-permission")
 }
 for permission in sorted(permissions - existing_permissions):
-    ET.SubElement(root, "uses-permission", {A("name"): permission})
+    application_index = list(root).index(root.find("application"))
+    root.insert(application_index, ET.Element("uses-permission", {A("name"): permission}))
 
 application = root.find("application")
 if application is None:
