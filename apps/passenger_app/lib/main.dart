@@ -763,7 +763,7 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
         content: Text('${item['origin_label']} → ${item['destination_label']}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l.cancelLabel)),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l.confirmLabel)),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l.continueLabel)),
         ],
       ),
     );
