@@ -161,9 +161,112 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  android-install-smoke:
+    name: Verify all four signed APKs install on Android 15
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Download all four signed APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ethio-bus-*-staging*
+          path: candidate-apks
+          merge-multiple: false
+
+      - name: Install Android 15 emulator
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "${sdk_root}" && test -d "${sdk_root}"
+          sdkmanager="$(find "${sdk_root}" -type f -name sdkmanager -print -quit)"
+          avdmanager="$(find "${sdk_root}" -type f -name avdmanager -print -quit)"
+          test -n "${sdkmanager}" && test -n "${avdmanager}"
+          export PATH="$(dirname "${sdkmanager}"):${sdk_root}/platform-tools:${sdk_root}/emulator:${PATH}"
+          timeout 2m bash -c 'yes | "$1" --sdk_root="$2" --licenses' _ "${sdkmanager}" "${sdk_root}"
+          packages=()
+          [[ -x "${sdk_root}/platform-tools/adb" ]] || packages+=("platform-tools")
+          [[ -x "${sdk_root}/emulator/emulator" ]] || packages+=("emulator")
+          [[ -d "${sdk_root}/system-images/android-35/google_apis/x86_64" ]] || packages+=("system-images;android-35;google_apis;x86_64")
+          if (( ${#packages[@]} )); then
+            timeout 22m "${sdkmanager}" --sdk_root="${sdk_root}" --verbose --install "${packages[@]}"
+          fi
+          export ANDROID_AVD_HOME="${HOME}/.android/avd"
+          mkdir -p "${ANDROID_AVD_HOME}"
+          echo "no" | "${avdmanager}" create avd --force --name ethio-bus-four-apk-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod 666 /dev/kvm
+          else
+            echo "::error::This runner does not expose /dev/kvm."
+            exit 1
+          fi
+          "${sdk_root}/emulator/emulator" -avd ethio-bus-four-apk-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -no-metrics > "${RUNNER_TEMP}/ethio-bus-emulator.log" 2>&1 &
+          emulator_pid=$!
+          if ! timeout 3m adb wait-for-device; then
+            tail -120 "${RUNNER_TEMP}/ethio-bus-emulator.log" || true
+            exit 1
+          fi
+          booted_ok=false
+          for attempt in $(seq 1 120); do
+            booted="$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "${booted}" == "1" ]]; then booted_ok=true; break; fi
+            if ! kill -0 "${emulator_pid}" 2>/dev/null; then break; fi
+            sleep 5
+          done
+          if [[ "${booted_ok}" != "true" ]]; then
+            tail -120 "${RUNNER_TEMP}/ethio-bus-emulator.log" || true
+            adb devices -l || true
+            exit 1
+          fi
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+
+      - name: Verify package identity, signature, alignment, and install all four APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          build_tools="$(find "${sdk_root}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          export PATH="${sdk_root}/platform-tools:${PATH}"
+          declare -A expected=(
+            [ethio-bus-passenger-staging-v2]="et.ethiobus.staging.ethio_bus_passenger_v2"
+            [ethio-bus-driver-staging-v2]="et.ethiobus.staging.ethio_bus_driver_v2"
+            [ethio-bus-operator-staging]="et.ethiobus.staging.ethio_bus_operator_v3"
+            [ethio-bus-admin-staging-v3-unique-package]="et.ethiobus.staging.ethio_bus_admin_v3"
+          )
+          for folder in "${!expected[@]}"; do
+            mapfile -t matches < <(find "candidate-apks/${folder}" -type f -name '*-signed.apk' -print)
+            if [[ "${#matches[@]}" -ne 1 ]]; then
+              echo "::error::Expected exactly one signed APK in ${folder}; found ${#matches[@]}"
+              exit 1
+            fi
+            apk="${matches[0]}"
+            "${build_tools}/zipalign" -c -P 16 -v 4 "${apk}"
+            "${build_tools}/apksigner" verify --verbose --print-certs "${apk}"
+            actual="$("${build_tools}/aapt" dump badging "${apk}" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            if [[ "${actual}" != "${expected[${folder}]}" ]]; then
+              echo "::error::Unexpected package ID for ${folder}: ${actual:-missing}; expected ${expected[${folder}]}"
+              exit 1
+            fi
+            echo "Installing ${folder} (${actual}) on Android 15..."
+            adb install -r "${apk}"
+          done
+          installed="$(adb shell pm list packages)"
+          for package in "${expected[@]}"; do
+            grep -Fq "package:${package}" <<<"${installed}" || {
+              echo "::error::Expected package was not installed: ${package}"
+              printf '%s\n' "${installed}"
+              exit 1
+            }
+          done
+          echo "All four signed staging APKs installed and verified on Android 15."
+
   package-candidate:
     name: Package four APKs for physical-device testing
-    needs: build
+    needs: [build, android-install-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Download all four signed APKs
