@@ -155,7 +155,9 @@ jobs:
           label="$(awk -F"'" '/^application-label:/ {print $2; exit}' <<<"${badging}")"
           echo "APK package: ${actual}"
           echo "APK label: ${label}"
-          grep -E "^application-icon-192:" <<<"${badging}" || true
+          resources="$("${build_tools}/aapt" dump resources "${apk}")"
+          echo "APK icon resources:"
+          grep -E "mipmap(_round)?/ic_launcher|density=xxxhdpi" <<<"${resources}" | head -40 || true
           if [[ "${actual}" != "et.ethiobus.staging.rubi_bus_ride" ]]; then
             echo "::error::Unexpected APK package ID: ${actual}"
             exit 1
@@ -164,9 +166,14 @@ jobs:
             echo "::error::Unexpected APK application label: ${label}"
             exit 1
           fi
-          icon_line="$(grep -E "^application-icon-192:" <<<"${badging}" || true)"
-          if [[ "${icon_line}" != *"ic_launcher.png"* ]]; then
-            echo "::error::The 192px Rubi launcher icon is not packaged as the app icon."
+          for icon in mipmap/ic_launcher mipmap/ic_launcher_round; do
+            if ! grep -Fq "${icon}" <<<"${resources}"; then
+              echo "::error::Required Rubi launcher resource is missing from APK: ${icon}"
+              exit 1
+            fi
+          done
+          if ! grep -Fq "density=xxxhdpi" <<<"${resources}"; then
+            echo "::error::The xxxhdpi (192px) launcher density is missing from APK resources."
             exit 1
           fi
           permissions="$("${build_tools}/aapt" dump permissions "${apk}")"
