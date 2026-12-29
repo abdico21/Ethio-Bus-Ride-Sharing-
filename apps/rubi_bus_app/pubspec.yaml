@@ -1,0 +1,27 @@
+name: rubi_bus_ride
+description: Unified Rubi Bus Ride-Sharing app with Passenger, Driver, Operator, and Admin workspaces.
+publish_to: 'none'
+version: 0.1.0+1
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.8.0+1
+  supabase_flutter: ^2.8.4
+  firebase_core: ^3.12.1
+  shared_preferences: ^2.3.2
+  ethio_bus_passenger:
+    path: ../passenger_app
+  ethio_bus_driver:
+    path: ../driver_app
+  ethio_bus_operator:
+    path: ../operator_app
+  ethio_bus_admin:
+    path: ../admin_app
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
