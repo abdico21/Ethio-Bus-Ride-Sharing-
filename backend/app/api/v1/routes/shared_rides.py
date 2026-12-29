@@ -392,19 +392,14 @@ async def request_shared_ride(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=128),
 ):
     try:
-        ride_result = await session.execute(
-            text("""
-                select id, driver_user_id::text as driver_user_id, available_seats,
-                       departure_at, status::text as status
-                from public.shared_rides where id = :ride_id
-                for update
-            """),
-            {"ride_id": str(ride_id)},
+        # Serialize retries that use the same passenger-scoped idempotency key.
+        # This lookup must happen before checking ride availability so a retry
+        # can return the original result even if the ride was later cancelled.
+        lock_key = f"{user['user_id']}:{idempotency_key}"
+        await session.execute(
+            text("select pg_advisory_xact_lock(hashtextextended(:lock_key, 0))"),
+            {"lock_key": lock_key},
         )
-        ride = ride_result.mappings().one_or_none()
-        if ride is None or ride["status"] != "published" or ride["departure_at"] <= datetime.now(timezone.utc):
-            raise HTTPException(status_code=404, detail="Shared ride is not available")
-
         existing = await session.execute(
             text("""
                 select id::text as id, ride_id::text as ride_id, seats_requested,
@@ -425,6 +420,19 @@ async def request_shared_ride(
                 raise HTTPException(status_code=409, detail="Idempotency-Key was used for a different ride request")
             await session.commit()
             return dict(previous)
+
+        ride_result = await session.execute(
+            text("""
+                select id, driver_user_id::text as driver_user_id, available_seats,
+                       departure_at, status::text as status
+                from public.shared_rides where id = :ride_id
+                for update
+            """),
+            {"ride_id": str(ride_id)},
+        )
+        ride = ride_result.mappings().one_or_none()
+        if ride is None or ride["status"] != "published" or ride["departure_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=404, detail="Shared ride is not available")
 
         duplicate = await session.execute(
             text("""
