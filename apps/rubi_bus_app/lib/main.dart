@@ -255,12 +255,16 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
     switch (role) {
       case WorkspaceRole.passenger:
         app = const passenger.PassengerApp();
+        break;
       case WorkspaceRole.driver:
         app = const driver.DriverApp();
+        break;
       case WorkspaceRole.operator:
         app = const operator_app.OperatorApp();
+        break;
       case WorkspaceRole.admin:
         app = const admin.EthioBusAdminApp();
+        break;
     }
 
     await Navigator.of(context).push<void>(
