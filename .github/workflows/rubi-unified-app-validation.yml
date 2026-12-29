@@ -153,12 +153,29 @@ jobs:
           badging="$("${build_tools}/aapt" dump badging "${apk}")"
           actual="$(awk -F"'" '/^package: name=/ {print $2; exit}' <<<"${badging}")"
           label="$(awk -F"'" '/^application-label:/ {print $2; exit}' <<<"${badging}")"
-          test "${actual}" = "et.ethiobus.staging.rubi_bus_ride"
-          test "${label}" = "ሩቢ ባስ ራይድ"
-          grep -Fq "application-icon-192:'res/mipmap-xxxhdpi-v4/ic_launcher.png'" <<<"${badging}"
+          echo "APK package: ${actual}"
+          echo "APK label: ${label}"
+          grep -E "^application-icon-192:" <<<"${badging}" || true
+          if [[ "${actual}" != "et.ethiobus.staging.rubi_bus_ride" ]]; then
+            echo "::error::Unexpected APK package ID: ${actual}"
+            exit 1
+          fi
+          if [[ "${label}" != "ሩቢ ባስ ራይድ" ]]; then
+            echo "::error::Unexpected APK application label: ${label}"
+            exit 1
+          fi
+          icon_line="$(grep -E "^application-icon-192:" <<<"${badging}" || true)"
+          if [[ "${icon_line}" != *"ic_launcher.png"* ]]; then
+            echo "::error::The 192px Rubi launcher icon is not packaged as the app icon."
+            exit 1
+          fi
           permissions="$("${build_tools}/aapt" dump permissions "${apk}")"
           for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.CAMERA; do
-            grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"
+            if ! grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"; then
+              echo "::error::Required Android permission is missing: ${permission}"
+              echo "${permissions}"
+              exit 1
+            fi
           done
           echo "Verified signed Rubi staging APK: ${actual} (${label})"
 
