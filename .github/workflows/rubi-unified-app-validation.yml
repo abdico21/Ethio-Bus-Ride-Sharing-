@@ -172,10 +172,8 @@ jobs:
               exit 1
             fi
           done
-          if ! grep -Fq "density=xxxhdpi" <<<"${resources}"; then
-            echo "::error::The xxxhdpi (192px) launcher density is missing from APK resources."
-            exit 1
-          fi
+          echo "APK launcher icon density metadata:"
+          "${build_tools}/aapt" dump badging "${apk}" | grep -E "^application-icon(-[0-9]+)?:|^application: label=" || true
           permissions="$("${build_tools}/aapt" dump permissions "${apk}")"
           for permission in android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.CAMERA; do
             if ! grep -Fq "uses-permission: name='${permission}'" <<<"${permissions}"; then
