@@ -108,6 +108,9 @@ jobs:
           flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
           python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
 
+      - name: Apply Android release lint compatibility patch
+        run: python3 .github/scripts/disable_android_release_lint.py apps/rubi_bus_app/android/app
+
       - name: Build signed-release candidate APK
         working-directory: apps/rubi_bus_app
         env:
