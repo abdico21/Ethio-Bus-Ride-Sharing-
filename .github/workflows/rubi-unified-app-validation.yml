@@ -14,6 +14,7 @@ on:
       - '.github/workflows/rubi-unified-app-validation.yml'
       - '.github/scripts/generate_rubi_launcher_icons.py'
       - 'rubi_full_brand_icon_512.png'
+      - 'rubi_unified_launcher_icon.svg'
       - 'README.txt'
   pull_request:
     branches:
@@ -28,6 +29,7 @@ on:
       - '.github/workflows/rubi-unified-app-validation.yml'
       - '.github/scripts/generate_rubi_launcher_icons.py'
       - 'rubi_full_brand_icon_512.png'
+      - 'rubi_unified_launcher_icon.svg'
       - 'README.txt'
 
 permissions:
@@ -123,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
-          python3 -m pip install --user pillow
+          python3 -m pip install --user pillow cairosvg
           python3 ../../.github/scripts/generate_rubi_launcher_icons.py \
             ../../rubi_full_brand_icon_512.png android/app/src/main/res
           python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
