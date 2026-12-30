@@ -389,7 +389,13 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.directions_bus_filled, color: Colors.white, size: 34),
+                  Image.asset(
+                    'assets/brand/rubi_full_brand_icon_512.png',
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Rubi Bus Ride',
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     _text('brandSubtitle'),
