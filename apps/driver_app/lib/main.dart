@@ -713,61 +713,238 @@ class _DriverHomePageState extends State<DriverHomePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(AppLocalizations.of(context)!.driverAssignedTrips), actions: [
-          IconButton(tooltip: _gpsBusy ? AppLocalizations.of(context)!.gpsGettingLocation : (_homeGpsPosition == null
-              ? AppLocalizations.of(context)!.attachCurrentGps
-              : '${_homeGpsPosition!.latitude.toStringAsFixed(5)}, ${_homeGpsPosition!.longitude.toStringAsFixed(5)}'),
-            icon: _gpsBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.gps_fixed),
-            onPressed: _gpsBusy ? null : _getHomeGps),
-          IconButton(tooltip: AppLocalizations.of(context)!.driverSharedRides, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api))).then((_) { if (mounted) refresh(); })),
-          IconButton(tooltip: AppLocalizations.of(context)!.driverNotifications, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)))),
-          IconButton(tooltip: AppLocalizations.of(context)!.driverApplication, icon: const Icon(Icons.badge_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)))),
-          IconButton(onPressed: () => refresh(), icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.driverRefresh),
-          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: AppLocalizations.of(context)!.driverSignOut),
-        ]),
-        body: FutureBuilder<List<Map<String, dynamic>>>(
-          future: future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) return _ErrorView(
-              message: api.errorMessage(snapshot.error!), onRetry: refresh,
-            );
-            final items = snapshot.data ?? [];
-            if (items.isEmpty) return Center(
-              child: Padding(padding: const EdgeInsets.all(24), child: Text(
-                AppLocalizations.of(context)!.driverNoTrips, textAlign: TextAlign.center,
-              )),
-            );
-            return RefreshIndicator(
-              onRefresh: refresh,
-              child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(8),
-                itemCount: items.length,
-                itemBuilder: (context, i) {
-                  final trip = items[i];
-                  return Card(child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.directions_bus)),
-                    title: Text('${trip['origin_city']} → ${trip['destination_city']}'),
-                    subtitle: Text('${_dateTime(trip['departure_at'])}\n${trip['plate_number']} • ${trip['confirmed_bookings']} confirmed'),
-                    isThreeLine: true,
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      _StatusChip(status: '${trip['status']}'),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ]),
-                    onTap: () => openTrip(trip),
-                  ));
-                },
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.driverAssignedTrips),
+        actions: [
+          IconButton(
+            tooltip: l.driverSharedRides,
+            icon: const Icon(Icons.people_alt_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api)),
+            ).then((_) {
+              if (mounted) refresh();
+            }),
+          ),
+          IconButton(
+            tooltip: l.driverNotifications,
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)),
+            ),
+          ),
+          IconButton(
+            tooltip: l.driverApplication,
+            icon: const Icon(Icons.badge_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)),
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: l.driverRefresh,
+            onSelected: (value) {
+              if (value == 'refresh') refresh();
+              if (value == 'signout') signOut();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.refresh),
+                  title: Text(l.driverRefresh),
+                ),
               ),
+              PopupMenuItem(
+                value: 'signout',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout),
+                  title: Text(l.driverSignOut),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _ErrorView(
+              message: api.errorMessage(snapshot.error!),
+              onRetry: refresh,
             );
-          },
-        ),
-      );
-}
-
+          }
+          final items = snapshot.data ?? [];
+          return RefreshIndicator(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Card(
+                  elevation: 0,
+                  color: theme.colorScheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 23,
+                              backgroundColor: theme.colorScheme.primaryContainer,
+                              foregroundColor: theme.colorScheme.onPrimaryContainer,
+                              child: const Icon(Icons.route_outlined),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                l.driverAssignedTrips,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${items.length}',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _gpsBusy ? null : _getHomeGps,
+                          icon: _gpsBusy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location),
+                          label: Text(
+                            _gpsBusy ? l.gpsGettingLocation : l.attachCurrentGps,
+                          ),
+                        ),
+                        if (_homeGpsPosition != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_homeGpsPosition!.latitude.toStringAsFixed(5)}, ${_homeGpsPosition!.longitude.toStringAsFixed(5)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 12),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.directions_bus_outlined,
+                          size: 48,
+                          color: theme.colorScheme.outline,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(l.driverNoTrips, textAlign: TextAlign.center),
+                      ],
+                    ),
+                  )
+                else
+                  ...items.map((trip) {
+                    return Card(
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(color: theme.colorScheme.outlineVariant),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => openTrip(trip),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: theme.colorScheme.primaryContainer,
+                                    foregroundColor: theme.colorScheme.onPrimaryContainer,
+                                    child: const Icon(Icons.directions_bus_outlined),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '${trip['origin_city']} → ${trip['destination_city']}',
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  _StatusChip(status: '${trip['status']}'),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.schedule,
+                                    size: 16,
+                                    color: theme.colorScheme.secondary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: Text(_dateTime(trip['departure_at']))),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${trip['plate_number']} • ${trip['confirmed_bookings']} confirmed',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Icon(
+                                  Icons.arrow_forward,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
 
 
 class DriverSharedRidesPage extends StatefulWidget {
