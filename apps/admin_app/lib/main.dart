@@ -615,6 +615,30 @@ class _AdminHomeState extends State<AdminHome> {
               CallCenterQueuePage(api: widget.api),
               l10n.adminNavCallCenter,
             ),
+            onOpenCities: () => _openMorePage(
+              ReferenceDataPage(api: widget.api),
+              l10n.adminCitiesAndStations,
+            ),
+            onOpenPhoneVerification: () => _openMorePage(
+              PhoneVerificationPage(api: widget.api),
+              l10n.adminPhoneVerification,
+            ),
+            onOpenPayments: () => _openMorePage(
+              PaymentReconciliationPage(api: widget.api),
+              l10n.paymentReconciliation,
+            ),
+            onOpenRefunds: () => _openMorePage(
+              RefundReviewPage(api: widget.api),
+              l10n.adminRefunds,
+            ),
+            onOpenSharedRides: () => _openMorePage(
+              AdminSharedRideOversightPage(api: widget.api),
+              l10n.sharedRideOversightTitle,
+            ),
+            onOpenWalletDeposits: () => _openMorePage(
+              AdminWalletDepositsPage(api: widget.api),
+              l10n.walletDepositReviewTitle,
+            ),
           ),
         ],
       ),
@@ -656,6 +680,12 @@ class AdminMorePage extends StatelessWidget {
     required this.onOpenSafety,
     required this.onOpenDrivers,
     required this.onOpenCallCenter,
+    required this.onOpenCities,
+    required this.onOpenPhoneVerification,
+    required this.onOpenPayments,
+    required this.onOpenRefunds,
+    required this.onOpenSharedRides,
+    required this.onOpenWalletDeposits,
   });
 
   final VoidCallback onOpenFleet;
@@ -663,6 +693,12 @@ class AdminMorePage extends StatelessWidget {
   final VoidCallback onOpenSafety;
   final VoidCallback onOpenDrivers;
   final VoidCallback onOpenCallCenter;
+  final VoidCallback onOpenCities;
+  final VoidCallback onOpenPhoneVerification;
+  final VoidCallback onOpenPayments;
+  final VoidCallback onOpenRefunds;
+  final VoidCallback onOpenSharedRides;
+  final VoidCallback onOpenWalletDeposits;
 
   @override
   Widget build(BuildContext context) {
@@ -680,6 +716,54 @@ class AdminMorePage extends StatelessWidget {
         Card(
           child: Column(
             children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.location_city_outlined),
+                title: Text(l10n.adminCitiesAndStations),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenCities,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.verified_user_outlined),
+                title: Text(l10n.adminPhoneVerification),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenPhoneVerification,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.payments_outlined),
+                title: Text(l10n.paymentReconciliation),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenPayments,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.assignment_return_outlined),
+                title: Text(l10n.adminRefunds),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenRefunds,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.people_alt_outlined),
+                title: Text(l10n.sharedRideOversightTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenSharedRides,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text(l10n.walletDepositReviewTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenWalletDeposits,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
                 minVerticalPadding: 12,
                 leading: const Icon(Icons.directions_bus_outlined),
