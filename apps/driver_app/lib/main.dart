@@ -1766,12 +1766,49 @@ class _CountMetric extends StatelessWidget {
 
 class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
+
   final String status;
+
   @override
-  Widget build(BuildContext context) => Chip(
-    visualDensity: VisualDensity.compact,
-    label: Text(status.replaceAll('_', ' ')),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final normalized = status.toLowerCase().replaceAll('-', '_');
+    final Color background;
+    final Color foreground;
+    final IconData icon;
+
+    if (const {'completed', 'confirmed', 'published', 'accepted'}.contains(normalized)) {
+      background = colors.tertiaryContainer;
+      foreground = colors.onTertiaryContainer;
+      icon = Icons.check_circle_outline;
+    } else if (const {'in_progress', 'started', 'active'}.contains(normalized)) {
+      background = colors.primaryContainer;
+      foreground = colors.onPrimaryContainer;
+      icon = Icons.play_circle_outline;
+    } else if (const {'cancelled', 'canceled', 'rejected', 'failed'}.contains(normalized)) {
+      background = colors.errorContainer;
+      foreground = colors.onErrorContainer;
+      icon = Icons.error_outline;
+    } else {
+      background = colors.surfaceContainerHighest;
+      foreground = colors.onSurfaceVariant;
+      icon = Icons.schedule_outlined;
+    }
+
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      avatar: Icon(icon, size: 16, color: foreground),
+      backgroundColor: background,
+      side: BorderSide.none,
+      label: Text(
+        status.replaceAll('_', ' '),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
 }
 
 class _ErrorView extends StatelessWidget {
