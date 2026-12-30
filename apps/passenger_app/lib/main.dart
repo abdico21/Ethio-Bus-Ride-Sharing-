@@ -57,8 +57,90 @@ Future<void> authenticateWithPhonePassword({
 }
 
 // Ruby brand identity with the Passenger logo's ruby-red role accent.
-const brandGreen = Color(0xffC8102E);
+const brandGreen = Color(0xffC62845);
 const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
+
+
+ThemeData _rubiTheme({
+  required Color seedColor,
+  required Brightness brightness,
+}) {
+  final isDark = brightness == Brightness.dark;
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff463538) : const Color(0xffE0D7D9);
+  final primaryColor = isDark
+      ? Color.lerp(seedColor, Colors.white, 0.30)!
+      : seedColor;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: primaryColor,
+    brightness: brightness,
+  ).copyWith(
+    primary: primaryColor,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -308,7 +390,9 @@ class _PassengerAppState extends State<PassengerApp> {
     navigatorKey: passengerNavigatorKey,
     key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    theme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.light),
+    darkTheme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.dark),
+    themeMode: ThemeMode.system,
     localizationsDelegates: [
       const _FallbackMaterialLocalizationsDelegate(),
       GlobalWidgetsLocalizations.delegate,
