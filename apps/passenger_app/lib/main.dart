@@ -511,10 +511,12 @@ class PassengerMorePage extends StatelessWidget {
     super.key,
     required this.onOpenNotifications,
     required this.onOpenAssistance,
+    required this.onOpenWallet,
   });
 
   final VoidCallback onOpenNotifications;
   final VoidCallback onOpenAssistance;
+  final VoidCallback onOpenWallet;
 
   @override
   Widget build(BuildContext context) {
@@ -532,6 +534,14 @@ class PassengerMorePage extends StatelessWidget {
         Card(
           child: Column(
             children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text(l10n.wallet),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenWallet,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
                 minVerticalPadding: 12,
                 leading: const Icon(Icons.notifications_outlined),
@@ -595,6 +605,10 @@ class _PassengerHomeState extends State<PassengerHome> {
         onOpenAssistance: () => _openMoreDestination(
           CallCenterAssistancePage(api: api),
           AppLocalizations.of(context)!.assistance,
+        ),
+        onOpenWallet: () => _openMoreDestination(
+          WalletPage(api: api),
+          AppLocalizations.of(context)!.wallet,
         ),
       ),
     ];
