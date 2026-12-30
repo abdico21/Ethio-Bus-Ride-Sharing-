@@ -340,9 +340,11 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
 
   @override
   Widget build(BuildContext context) {
-    final rolesToShow = _signedIn
-        ? _roles.toList()
-        : WorkspaceRole.values;
+    // Keep workspace order predictable even when the server returns roles
+    // in a different order for different accounts.
+    final rolesToShow = WorkspaceRole.values
+        .where((role) => !_signedIn || _roles.contains(role))
+        .toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(
