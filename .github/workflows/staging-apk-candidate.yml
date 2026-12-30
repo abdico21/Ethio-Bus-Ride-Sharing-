@@ -1,6 +1,13 @@
 name: Staging — Build four APK test candidate (no release)
 
 on:
+  push:
+    branches:
+      - design/rubi-international-ui-ux
+    paths:
+      - 'apps/**'
+      - '.github/scripts/**'
+      - '.github/workflows/staging-apk-candidate.yml'
   pull_request:
     branches:
       - staging
@@ -10,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ethio-bus-apk-candidate-${{ github.event.pull_request.number }}
+  group: ethio-bus-apk-candidate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -47,7 +54,7 @@ jobs:
       - name: Check out exact pull request source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Validate staging secrets and target
