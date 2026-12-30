@@ -971,7 +971,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
       ),
     );
   }
-
+}
 
 class DriverSharedRidesPage extends StatefulWidget {
   const DriverSharedRidesPage({super.key, required this.api});
