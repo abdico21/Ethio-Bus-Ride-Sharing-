@@ -40,6 +40,78 @@ Future<void> main() async {
   runApp(const RubiBusRideApp());
 }
 
+ThemeData _rubiUnifiedTheme(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  final primary = isDark ? const Color(0xffE16B80) : const Color(0xffC62845);
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff463538) : const Color(0xffE0D7D9);
+  final scheme = ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
+    primary: primary,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primary, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
+
 enum WorkspaceRole { passenger, driver, operator, admin }
 
 WorkspaceRole? _workspaceRoleFromValue(String value) {
@@ -144,18 +216,9 @@ class _RubiBusRideAppState extends State<RubiBusRideApp> {
         Locale('so'),
         Locale('aa'),
       ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffC8102E)),
-        scaffoldBackgroundColor: const Color(0xffF8F7F7),
-        useMaterial3: true,
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(18)),
-          ),
-        ),
-      ),
+      theme: _rubiUnifiedTheme(Brightness.light),
+      darkTheme: _rubiUnifiedTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
       home: WorkspaceChooser(locale: _locale, onLocaleChanged: _setLocale),
     );
   }
@@ -318,7 +381,7 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xffC8102E),
+                color: Theme.of(context).colorScheme.primary,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Column(
@@ -633,13 +696,13 @@ const Map<WorkspaceRole, _WorkspaceMetadata> _workspaceMetadata = {
     titleKey: 'passenger',
     subtitleKey: 'passengerSubtitle',
     icon: Icons.airline_seat_recline_extra,
-    color: Color(0xffC8102E),
+    color: Color(0xffC62845),
   ),
   WorkspaceRole.driver: _WorkspaceMetadata(
     titleKey: 'driver',
     subtitleKey: 'driverSubtitle',
     icon: Icons.drive_eta,
-    color: Color(0xff2463A6),
+    color: Color(0xff2463C5),
   ),
   WorkspaceRole.operator: _WorkspaceMetadata(
     titleKey: 'operator',
@@ -651,7 +714,7 @@ const Map<WorkspaceRole, _WorkspaceMetadata> _workspaceMetadata = {
     titleKey: 'admin',
     subtitleKey: 'adminSubtitle',
     icon: Icons.admin_panel_settings,
-    color: Color(0xff6B21A8),
+    color: Color(0xff7042A5),
   ),
 };
 
