@@ -536,7 +536,6 @@ class PassengerMorePage extends StatelessWidget {
                 minVerticalPadding: 12,
                 leading: const Icon(Icons.notifications_outlined),
                 title: Text(l10n.alerts),
-                subtitle: Text(l10n.notifications),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onOpenNotifications,
               ),
