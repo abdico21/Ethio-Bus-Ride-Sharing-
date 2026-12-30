@@ -1416,7 +1416,6 @@ class _MetricCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
             ),
             const SizedBox(height: 2),
