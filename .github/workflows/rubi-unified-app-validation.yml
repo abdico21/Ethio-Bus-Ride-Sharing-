@@ -112,9 +112,6 @@ jobs:
           python3 -m pip install --user pillow
           python3 ../../.github/scripts/generate_rubi_launcher_icons.py \
             ../../rubi_full_brand_icon_512.png android/app/src/main/res
-          python3 -m pip install --user pillow
-          python3 ../../.github/scripts/generate_rubi_launcher_icons.py \
-            ../../rubi_full_brand_icon_512.png android/app/src/main/res
           python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
 
       - name: Apply Android release lint compatibility patch
