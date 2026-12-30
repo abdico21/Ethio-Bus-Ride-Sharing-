@@ -742,332 +742,258 @@ class _TripsPageState extends State<TripsPage> {
       if (mounted) setState(() => _gpsBusy = false);
     }
   }
-  @override Widget build(BuildContext context) => Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      OutlinedButton.icon(
-        onPressed: _gpsBusy ? null : _usePickupGps,
-        icon: _gpsBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
-        label: Text(_gpsBusy ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.attachGpsLocation),
-      ),
-      if (_pickupPosition != null)
-        Text(AppLocalizations.of(context)!.sharedRidePickupGps('${_pickupPosition!.latitude.toStringAsFixed(5)}, ${_pickupPosition!.longitude.toStringAsFixed(5)}')),
-      if (_gpsError != null) Text(_gpsError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ])),
-    Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: FutureBuilder<List<dynamic>>(future: cityFuture, builder: (context, snapshot) {
-      if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadCities}: ${snapshot.error}');
-      if (!snapshot.hasData) return const LinearProgressIndicator();
-      final cities = snapshot.data!.map((e) => Map<String, dynamic>.from(e)).toList();
-      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.fromLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyOrigin)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.toLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyDestination)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: Text(AppLocalizations.of(context)!.searchBuses)))]);
-    })),
-    Expanded(child: tripFuture == null ? Center(child: Text(AppLocalizations.of(context)!.chooseRoutePrompt)) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotSearchTrips}: ${snapshot.error}'));
-      final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
-      return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
-        final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} ${AppLocalizations.of(context)!.seatCountLabel}'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
-      }));
-    }))
-  ]);
-}
-
-
-class PassengerSharedRidesPage extends StatefulWidget {
-  const PassengerSharedRidesPage({super.key, required this.api});
-  final ApiClient api;
-  @override State<PassengerSharedRidesPage> createState() => _PassengerSharedRidesPageState();
-}
-class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
-  final originLat = TextEditingController(), originLon = TextEditingController();
-  final destLat = TextEditingController(), destLon = TextEditingController();
-  final pickup = TextEditingController(), dropoff = TextEditingController();
-  late Future<List<dynamic>> cityOptionsFuture = widget.api.cities();
-  String? selectedOriginCity, selectedDestinationCity;
-  DateTime departureFrom = DateTime.now().add(const Duration(hours: 1));
-  DateTime departureTo = DateTime.now().add(const Duration(days: 1));
-  int seats = 1;
-  bool busy = false, showRequests = false;
-  List<dynamic> results = [], requests = [];
-  String? error;
-  @override void dispose() { originLat.dispose(); originLon.dispose(); destLat.dispose(); destLon.dispose(); pickup.dispose(); dropoff.dispose(); super.dispose(); }
-  Future<void> useCurrentLocation() async {
-    setState(() { busy = true; error = null; });
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
-      }
-      Position position;
-      try {
-        position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 30),
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          elevation: 0,
+          color: theme.colorScheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-        );
-      } on TimeoutException {
-        // Reuse a recent device fix when GPS cannot obtain a fresh fix in time.
-        final cached = await Geolocator.getLastKnownPosition();
-        if (cached == null ||
-            DateTime.now().difference(cached.timestamp).inMilliseconds.abs() >
-                const Duration(minutes: 2).inMilliseconds) {
-          rethrow;
-        }
-        position = cached;
-      }
-      if (!mounted) return;
-      setState(() {
-        originLat.text = position.latitude.toStringAsFixed(6);
-        originLon.text = position.longitude.toStringAsFixed(6);
-      });
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> chooseDestinationOnMap() async {
-    if (originLat.text.isEmpty || originLon.text.isEmpty) {
-      await useCurrentLocation();
-    }
-    if (!mounted || originLat.text.isEmpty || originLon.text.isEmpty) return;
-    final origin = LatLng(double.parse(originLat.text), double.parse(originLon.text));
-    var selected = origin;
-    final point = await showModalBottomSheet<LatLng>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.of(sheetContext).size.height * 0.72,
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(AppLocalizations.of(sheetContext)!.chooseDestinationOnMap,
-                    style: Theme.of(sheetContext).textTheme.titleMedium),
-              ),
-              Expanded(child: FlutterMap(
-                options: MapOptions(
-                  initialCenter: origin,
-                  initialZoom: 12,
-                  onTap: (_, point) => setSheetState(() => selected = point),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _gpsBusy ? null : _usePickupGps,
+                  icon: _gpsBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location),
+                  label: Text(_gpsBusy ? l.gettingLocation : l.attachGpsLocation),
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'et.ethiobus.staging.passenger',
-                  ),
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: selected,
-                      width: 44,
-                      height: 44,
-                      child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                if (_pickupPosition != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l.sharedRidePickupGps(
+                      '${_pickupPosition!.latitude.toStringAsFixed(5)}, ${_pickupPosition!.longitude.toStringAsFixed(5)}',
                     ),
-                  ]),
-                  RichAttributionWidget(
-                    attributions: [
-                      TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
-                    ],
+                    style: theme.textTheme.bodySmall,
                   ),
                 ],
-              )),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext, selected),
-                    child: Text(AppLocalizations.of(sheetContext)!.saveLabel),
-                  ),
+                if (_gpsError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(_gpsError!, style: TextStyle(color: theme.colorScheme.error)),
+                ],
+                const SizedBox(height: 12),
+                FutureBuilder<List<dynamic>>(
+                  future: cityFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Text('${l.couldNotLoadCities}: ${snapshot.error}');
+                    }
+                    if (!snapshot.hasData) return const LinearProgressIndicator();
+                    final cities = snapshot.data!
+                        .map((e) => Map<String, dynamic>.from(e))
+                        .toList();
+                    return Column(
+                      children: [
+                        DropdownButtonFormField<int?>(
+                          value: originId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l.fromLabel,
+                            prefixIcon: const Icon(Icons.trip_origin),
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text(l.anyOrigin),
+                            ),
+                            ...cities.map(
+                              (city) => DropdownMenuItem<int?>(
+                                value: city['id'] as int,
+                                child: Text(
+                                  city['name'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => originId = value),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<int?>(
+                          value: destinationId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l.toLabel,
+                            prefixIcon: const Icon(Icons.location_on_outlined),
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text(l.anyDestination),
+                            ),
+                            ...cities.map(
+                              (city) => DropdownMenuItem<int?>(
+                                value: city['id'] as int,
+                                child: Text(
+                                  city['name'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => destinationId = value),
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: search,
+                            icon: const Icon(Icons.search),
+                            label: Text(l.searchBuses),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    if (point != null && mounted) {
-      setState(() {
-        destLat.text = point.latitude.toStringAsFixed(6);
-        destLon.text = point.longitude.toStringAsFixed(6);
-      });
-    }
-  }
-
-  Future<void> search() async {
-    final hasCoordinates = originLat.text.trim().isNotEmpty && originLon.text.trim().isNotEmpty
-        && destLat.text.trim().isNotEmpty && destLon.text.trim().isNotEmpty;
-    if (!hasCoordinates && (selectedOriginCity == null || selectedDestinationCity == null)) {
-      setState(() => error = AppLocalizations.of(context)!.sharedRidePickupDropoffRequired);
-      return;
-    }
-    setState(() { busy = true; error = null; results = []; });
-    try {
-      final found = await widget.api.searchSharedRides(
-        originLatitude: hasCoordinates ? double.parse(originLat.text) : null,
-        originLongitude: hasCoordinates ? double.parse(originLon.text) : null,
-        destinationLatitude: hasCoordinates ? double.parse(destLat.text) : null,
-        destinationLongitude: hasCoordinates ? double.parse(destLon.text) : null,
-        originLabel: hasCoordinates ? null : selectedOriginCity,
-        destinationLabel: hasCoordinates ? null : selectedDestinationCity,
-        departureFrom: departureFrom, departureTo: departureTo, seats: seats);
-      if (mounted) setState(() => results = found);
-    } catch (e) { if (mounted) setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
-  }
-  Future<void> loadRequests() async {
-    setState(() { busy = true; error = null; showRequests = true; });
-    try { final found = await widget.api.mySharedRideRequests(); if (mounted) setState(() => requests = found); }
-    catch (e) { if (mounted) setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
-  }
-  Future<void> request(Map<String,dynamic> ride) async {
-    if (pickup.text.trim().length < 2 || dropoff.text.trim().length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRidePickupDropoffRequired))); return;
-    }
-    try {
-      await widget.api.requestSharedRide(ride['id'].toString(), seats, pickup.text.trim(), dropoff.text.trim(), const Uuid().v4());
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sharedRideRequestSent)));
-      await loadRequests();
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
-  }
-  Future<void> cancelRequest(Map<String, dynamic> item) async {
-    final l = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.cancelLabel),
-        content: Text('${item['origin_label']} → ${item['destination_label']}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l.cancelLabel)),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l.continueLabel)),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => busy = true);
-    try {
-      await widget.api.cancelSharedRideRequest(item['id'].toString());
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.bookingCancelled)));
-      await loadRequests();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-  @override Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    return Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 6), child: Row(children: [
-        Expanded(child: Text(l.sharedRides, style: Theme.of(context).textTheme.titleLarge)),
-        TextButton(onPressed: busy ? null : loadRequests, child: Text(l.myRideRequests)),
-        TextButton(onPressed: () => setState(() => showRequests = false), child: Text(l.searchSharedRides)),
-      ])),
-      if (!showRequests) Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-        FutureBuilder<List<dynamic>>(
-          future: cityOptionsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
-            if (snapshot.hasError) return Text('${l.errorLabel}: ${snapshot.error}');
-            final cities = (snapshot.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).toList();
-            if (cities.isEmpty) return Text(l.noSharedRides);
-            return Column(children: [
-              DropdownButtonFormField<String>(
-                value: selectedOriginCity,
-                decoration: InputDecoration(labelText: l.sharedRideOrigin, border: const OutlineInputBorder()),
-                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
-                onChanged: (value) => setState(() { selectedOriginCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                value: selectedDestinationCity,
-                decoration: InputDecoration(labelText: l.sharedRideDestination, border: const OutlineInputBorder()),
-                items: cities.map((city) => DropdownMenuItem<String>(value: city['name'].toString(), child: Text('${city['name']} • ${city['region'] ?? ''}'))).toList(),
-                onChanged: (value) => setState(() { selectedDestinationCity = value; originLat.clear(); originLon.clear(); destLat.clear(); destLon.clear(); }),
-              ),
-              const SizedBox(height: 8),
-            ]);
-          },
-        ),
-        ExpansionTile(
-          title: Text(l.attachGpsLocation),
-          children: [
-            OutlinedButton.icon(
-              onPressed: busy ? null : useCurrentLocation,
-              icon: const Icon(Icons.my_location),
-              label: Text(busy ? l.gettingLocation : l.attachGpsLocation),
-            ),
-            if (originLat.text.isNotEmpty && originLon.text.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: Text(
-                  AppLocalizations.of(context)!.sharedRidePickupGps('${originLat.text}, ${originLon.text}'),
-                  style: Theme.of(context).textTheme.bodySmall,
+        Expanded(
+          child: tripFuture == null
+              ? Center(child: Text(l.chooseRoutePrompt))
+              : FutureBuilder<List<dynamic>>(
+                  future: tripFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text('${l.couldNotSearchTrips}: ${snapshot.error}'),
+                        ),
+                      );
+                    }
+                    final trips = snapshot.data ?? [];
+                    if (trips.isEmpty) {
+                      return Center(child: Text(l.noUpcomingTrips));
+                    }
+                    return RefreshIndicator(
+                      onRefresh: () async => search(),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        itemCount: trips.length,
+                        itemBuilder: (context, index) {
+                          final trip = Map<String, dynamic>.from(trips[index]);
+                          final fare = (trip['fare_minor'] as num).toInt() / 100;
+                          final departure = DateTime.parse(trip['departure_at']).toLocal();
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 6),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                              side: BorderSide(color: theme.colorScheme.outlineVariant),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => SeatSelectionPage(api: widget.api, trip: trip),
+                                ),
+                              ).then((_) {
+                                if (mounted) search();
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        CircleAvatar(
+                                          backgroundColor: theme.colorScheme.primaryContainer,
+                                          foregroundColor: theme.colorScheme.onPrimaryContainer,
+                                          child: const Icon(Icons.directions_bus_outlined),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            '${trip['origin_city']} → ${trip['destination_city']}',
+                                            style: theme.textTheme.titleMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      '${trip['origin_station']} → ${trip['destination_station']}',
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.schedule, size: 16, color: theme.colorScheme.secondary),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            DateFormat('EEE, d MMM • HH:mm').format(departure),
+                                            style: theme.textTheme.bodyMedium,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${trip['vehicle_type']} • ${trip['seat_capacity']} ${l.seatCountLabel}',
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                        ),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              '${trip['currency']} ${fare.toStringAsFixed(2)}',
+                                              style: theme.textTheme.titleMedium?.copyWith(
+                                                color: theme.colorScheme.primary,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Text(l.perSeat, style: theme.textTheme.labelSmall),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
-              ),
-            OutlinedButton.icon(
-              onPressed: busy ? null : chooseDestinationOnMap,
-              icon: const Icon(Icons.map_outlined),
-              label: Text(l.chooseDestinationOnMap),
-            ),
-            if (destLat.text.isNotEmpty && destLon.text.isNotEmpty)
-              Text('${destLat.text}, ${destLon.text}', style: Theme.of(context).textTheme.bodySmall),
-          ],
         ),
-        TextField(controller: pickup, decoration: InputDecoration(labelText: l.sharedRidePickup, border: const OutlineInputBorder())),
-        const SizedBox(height: 8),
-        TextField(controller: dropoff, decoration: InputDecoration(labelText: l.sharedRideDropoff, border: const OutlineInputBorder())),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<int>(value: seats, decoration: InputDecoration(labelText: l.sharedRideSeats, border: const OutlineInputBorder()),
-          items: List.generate(8, (i) => DropdownMenuItem(value: i+1, child: Text('${i+1}'))), onChanged: (v) => setState(() => seats = v ?? 1)),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: () async {
-          final d = await showDatePicker(context: context, initialDate: departureFrom, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 180)));
-          if (d != null && mounted) setState(() { departureFrom = DateTime(d.year,d.month,d.day,departureFrom.hour); departureTo = departureFrom.add(const Duration(hours: 12)); });
-        }, icon: const Icon(Icons.calendar_month), label: Text('${l.sharedRideDepartureWindow}: ${DateFormat('d MMM HH:mm').format(departureFrom)} – ${DateFormat('d MMM HH:mm').format(departureTo)}')),
-        FilledButton.icon(onPressed: busy ? null : search, icon: const Icon(Icons.search), label: Text(l.searchSharedRides)),
-        if (busy) const Center(child: CircularProgressIndicator()),
-        if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-        if (results.isEmpty && !busy) Text(l.noSharedRides, textAlign: TextAlign.center),
-        ...results.map((raw) {
-          final ride = Map<String,dynamic>.from(raw);
-          final fare = ((ride['fare_per_seat_minor'] as num?) ?? 0) / 100;
-          return Card(child: ListTile(
-            leading: const Icon(Icons.people_alt_outlined),
-            title: Text('${ride['origin_label']} → ${ride['destination_label']}'),
-            subtitle: Text('${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(ride['departure_at']).toLocal())}\n${ride['seats_remaining']} ${l.sharedRideSeatsAvailable}${ride['origin_distance_km'] is num ? ' • ${(ride['origin_distance_km'] as num).toStringAsFixed(1)} km' : ''}'),
-            isThreeLine: true,
-            trailing: Text('${ride['currency']} ${fare.toStringAsFixed(2)}'),
-            onTap: () => request(ride),
-          ));
-        }),
-      ])) else Expanded(child: busy ? const Center(child: CircularProgressIndicator()) : requests.isEmpty
-        ? Center(child: Text(error ?? l.noRideRequests))
-        : ListView(children: requests.map((raw) {
-          final item = Map<String,dynamic>.from(raw);
-          final canCancel = item['status'] == 'requested' || item['status'] == 'accepted';
-          return Card(child: ListTile(
-            title: Text('${item['origin_label']} → ${item['destination_label']}'),
-            subtitle: Text('${item['pickup_label']} → ${item['dropoff_label']}\n${item['seats_requested']} • ${item['status']}'),
-            trailing: canCancel ? IconButton(
-              tooltip: l.cancelLabel,
-              onPressed: busy ? null : () => cancelRequest(item),
-              icon: const Icon(Icons.cancel_outlined),
-            ) : null,
-          ));
-        }).toList())),
-    ]);
+      ],
+    );
   }
 }
 
