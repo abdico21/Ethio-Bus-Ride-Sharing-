@@ -337,7 +337,7 @@ jobs:
           echo "Installing staging baseline versionCode ${baseline_version}."
           adb install "${baseline_apk}"
           package_uid() {
-            adb shell pm list packages -U | tr -d '\r' | awk -v p="package:et.ethiobus.staging.rubi_bus_ride" 'index($0,p)==1 { sub(/^.*uid:/,""); print; exit }'
+            adb shell pm list packages -U | awk -v p="package:et.ethiobus.staging.rubi_bus_ride" '$1 == p { gsub(/\r/, ""); sub(/^.*uid:/, ""); uid=$0 } END { if (uid == "") exit 1; print uid }'
           }
           before_uid="$(package_uid)"
           test -n "${before_uid}"
