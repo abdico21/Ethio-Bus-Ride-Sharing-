@@ -243,6 +243,7 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
   bool _loading = true;
   Set<WorkspaceRole> _roles = <WorkspaceRole>{};
   String? _error;
+  WorkspaceRole? _openingRole;
   StreamSubscription<AuthState>? _authSubscription;
 
   @override
@@ -314,28 +315,34 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
   String _text(String key) => _copy(widget.locale.languageCode, key);
 
   Future<void> _openWorkspace(WorkspaceRole role) async {
-    Widget app;
-    switch (role) {
-      case WorkspaceRole.passenger:
-        app = const passenger.PassengerApp();
-        break;
-      case WorkspaceRole.driver:
-        app = const driver.DriverApp();
-        break;
-      case WorkspaceRole.operator:
-        app = const operator_app.OperatorApp();
-        break;
-      case WorkspaceRole.admin:
-        app = const admin.EthioBusAdminApp();
-        break;
-    }
+    if (_openingRole != null) return;
+    setState(() => _openingRole = role);
+    try {
+      Widget app;
+      switch (role) {
+        case WorkspaceRole.passenger:
+          app = const passenger.PassengerApp();
+          break;
+        case WorkspaceRole.driver:
+          app = const driver.DriverApp();
+          break;
+        case WorkspaceRole.operator:
+          app = const operator_app.OperatorApp();
+          break;
+        case WorkspaceRole.admin:
+          app = const admin.EthioBusAdminApp();
+          break;
+      }
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => WorkspaceHost(role: role, child: app),
-      ),
-    );
-    await _refreshProfile();
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => WorkspaceHost(role: role, child: app),
+        ),
+      );
+      await _refreshProfile();
+    } finally {
+      if (mounted) setState(() => _openingRole = null);
+    }
   }
 
   @override
@@ -453,6 +460,8 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                     child: _WorkspaceCard(
                       role: role,
                       localeCode: widget.locale.languageCode,
+                      isOpening: _openingRole == role,
+                      enabled: _openingRole == null,
                       onTap: () => _openWorkspace(role),
                     ),
                   )),
@@ -483,52 +492,91 @@ class _WorkspaceCard extends StatelessWidget {
     required this.role,
     required this.localeCode,
     required this.onTap,
+    required this.enabled,
+    required this.isOpening,
   });
 
   final WorkspaceRole role;
   final String localeCode;
   final VoidCallback onTap;
+  final bool enabled;
+  final bool isOpening;
 
   @override
   Widget build(BuildContext context) {
     final metadata = _workspaceMetadata[role]!;
     final title = _copy(localeCode, metadata.titleKey);
     final subtitle = _copy(localeCode, metadata.subtitleKey);
+    final colors = Theme.of(context).colorScheme;
 
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: metadata.color.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(metadata.icon, color: metadata.color, size: 28),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: '$title. $subtitle',
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        color: colors.surface,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? onTap : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 88),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: metadata.color.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ],
-                ),
+                    child: Icon(metadata.icon, color: metadata.color, size: 28),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: colors.onSurface,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (isOpening)
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: metadata.color,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 18,
+                      color: enabled ? colors.onSurfaceVariant : colors.outline,
+                    ),
+                ],
               ),
-              const Icon(Icons.chevron_right),
-            ],
+            ),
           ),
         ),
       ),
