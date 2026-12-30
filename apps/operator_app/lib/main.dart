@@ -978,6 +978,67 @@ class _OperatorHomeState extends State<OperatorHome> {
                   Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorTrips, value: '$trips', icon: Icons.route_outlined)),
                 ]),
                 const SizedBox(height: 20),
+                Card(
+                  elevation: 0,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.calendar_month_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorScheduleTrip),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          final saved = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api)),
+                          );
+                          if (saved == true && mounted) refresh();
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.people_alt_outlined),
+                        title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.account_balance_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorBankTransferReview),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.account_balance_wallet_outlined),
+                        title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.health_and_safety_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorSafetyIncidents),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
                 ...operators.map((operator) => _OperatorCard(operator: operator, onTripTap: (trip) {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorTripDetail(api: api, trip: trip)));
                 })),
