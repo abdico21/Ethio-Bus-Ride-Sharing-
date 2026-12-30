@@ -505,8 +505,71 @@ class _AuthPageState extends State<AuthPage> {
 }
 
 class PassengerHome extends StatefulWidget { const PassengerHome({super.key}); @override State<PassengerHome> createState() => _PassengerHomeState(); }
+
+class PassengerMorePage extends StatelessWidget {
+  const PassengerMorePage({
+    super.key,
+    required this.onOpenNotifications,
+    required this.onOpenAssistance,
+  });
+
+  final VoidCallback onOpenNotifications;
+  final VoidCallback onOpenAssistance;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          l10n.settings,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.notifications_outlined),
+                title: Text(l10n.alerts),
+                subtitle: Text(l10n.notifications),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenNotifications,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.support_agent),
+                title: Text(l10n.assistance),
+                subtitle: Text(l10n.callCenterIntro),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenAssistance,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _PassengerHomeState extends State<PassengerHome> {
   int tab = 0; final api = ApiClient();
+
+  void _openMoreDestination(Widget page, String title) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(child: page),
+        ),
+      ),
+    );
+  }
   StreamSubscription<String>? tokenSubscription;
   @override void initState() { super.initState(); _setupPush(); }
   Future<void> _setupPush() async {
@@ -520,7 +583,22 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api), PassengerSharedRidesPage(api: api)];
+    final pages = [
+      TripsPage(api: api),
+      BookingsPage(api: api),
+      TicketsPage(api: api, active: tab == 2),
+      PassengerSharedRidesPage(api: api),
+      PassengerMorePage(
+        onOpenNotifications: () => _openMoreDestination(
+          NotificationsPage(api: api),
+          AppLocalizations.of(context)!.alerts,
+        ),
+        onOpenAssistance: () => _openMoreDestination(
+          CallCenterAssistancePage(api: api),
+          AppLocalizations.of(context)!.assistance,
+        ),
+      ),
+    ];
     return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
@@ -552,7 +630,32 @@ class _PassengerHomeState extends State<PassengerHome> {
       IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
     ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance), NavigationDestination(icon: Icon(Icons.people_alt_outlined), label: AppLocalizations.of(context)!.sharedRides)] ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (value) => setState(() => tab = value),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.search),
+            label: AppLocalizations.of(context)!.findTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long),
+            label: AppLocalizations.of(context)!.bookings,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.confirmation_number),
+            label: AppLocalizations.of(context)!.tickets,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.people_alt_outlined),
+            label: AppLocalizations.of(context)!.sharedRides,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.grid_view_rounded),
+            label: AppLocalizations.of(context)!.settings,
+          ),
+        ],
+      ),
     );
   }
 }
