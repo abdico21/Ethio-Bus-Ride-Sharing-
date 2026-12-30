@@ -857,18 +857,44 @@ class _DriverHomePageState extends State<DriverHomePage> {
                 ),
                 const SizedBox(height: 8),
                 if (items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 12),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.directions_bus_outlined,
-                          size: 48,
-                          color: theme.colorScheme.outline,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(l.driverNoTrips, textAlign: TextAlign.center),
-                      ],
+                  Card(
+                    elevation: 0,
+                    color: theme.colorScheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: theme.colorScheme.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor: theme.colorScheme.primaryContainer,
+                            foregroundColor: theme.colorScheme.onPrimaryContainer,
+                            child: const Icon(Icons.directions_bus_outlined, size: 30),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            l.driverNoTrips,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api)),
+                            ).then((_) {
+                              if (mounted) refresh();
+                            }),
+                            icon: const Icon(Icons.people_alt_outlined),
+                            label: Text(l.driverSharedRides),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 else
