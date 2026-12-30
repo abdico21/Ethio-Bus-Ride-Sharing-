@@ -790,7 +790,21 @@ class _TripsPageState extends State<TripsPage> {
                   future: cityFuture,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return Text('${l.couldNotLoadCities}: ${snapshot.error}');
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l.couldNotLoadCities,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => cityFuture = widget.api.cities()),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l.tryAgain),
+                          ),
+                        ],
+                      );
                     }
                     if (!snapshot.hasData) return const LinearProgressIndicator();
                     final cities = snapshot.data!
@@ -880,7 +894,24 @@ class _TripsPageState extends State<TripsPage> {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
-                          child: Text('${l.couldNotSearchTrips}: ${snapshot.error}'),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.cloud_off, size: 40, color: theme.colorScheme.error),
+                              const SizedBox(height: 12),
+                              Text(
+                                l.couldNotSearchTrips,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: search,
+                                icon: const Icon(Icons.refresh),
+                                label: Text(l.tryAgain),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     }
