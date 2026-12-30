@@ -163,6 +163,81 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+      - name: Check out the staging-branch baseline
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline-source
+          fetch-depth: 1
+
+      - name: Generate baseline workspace localization libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in passenger_app driver_app operator_app admin_app; do
+            (cd "baseline-source/apps/${app}" && flutter pub get && flutter gen-l10n)
+          done
+
+      - name: Resolve baseline unified app dependencies
+        working-directory: baseline-source/apps/rubi_bus_app
+        run: flutter pub get
+
+      - name: Generate baseline Android project and patch app identity
+        working-directory: baseline-source/apps/rubi_bus_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
+          python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
+
+      - name: Apply baseline Android release lint compatibility patch
+        run: python3 baseline-source/.github/scripts/disable_android_release_lint.py baseline-source/apps/rubi_bus_app/android/app
+
+      - name: Build baseline APK from the staging base commit
+        working-directory: baseline-source/apps/rubi_bus_app
+        env:
+          CI: true
+        run: |
+          set -euo pipefail
+          version_code="$(git log -1 --format=%ct)"
+          if [[ ! "${version_code}" =~ ^[0-9]+$ ]] || (( version_code <= 42 || version_code > 2100000000 )); then
+            echo "::error::Unsafe staging baseline Android versionCode: ${version_code}"
+            exit 1
+          fi
+          flutter build apk --release --build-number="${version_code}" \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+
+      - name: Sign staging baseline with the approved staging certificate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash baseline-source/.github/scripts/sign_android_apk.sh baseline-source/apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Verify baseline package and signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          build_tools="$(find "${sdk_root}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          apk="baseline-source/apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release-signed.apk"
+          badging="$("${build_tools}/aapt" dump badging "${apk}")"
+          package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"${badging}")"
+          test "${package}" = "et.ethiobus.staging.rubi_bus_ride"
+          "${build_tools}/apksigner" verify --verbose "${apk}"
+          echo "Staging baseline package and signature verified."
+
+      - name: Upload staging-branch baseline APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rubi-bus-ride-staging-baseline-signed
+          path: baseline-source/apps/rubi_bus_app/build/app/outputs/flutter-apk/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+
   android-install-smoke:
     name: Install unified staging APK on Android 15
     needs: build
@@ -174,6 +249,12 @@ jobs:
         with:
           name: rubi-bus-ride-unified-staging-signed
           path: candidate-apk
+
+      - name: Download staging-branch baseline APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rubi-bus-ride-staging-baseline-signed
+          path: baseline-apk
 
       - name: Install Android 15 emulator
         timeout-minutes: 30
@@ -224,15 +305,47 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
 
-      - name: Install and verify unified Rubi package
+      - name: Install baseline, then verify in-place Rubi update
         shell: bash
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           export PATH="${sdk_root}/platform-tools:${PATH}"
-          apk="$(find candidate-apk -type f -name '*-signed.apk' -print -quit)"
-          test -s "${apk}"
-          adb install -r "${apk}"
-          installed="$(adb shell pm list packages)"
-          grep -Fq "package:et.ethiobus.staging.rubi_bus_ride" <<<"${installed}"
-          echo "Rubi unified staging APK installed successfully on Android 15."
+          build_tools="$(find "${sdk_root}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          baseline_apk="$(find baseline-apk -type f -name '*-signed.apk' -print -quit)"
+          candidate_apk="$(find candidate-apk -type f -name '*-signed.apk' -print -quit)"
+          test -s "${baseline_apk}" && test -s "${candidate_apk}"
+
+          baseline_badging="$("${build_tools}/aapt" dump badging "${baseline_apk}")"
+          candidate_badging="$("${build_tools}/aapt" dump badging "${candidate_apk}")"
+          baseline_package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"${baseline_badging}")"
+          candidate_package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"${candidate_badging}")"
+          baseline_version="$(sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"${baseline_badging}")"
+          candidate_version="$(sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"${candidate_badging}")"
+          test "${baseline_package}" = "et.ethiobus.staging.rubi_bus_ride"
+          test "${candidate_package}" = "${baseline_package}"
+          [[ "${baseline_version}" =~ ^[0-9]+$ ]] && [[ "${candidate_version}" =~ ^[0-9]+$ ]]
+          if (( candidate_version <= baseline_version )); then
+            echo "::error::Candidate versionCode (${candidate_version}) must exceed staging baseline (${baseline_version})."
+            exit 1
+          fi
+
+          baseline_cert="$("${build_tools}/apksigner" verify --print-certs "${baseline_apk}" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          candidate_cert="$("${build_tools}/apksigner" verify --print-certs "${candidate_apk}" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          test -n "${baseline_cert}" && test "${candidate_cert}" = "${baseline_cert}"
+
+          echo "Installing staging baseline versionCode ${baseline_version}."
+          adb install "${baseline_apk}"
+          package_uid() {
+            adb shell pm list packages -U | awk -v p="package:et.ethiobus.staging.rubi_bus_ride" '$1 == p { gsub(/\r/, ""); sub(/^.*uid:/, ""); uid=$0 } END { if (uid == "") exit 1; print uid }'
+          }
+          before_uid="$(package_uid)"
+          test -n "${before_uid}"
+          echo "Baseline installed with app UID ${before_uid}."
+
+          echo "Installing candidate as an update (not a fresh install), versionCode ${candidate_version}."
+          adb install -r "${candidate_apk}"
+          after_uid="$(package_uid)"
+          test -n "${after_uid}" && test "${after_uid}" = "${before_uid}"
+          adb shell pm path et.ethiobus.staging.rubi_bus_ride | grep -q '^package:'
+          echo "PASS: same package, same signing certificate, increasing versionCode, and preserved app UID after update."
