@@ -38,6 +38,8 @@ application = root.find("application")
 if application is None:
     raise SystemExit("Android manifest has no application element.")
 application.set(A("label"), "ሩቢ ባስ ራይድ")
+application.set(A("icon"), "@mipmap/ic_launcher")
+application.set(A("roundIcon"), "@mipmap/ic_launcher_round")
 
 main_activity = None
 for activity in application.findall("activity"):
