@@ -507,24 +507,225 @@ class AdminHome extends StatefulWidget { const AdminHome({super.key, required th
 class _AdminHomeState extends State<AdminHome> {
   int tab = 0;
   StreamSubscription<String>? _pushTokenSubscription;
-  @override void initState() { super.initState(); _setupPush(); }
+
+  @override
+  void initState() {
+    super.initState();
+    _setupPush();
+  }
+
   Future<void> _setupPush() async {
     try {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
       final token = await messaging.getToken();
       if (token != null) await widget.api.registerDevice(token);
-      _pushTokenSubscription ??= messaging.onTokenRefresh.listen((next) async { try { await widget.api.registerDevice(next); } catch (_) {} });
-    } catch (_) { /* The in-app inbox remains available without native Firebase setup. */ }
+      _pushTokenSubscription ??= messaging.onTokenRefresh.listen((next) async {
+        try {
+          await widget.api.registerDevice(next);
+        } catch (_) {}
+      });
+    } catch (_) {
+      // The in-app inbox remains available without native Firebase setup.
+    }
   }
-  @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminWalletDepositsPage(api: widget.api)))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: AppLocalizations.of(context)!.adminNavOverview), NavigationDestination(icon: const Icon(Icons.people_outline), label: AppLocalizations.of(context)!.adminNavUsers), NavigationDestination(icon: const Icon(Icons.directions_bus), label: AppLocalizations.of(context)!.adminNavFleet), NavigationDestination(icon: const Icon(Icons.route), label: AppLocalizations.of(context)!.adminNavTrips), NavigationDestination(icon: const Icon(Icons.history), label: AppLocalizations.of(context)!.adminNavActivity), NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), label: AppLocalizations.of(context)!.adminNavSafety), NavigationDestination(icon: const Icon(Icons.assignment_outlined), label: AppLocalizations.of(context)!.adminNavApplications), NavigationDestination(icon: const Icon(Icons.drive_eta_outlined), label: AppLocalizations.of(context)!.adminNavDrivers), NavigationDestination(icon: const Icon(Icons.support_agent), label: AppLocalizations.of(context)!.adminNavCallCenter)]),
-  );
+
+  @override
+  void dispose() {
+    _pushTokenSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _openMorePage(Widget page, String title) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(child: page),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Rubi Bus Admin'),
+        actions: [
+          IconButton(
+            tooltip: l10n.walletDepositReviewTitle,
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminWalletDepositsPage(api: widget.api),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.notificationsTitle,
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminAppNotificationsPage(api: widget.api),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.signOut,
+            onPressed: () async {
+              try {
+                final token = await FirebaseMessaging.instance.getToken();
+                if (token != null) await widget.api.unregisterDevice(token);
+              } catch (_) {}
+              await Supabase.instance.client.auth.signOut();
+            },
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: tab,
+        children: [
+          DashboardPage(api: widget.api),
+          UsersPage(api: widget.api),
+          TripsPage(api: widget.api),
+          OperatorApplicationsPage(api: widget.api),
+          AdminMorePage(
+            onOpenFleet: () => _openMorePage(
+              FleetPage(api: widget.api),
+              l10n.adminNavFleet,
+            ),
+            onOpenActivity: () => _openMorePage(
+              ActivityPage(api: widget.api),
+              l10n.adminNavActivity,
+            ),
+            onOpenSafety: () => _openMorePage(
+              AdminIncidentsPage(api: widget.api),
+              l10n.adminNavSafety,
+            ),
+            onOpenDrivers: () => _openMorePage(
+              DriverApplicationsPage(api: widget.api),
+              l10n.adminNavDrivers,
+            ),
+            onOpenCallCenter: () => _openMorePage(
+              CallCenterQueuePage(api: widget.api),
+              l10n.adminNavCallCenter,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (value) => setState(() => tab = value),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.dashboard_outlined),
+            label: l10n.adminNavOverview,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.people_outline),
+            label: l10n.adminNavUsers,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.route),
+            label: l10n.adminNavTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.assignment_outlined),
+            label: l10n.adminNavApplications,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.grid_view_rounded),
+            label: l10n.settings,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
+class AdminMorePage extends StatelessWidget {
+  const AdminMorePage({
+    super.key,
+    required this.onOpenFleet,
+    required this.onOpenActivity,
+    required this.onOpenSafety,
+    required this.onOpenDrivers,
+    required this.onOpenCallCenter,
+  });
+
+  final VoidCallback onOpenFleet;
+  final VoidCallback onOpenActivity;
+  final VoidCallback onOpenSafety;
+  final VoidCallback onOpenDrivers;
+  final VoidCallback onOpenCallCenter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          l10n.settings,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.directions_bus_outlined),
+                title: Text(l10n.adminNavFleet),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenFleet,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.history),
+                title: Text(l10n.adminNavActivity),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenActivity,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.health_and_safety_outlined),
+                title: Text(l10n.adminNavSafety),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenSafety,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.drive_eta_outlined),
+                title: Text(l10n.adminNavDrivers),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenDrivers,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.support_agent),
+                title: Text(l10n.adminNavCallCenter),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenCallCenter,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class AdminAppNotificationsPage extends StatefulWidget {
   const AdminAppNotificationsPage({super.key, required this.api});
