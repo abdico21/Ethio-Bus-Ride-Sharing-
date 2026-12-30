@@ -575,7 +575,7 @@ class _AdminHomeState extends State<AdminHome> {
             ),
           ),
           IconButton(
-            tooltip: l10n.signOut,
+            tooltip: 'Sign out',
             onPressed: () async {
               try {
                 final token = await FirebaseMessaging.instance.getToken();
