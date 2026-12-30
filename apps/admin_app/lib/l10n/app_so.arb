@@ -385,5 +385,6 @@
   "adminSearchCityOrRegion": "Raadi magaalo ama gobol",
   "adminLoadEthiopiaCityDirectory": "Soo geli liiska magaalooyinka Itoobiya (126 magaalo)",
   "walletDepositIndependentVerificationInstruction": "Ka hor intaadan lacagta ku darin koontada, si madax-bannaan u hubi bayaanka koontada bangiga qaataha. Sawir ama tixraac keliya ma caddaynayo in lacagtu timid. Xaqiijinta bangiga ku qor qoraalka hoose.",
-  "walletDepositIndependentVerificationRequired": "Qor sida aad si madax-bannaan ugu xaqiijisay in lacagtu timid koontada bangiga qaataha."
+  "walletDepositIndependentVerificationRequired": "Qor sida aad si madax-bannaan ugu xaqiijisay in lacagtu timid koontada bangiga qaataha.",
+  "settings": "Dejinta"
 }
