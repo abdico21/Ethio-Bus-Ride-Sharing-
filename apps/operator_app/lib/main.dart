@@ -804,14 +804,123 @@ class _OperatorHomeState extends State<OperatorHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
-          actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.sharedRideOversightTitle, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorScheduleTrip, icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
-            IconButton(onPressed: refresh, tooltip: AppLocalizations.of(context)!.operatorRefreshFleet, icon: const Icon(Icons.refresh)),
-            IconButton(onPressed: signOut, tooltip: AppLocalizations.of(context)!.operatorSignOut, icon: const Icon(Icons.logout)),
+          actions: [
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.notificationsTitle,
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)),
+              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: AppLocalizations.of(context)!.settings,
+              icon: const Icon(Icons.more_vert),
+              onSelected: (action) async {
+                switch (action) {
+                  case 'association':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()));
+                    break;
+                  case 'shared_rides':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)));
+                    break;
+                  case 'safety':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)));
+                    break;
+                  case 'bank_transfers':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)));
+                    break;
+                  case 'wallet':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)));
+                    break;
+                  case 'schedule':
+                    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api)));
+                    if (saved == true && mounted) refresh();
+                    break;
+                  case 'refresh':
+                    refresh();
+                    break;
+                  case 'sign_out':
+                    await signOut();
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'association',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.business_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorAssociationRegistration),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'shared_rides',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.people_alt_outlined),
+                    title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'safety',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.health_and_safety_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorSafetyIncidents),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'bank_transfers',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.account_balance_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorBankTransferReview),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'wallet',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'schedule',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.add_road),
+                    title: Text(AppLocalizations.of(context)!.operatorScheduleTrip),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'refresh',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.refresh),
+                    title: Text(AppLocalizations.of(context)!.operatorRefreshFleet),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'sign_out',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.logout),
+                    title: Text(AppLocalizations.of(context)!.operatorSignOut),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
