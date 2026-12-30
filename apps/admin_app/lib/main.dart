@@ -1255,7 +1255,42 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
       ),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
-        if (snap.hasError) return Text('${AppLocalizations.of(context)!.adminCouldNotLoadCities}: ${snap.error}');
+        if (snap.hasError) return Card(
+          elevation: 0,
+          color: Theme.of(context).colorScheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.cloud_off_outlined, color: Theme.of(context).colorScheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.adminCouldNotLoadCities,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: OutlinedButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(AppLocalizations.of(context)!.retryLabel),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
         final items = (snap.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).where((c) {
           final q = citySearch.text.trim().toLowerCase();
           final type = c['location_type']?.toString() ?? 'unspecified';
