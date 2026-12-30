@@ -58,7 +58,7 @@ ThemeData _rubiTheme({
   final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
   final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
   final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
-  final borderColor = isDark ? const Color(0xff463538) : const Color(0xffE0D7D9);
+  final borderColor = isDark ? const Color(0xff76636A) : const Color(0xffA78E93);
   final primaryColor = isDark
       ? Color.lerp(seedColor, Colors.white, 0.30)!
       : seedColor;
