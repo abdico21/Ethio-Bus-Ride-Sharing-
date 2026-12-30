@@ -1,6 +1,20 @@
 name: Rubi unified app — signed staging candidate validation
 
 on:
+  push:
+    branches:
+      - design/rubi-international-ui-ux
+    paths:
+      - 'apps/rubi_bus_app/**'
+      - 'apps/passenger_app/**'
+      - 'apps/driver_app/**'
+      - 'apps/operator_app/**'
+      - 'apps/admin_app/**'
+      - '.github/scripts/patch_rubi_android_app.py'
+      - '.github/workflows/rubi-unified-app-validation.yml'
+      - '.github/scripts/generate_rubi_launcher_icons.py'
+      - 'rubi_full_brand_icon_512.png'
+      - 'README.txt'
   pull_request:
     branches:
       - staging
@@ -20,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-unified-pr-${{ github.event.pull_request.number }}
+  group: rubi-unified-pr-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,7 +50,7 @@ jobs:
       - name: Check out pull request source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Validate staging target, anon JWT, and signing secrets
