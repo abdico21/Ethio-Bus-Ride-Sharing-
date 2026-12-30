@@ -855,6 +855,50 @@ class _DriverHomePageState extends State<DriverHomePage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                Card(
+                  elevation: 0,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.people_alt_outlined),
+                        title: Text(l.driverSharedRides),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => DriverSharedRidesPage(api: api)),
+                        ).then((_) {
+                          if (mounted) refresh();
+                        }),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.notifications_outlined),
+                        title: Text(l.driverNotifications),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => DriverAppNotificationsPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.badge_outlined),
+                        title: Text(l.driverApplication),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => DriverApplicationPage(api: api)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 8),
                 if (items.isEmpty)
                   Card(
