@@ -1604,9 +1604,57 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       ),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.operatorCouldNotLoadTransferQueue}: ${snapshot.error}')));
+        if (snapshot.hasError) {
+          final l10n = AppLocalizations.of(context)!;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off_outlined, size: 42, color: Theme.of(context).colorScheme.error),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.operatorCouldNotLoadTransferQueue,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.tryAgainLabel),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview)));
+        if (items.isEmpty) return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              elevation: 0,
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.verified_outlined, size: 42, color: Theme.of(context).colorScheme.tertiary),
+                    const SizedBox(height: 12),
+                    Text(
+                      AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
         return RefreshIndicator(onRefresh: refresh, child: ListView.builder(
           padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
             final item = Map<String, dynamic>.from(items[index] as Map);
