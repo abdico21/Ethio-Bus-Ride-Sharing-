@@ -219,6 +219,9 @@ jobs:
         run: |
           set -euo pipefail
           flutter create --platforms=android --org et.ethiobus.staging --project-name rubi_bus_ride .
+          python3 -m pip install --user pillow
+          python3 ../../.github/scripts/generate_rubi_launcher_icons.py \
+            ../../rubi_full_brand_icon_512.png android/app/src/main/res
           python3 ../../.github/scripts/patch_rubi_android_app.py android/app/src/main/AndroidManifest.xml
 
       - name: Apply baseline Android release lint compatibility patch
@@ -282,6 +285,12 @@ jobs:
           name: rubi-bus-ride-unified-staging-signed
           path: candidate-apk
 
+      - name: Download matching Rubi baseline APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rubi-bus-ride-staging-baseline-signed
+          path: baseline-apk
+
       - name: Install Android 15 emulator
         timeout-minutes: 30
         shell: bash
@@ -331,15 +340,47 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
 
-      - name: Install and verify unified Rubi package
+      - name: Install baseline, then verify in-place Rubi update
         shell: bash
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           export PATH="${sdk_root}/platform-tools:${PATH}"
-          apk="$(find candidate-apk -type f -name '*-signed.apk' -print -quit)"
-          test -s "${apk}"
-          adb install -r "${apk}"
-          installed="$(adb shell pm list packages)"
-          grep -Fq "package:et.ethiobus.staging.rubi_bus_ride" <<<"${installed}"
-          echo "Rubi unified staging APK installed successfully on Android 15."
+          build_tools="$(find "${sdk_root}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          baseline_apk="$(find baseline-apk -type f -name '*-signed.apk' -print -quit)"
+          candidate_apk="$(find candidate-apk -type f -name '*-signed.apk' -print -quit)"
+          test -s "${baseline_apk}" && test -s "${candidate_apk}"
+
+          baseline_badging="$("${build_tools}/aapt" dump badging "${baseline_apk}")"
+          candidate_badging="$("${build_tools}/aapt" dump badging "${candidate_apk}")"
+          baseline_package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"${baseline_badging}")"
+          candidate_package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"${candidate_badging}")"
+          baseline_version="$(sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"${baseline_badging}")"
+          candidate_version="$(sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"${candidate_badging}")"
+          test "${baseline_package}" = "et.ethiobus.staging.rubi_bus_ride"
+          test "${candidate_package}" = "${baseline_package}"
+          [[ "${baseline_version}" =~ ^[0-9]+$ ]] && [[ "${candidate_version}" =~ ^[0-9]+$ ]]
+          if (( candidate_version <= baseline_version )); then
+            echo "::error::Candidate versionCode (${candidate_version}) must exceed staging baseline (${baseline_version})."
+            exit 1
+          fi
+
+          baseline_cert="$("${build_tools}/apksigner" verify --print-certs "${baseline_apk}" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          candidate_cert="$("${build_tools}/apksigner" verify --print-certs "${candidate_apk}" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          test -n "${baseline_cert}" && test "${candidate_cert}" = "${baseline_cert}"
+
+          echo "Installing staging baseline versionCode ${baseline_version}."
+          adb install "${baseline_apk}"
+          package_uid() {
+            adb shell pm list packages -U | awk -v p="package:et.ethiobus.staging.rubi_bus_ride" '$1 == p { gsub(/\r/, ""); sub(/^.*uid:/, ""); uid=$0 } END { if (uid == "") exit 1; print uid }'
+          }
+          before_uid="$(package_uid)"
+          test -n "${before_uid}"
+          echo "Baseline installed with app UID ${before_uid}."
+
+          echo "Installing candidate as an update (not a fresh install), versionCode ${candidate_version}."
+          adb install -r "${candidate_apk}"
+          after_uid="$(package_uid)"
+          test -n "${after_uid}" && test "${after_uid}" = "${before_uid}"
+          adb shell pm path et.ethiobus.staging.rubi_bus_ride | grep -q '^package:'
+          echo "PASS: same package, same signing certificate, increasing versionCode, and preserved app UID after update."
