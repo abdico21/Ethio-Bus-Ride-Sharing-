@@ -398,12 +398,23 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                 children: [
                   Image.asset(
                     'assets/brand/rubi_full_brand_icon_512.png',
-                    width: 76,
-                    height: 76,
+                    width: 156,
+                    height: 156,
                     fit: BoxFit.contain,
-                    semanticLabel: 'Rubi Bus Ride',
+                    semanticLabel: 'ሩቢ ባስ ራይድ — Rubi Bus Ride',
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'ሩቢ ባስ ራይድ',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     _text('brandSubtitle'),
                     style: const TextStyle(
