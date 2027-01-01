@@ -390,43 +390,80 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(22),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Color.lerp(
+                      Theme.of(context).colorScheme.primary,
+                      const Color(0xff4B1020),
+                      0.22,
+                    )!,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Image.asset(
-                    'assets/brand/rubi_full_brand_icon_512.png',
-                    width: 156,
-                    height: 156,
-                    fit: BoxFit.contain,
-                    semanticLabel: 'ሩቢ ባስ ራይድ — Rubi Bus Ride',
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 92,
+                        height: 92,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.30),
+                          ),
+                        ),
+                        child: Image.asset(
+                          'assets/brand/rubi_full_brand_icon_512.png',
+                          fit: BoxFit.contain,
+                          semanticLabel: 'Rubi Bus Ride brand mark',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'ሩቢ ባስ ራይድ',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 23,
+                                height: 1.15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              _text('brandSubtitle'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                height: 1.3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'ሩቢ ባስ ራይድ',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _text('brandSubtitle'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 18),
                   Text(
                     _signedIn ? _text('signedInHint') : _text('signInHint'),
-                    style: const TextStyle(color: Colors.white, height: 1.4),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.94),
+                      fontSize: 14,
+                      height: 1.45,
+                    ),
                   ),
                 ],
               ),
@@ -531,21 +568,21 @@ class _WorkspaceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: enabled ? onTap : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 88),
+            constraints: const BoxConstraints(minHeight: 96),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               child: Row(
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 58,
+                    height: 58,
                     decoration: BoxDecoration(
                       color: metadata.color.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Icon(metadata.icon, color: metadata.color, size: 28),
+                    child: Icon(metadata.icon, color: metadata.color, size: 29),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -558,10 +595,10 @@ class _WorkspaceCard extends StatelessWidget {
                                 color: colors.onSurface,
                               ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
                         Text(
                           subtitle,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: colors.onSurfaceVariant,
                                 height: 1.35,
                               ),
@@ -569,7 +606,7 @@ class _WorkspaceCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   if (isOpening)
                     SizedBox(
                       width: 22,
@@ -580,10 +617,18 @@ class _WorkspaceCard extends StatelessWidget {
                       ),
                     )
                   else
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 18,
-                      color: enabled ? colors.onSurfaceVariant : colors.outline,
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: metadata.color.withOpacity(0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 19,
+                        color: enabled ? metadata.color : colors.outline,
+                      ),
                     ),
                 ],
               ),
