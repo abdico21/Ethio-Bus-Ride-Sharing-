@@ -231,42 +231,16 @@ class _RubiBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(size * 0.25),
-            ),
-            child: SizedBox(width: size, height: size),
-          ),
-          Icon(
-            Icons.route_rounded,
-            size: size * 0.68,
-            color: const Color(0xffC62845),
-          ),
-          Positioned(
-            top: size * 0.09,
-            right: size * 0.11,
-            child: Container(
-              width: size * 0.30,
-              height: size * 0.30,
-              decoration: const BoxDecoration(
-                color: Color(0xffC62845),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.location_on_rounded,
-                color: Colors.white,
-                size: size * 0.23,
-              ),
-            ),
-          ),
-        ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.25),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.asset(
+          'assets/brand/rubi_full_brand_icon_512.png',
+          fit: BoxFit.contain,
+          semanticLabel: 'Rubi Bus Ride-Sharing',
+        ),
       ),
     );
   }
