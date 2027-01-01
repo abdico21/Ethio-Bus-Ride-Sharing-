@@ -713,13 +713,29 @@ class AdminMorePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          l10n.settings,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(Icons.admin_panel_settings_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.settings,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
         Card(
           child: Column(
             children: [
