@@ -1,3 +1,9 @@
+class _RubiAdminMark extends StatelessWidget {
+  const _RubiAdminMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffF1ECF8), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff7042A5)));
+}
+
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -552,6 +558,7 @@ class _AdminHomeState extends State<AdminHome> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(padding: EdgeInsets.all(12), child: _RubiAdminMark(size: 28)),
         title: const Text('Rubi Bus Admin'),
         actions: [
           IconButton(
