@@ -955,9 +955,32 @@ class _OperatorHomeState extends State<OperatorHome> {
             return RefreshIndicator(
               onRefresh: () async => refresh(),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-                Text(AppLocalizations.of(context)!.fleetOverview, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(AppLocalizations.of(context)!.fleetOverviewDescription),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Icon(Icons.directions_bus_filled_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(AppLocalizations.of(context)!.fleetOverview, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(AppLocalizations.of(context)!.fleetOverviewDescription, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
