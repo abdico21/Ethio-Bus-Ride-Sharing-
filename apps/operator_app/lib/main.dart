@@ -1,3 +1,9 @@
+class _RubiOperatorMark extends StatelessWidget {
+  const _RubiOperatorMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF6EF), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff16834A)));
+}
+
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -685,6 +691,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const Center(child: Padding(padding: EdgeInsets.only(bottom: 12), child: _RubiOperatorMark(size: 60))),
           Text(AppLocalizations.of(context)!.registerTransportAssociation, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
           Text(AppLocalizations.of(context)!.operatorRepresentativeAccountNotice),
@@ -803,6 +810,7 @@ class _OperatorHomeState extends State<OperatorHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+          leading: const Padding(padding: EdgeInsets.all(12), child: _RubiOperatorMark(size: 28)),
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
           actions: [
             IconButton(
