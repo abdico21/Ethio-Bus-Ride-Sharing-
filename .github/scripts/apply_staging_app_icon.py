@@ -20,11 +20,13 @@ if not source.is_file():
 if not root.is_dir():
     raise SystemExit(f"Generated Android resources not found: {root}")
 
-identify = "magick" if subprocess.run(
+has_magick = subprocess.run(
     ["bash", "-lc", "command -v magick >/dev/null 2>&1"]
-).returncode == 0 else "convert"
+).returncode == 0
+resize_tool = "magick" if has_magick else "convert"
+identify_command = ["magick", "identify"] if has_magick else ["identify"]
 probe = subprocess.run(
-    [identify, "identify", "-format", "%m %wx%h", str(source)],
+    identify_command + ["-format", "%m %wx%h", str(source)],
     check=True, capture_output=True, text=True,
 ).stdout.strip()
 if probe != "PNG 512x512":
@@ -43,7 +45,7 @@ for density, pixels in {
     for filename in ("ic_launcher.png", "ic_launcher_round.png"):
         output = folder / filename
         subprocess.run(
-            [identify, str(source), "-resize", f"{pixels}x{pixels}", "-strip", f"PNG32:{output}"],
+            [resize_tool, str(source), "-resize", f"{pixels}x{pixels}", "-strip", f"PNG32:{output}"],
             check=True,
         )
         if not output.is_file() or output.stat().st_size == 0:
