@@ -1,9 +1,3 @@
-class _RubiDriverMark extends StatelessWidget {
-  const _RubiDriverMark({this.size = 56});
-  final double size;
-  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF1FC), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff2463C5)));
-}
-
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -18,6 +12,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _RubiDriverMark extends StatelessWidget {
+  const _RubiDriverMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF1FC), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff2463C5)));
+}
 
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
