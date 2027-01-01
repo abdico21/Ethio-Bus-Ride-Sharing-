@@ -462,7 +462,26 @@ class _AuthPageState extends State<AuthPage> {
   }
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
+    Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        color: brandGreen.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: brandGreen.withOpacity(0.18)),
+      ),
+      child: const Icon(Icons.route_rounded, size: 54, color: brandGreen),
+    ),
+    const SizedBox(height: 12),
+    Text(
+      AppLocalizations.of(context)!.appTitle,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w900,
+        color: brandGreen,
+        letterSpacing: -0.6,
+      ),
+    ),
     Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 16),
     DropdownButtonFormField<String>(
       value: Localizations.localeOf(context).languageCode,
@@ -612,7 +631,30 @@ class _PassengerHomeState extends State<PassengerHome> {
         ),
       ),
     ];
-    return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
+    return Scaffold(appBar: AppBar(
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: brandGreen.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(Icons.route_rounded, color: brandGreen, size: 23),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context)!.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+      actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
         icon: const Icon(Icons.settings_outlined),
