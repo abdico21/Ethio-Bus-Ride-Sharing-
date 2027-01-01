@@ -224,6 +224,54 @@ class _RubiBusRideAppState extends State<RubiBusRideApp> {
   }
 }
 
+class _RubiBrandMark extends StatelessWidget {
+  const _RubiBrandMark({this.size = 80});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(size * 0.25),
+            ),
+            child: SizedBox(width: size, height: size),
+          ),
+          Icon(
+            Icons.route_rounded,
+            size: size * 0.68,
+            color: const Color(0xffC62845),
+          ),
+          Positioned(
+            top: size * 0.09,
+            right: size * 0.11,
+            child: Container(
+              width: size * 0.30,
+              height: size * 0.30,
+              decoration: const BoxDecoration(
+                color: Color(0xffC62845),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.location_on_rounded,
+                color: Colors.white,
+                size: size * 0.23,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class WorkspaceChooser extends StatefulWidget {
   const WorkspaceChooser({
     super.key,
@@ -421,11 +469,7 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                             color: Colors.white.withOpacity(0.30),
                           ),
                         ),
-                        child: Image.asset(
-                          'assets/brand/rubi_full_brand_icon_512.png',
-                          fit: BoxFit.contain,
-                          semanticLabel: 'Rubi Bus Ride brand mark',
-                        ),
+                        child: const _RubiBrandMark(size: 78),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -442,6 +486,16 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                               ),
                             ),
                             const SizedBox(height: 7),
+                            const Text(
+                              'TRAVEL  •  SHARE  •  CONNECT',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                letterSpacing: 1.05,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               _text('brandSubtitle'),
                               style: const TextStyle(
