@@ -557,16 +557,27 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                 onAction: () => Supabase.instance.client.auth.signOut(),
               )
             else
-              ...rolesToShow.map((role) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _WorkspaceCard(
-                      role: role,
-                      localeCode: widget.locale.languageCode,
-                      isOpening: _openingRole == role,
-                      enabled: _openingRole == null,
-                      onTap: () => _openWorkspace(role),
-                    ),
-                  )),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: rolesToShow.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 164,
+                ),
+                itemBuilder: (context, index) {
+                  final role = rolesToShow[index];
+                  return _WorkspaceCard(
+                    role: role,
+                    localeCode: widget.locale.languageCode,
+                    isOpening: _openingRole == role,
+                    enabled: _openingRole == null,
+                    onTap: () => _openWorkspace(role),
+                  );
+                },
+              ),
             const SizedBox(height: 12),
             Text(
               _text('securityHint'),
@@ -621,71 +632,61 @@ class _WorkspaceCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: enabled ? onTap : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: metadata.color.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Icon(metadata.icon, color: metadata.color, size: 29),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: colors.onSurface,
-                              ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          subtitle,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                height: 1.35,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  if (isOpening)
-                    SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: metadata.color,
-                      ),
-                    )
-                  else
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: metadata.color.withOpacity(0.08),
-                        shape: BoxShape.circle,
+                        color: metadata.color.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(15),
                       ),
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 19,
+                      child: Icon(metadata.icon, color: metadata.color, size: 25),
+                    ),
+                    const Spacer(),
+                    if (isOpening)
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: metadata.color,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.arrow_outward_rounded,
+                        size: 20,
                         color: enabled ? metadata.color : colors.outline,
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.onSurface,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.25,
+                      ),
+                ),
+              ],
             ),
           ),
         ),
