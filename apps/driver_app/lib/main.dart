@@ -1,3 +1,9 @@
+class _RubiDriverMark extends StatelessWidget {
+  const _RubiDriverMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF1FC), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff2463C5)));
+}
+
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -557,7 +563,7 @@ class _SignInPageState extends State<SignInPage> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - 120),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.directions_bus_filled, size: 56, color: Color(0xff0F6F3A)),
+                _RubiDriverMark(size: 64),
                 const SizedBox(height: 12),
                 Text(awaitingPhoneOtp ? AppLocalizations.of(context)!.confirmMobileNumber : createAccount ? AppLocalizations.of(context)!.joinAsDriver : AppLocalizations.of(context)!.welcomeBackDriver,
                     style: Theme.of(context).textTheme.titleLarge),
@@ -718,6 +724,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(padding: EdgeInsets.all(12), child: _RubiDriverMark(size: 28)),
         title: Text(l.driverAssignedTrips),
         actions: [
           IconButton(
