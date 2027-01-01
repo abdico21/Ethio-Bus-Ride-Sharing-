@@ -41,7 +41,7 @@ Typography: Roboto with Android Ethiopic fallback; body 16sp, supporting text at
 ### Layout
 1. Approved Rubi brand asset and app title.
 2. Localized greeting and signed-in account summary (mask sensitive phone details).
-3. Four role cards in a single-column list on narrow phones; each card has role icon, localized title, short task-oriented subtitle and chevron.
+3. Four role cards with role icon, localized title, short task-oriented subtitle and chevron. Use a compact two-column grid when each card can retain readable labels and at least 48dp touch targets; switch to a single-column list on narrow layouts or when larger text scaling would compress the cards.
 4. Show only roles permitted by the authenticated account. Do not treat hiding a card as an authorization check; enforce access in the existing routing/auth layer.
 5. Language control remains reachable without entering a workspace.
 6. Profile/sign-out entry remains visible and clearly labelled.
