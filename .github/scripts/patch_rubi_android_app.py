@@ -41,6 +41,15 @@ application.set(A("label"), "ሩቢ ባስ ራይድ")
 application.set(A("icon"), "@mipmap/ic_launcher")
 application.set(A("roundIcon"), "@mipmap/ic_launcher_round")
 
+# Use the generated standard and round PNG mipmaps rather than Flutter's
+# adaptive XML placeholders, which can override the approved Rubi artwork.
+resource_root = manifest_path.parent / "res"
+for folder in resource_root.glob("mipmap-anydpi*"):
+    for filename in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        override = folder / filename
+        if override.exists():
+            override.unlink()
+
 main_activity = None
 for activity in application.findall("activity"):
     for intent_filter in activity.findall("intent-filter"):
