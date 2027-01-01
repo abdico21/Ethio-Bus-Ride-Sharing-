@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the approved full-brand Rubi artwork to each staging Android launcher."""
+"""Apply the approved role-specific Rubi artwork to a staging Android launcher."""
 from pathlib import Path
 import subprocess
 import sys
@@ -8,14 +8,19 @@ if len(sys.argv) != 3:
     raise SystemExit("usage: apply_staging_app_icon.py <passenger|driver|operator|admin> <app-directory>")
 
 role, app_dir = sys.argv[1:]
-if role not in {"passenger", "driver", "operator", "admin"}:
+sources = {
+    "passenger": "assets/app_icons/passenger.jpeg",
+    "driver": "assets/app_icons/driver.jpeg",
+    "operator": "assets/app_icons/operator.jpeg",
+    "admin": "assets/app_icons/admin.jpeg",
+}
+if role not in sources:
     raise SystemExit(f"Unsupported app role: {role}")
 
-# One approved, unchanged full-brand source is shared by all four role apps.
-source = Path("apps/rubi_bus_app/assets/brand/rubi_full_brand_icon_512.png")
+source = Path(sources[role])
 root = Path(app_dir) / "android" / "app" / "src" / "main" / "res"
 if not source.is_file():
-    raise SystemExit(f"Approved 512x512 Rubi launcher source not found: {source}")
+    raise SystemExit(f"Missing approved {role} logo: {source}")
 if not root.is_dir():
     raise SystemExit(f"Generated Android resources not found: {root}")
 
@@ -23,7 +28,7 @@ magick = "magick" if subprocess.run(
     ["bash", "-lc", "command -v magick >/dev/null 2>&1"]
 ).returncode == 0 else "convert"
 
-# Preserve the artwork; only resize it proportionally for Android density buckets.
+# Preserve each approved role image; resize proportionally for Android densities.
 for density, pixels in {
     "mipmap-mdpi": 48,
     "mipmap-hdpi": 72,
@@ -39,10 +44,15 @@ for density, pixels in {
             [magick, str(source), "-resize", f"{pixels}x{pixels}", "-strip", f"PNG32:{output}"],
             check=True,
         )
+        if not output.is_file() or output.stat().st_size == 0:
+            raise SystemExit(f"Launcher icon generation failed: {output}")
 
-# Remove adaptive XML so Android resolves the newly generated density-specific bitmaps.
-adaptive = root / "mipmap-anydpi-v26" / "ic_launcher.xml"
-if adaptive.exists():
-    adaptive.unlink()
+# Remove adaptive XML overrides so Android resolves the role-specific PNGs,
+# including on launchers requesting the round icon resource.
+for folder in root.glob("mipmap-anydpi*"):
+    for filename in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        override = folder / filename
+        if override.exists():
+            override.unlink()
 
-print(f"Applied the unchanged approved Rubi full-brand artwork to {role} launcher icons.")
+print(f"Applied the approved {role} logo to standard and round launcher icons.")
