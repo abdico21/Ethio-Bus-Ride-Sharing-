@@ -1,9 +1,3 @@
-class _RubiAdminMark extends StatelessWidget {
-  const _RubiAdminMark({this.size = 56});
-  final double size;
-  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffF1ECF8), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff7042A5)));
-}
-
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -15,6 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _RubiAdminMark extends StatelessWidget {
+  const _RubiAdminMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffF1ECF8), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff7042A5)));
+}
 
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
