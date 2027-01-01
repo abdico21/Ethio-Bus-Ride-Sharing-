@@ -1,9 +1,3 @@
-class _RubiOperatorMark extends StatelessWidget {
-  const _RubiOperatorMark({this.size = 56});
-  final double size;
-  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF6EF), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff16834A)));
-}
-
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -18,6 +12,12 @@ import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _RubiOperatorMark extends StatelessWidget {
+  const _RubiOperatorMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF6EF), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff16834A)));
+}
 
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
