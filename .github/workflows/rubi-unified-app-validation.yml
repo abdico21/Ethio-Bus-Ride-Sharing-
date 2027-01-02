@@ -1,6 +1,7 @@
 name: Rubi unified app — signed staging candidate validation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - design/rubi-international-ui-ux
