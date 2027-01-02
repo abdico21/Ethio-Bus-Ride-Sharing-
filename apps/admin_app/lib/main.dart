@@ -878,7 +878,42 @@ class _DashboardPageState extends State<DashboardPage> {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     final metrics = Map<String,dynamic>.from(snap.data!['metrics']); final pending = List<Map<String,dynamic>>.from((snap.data!['pending_approvals'] as List).map((e) => Map<String,dynamic>.from(e)));
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AppLocalizations.of(context)!.adminOverview, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 28), children: [
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface.withOpacity(0.82),
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Icon(
+                Icons.admin_panel_settings_outlined,
+                size: 28,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context)!.adminOverview,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
       GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard(AppLocalizations.of(context)!.adminMetricTotalUsers, metrics['total_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingUsers, metrics['pending_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingOperators, metrics['pending_operators']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingVehicles, metrics['pending_vehicles']), MetricCard(AppLocalizations.of(context)!.adminMetricActiveTrips, metrics['active_trips']), MetricCard(AppLocalizations.of(context)!.adminMetricConfirmedBookings, metrics['confirmed_bookings']), MetricCard(AppLocalizations.of(context)!.adminMetricSuccessfulPayments, metrics['successful_payments']), MetricCard(AppLocalizations.of(context)!.adminMetricAcceptedScans, metrics['accepted_scans'])]),
       Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminPhoneVerification), subtitle: Text(AppLocalizations.of(context)!.adminPhoneVerificationDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneVerificationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: Text(AppLocalizations.of(context)!.adminPaymentReviewDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
