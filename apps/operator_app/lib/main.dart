@@ -955,26 +955,47 @@ class _OperatorHomeState extends State<OperatorHome> {
             return RefreshIndicator(
               onRefresh: () async => refresh(),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
                   child: Row(
                     children: [
                       Container(
-                        width: 46,
-                        height: 46,
+                        width: 54,
+                        height: 54,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(15),
+                          color: Theme.of(context).colorScheme.surface.withOpacity(0.82),
+                          borderRadius: BorderRadius.circular(17),
                         ),
-                        child: Icon(Icons.directions_bus_filled_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                        child: Icon(
+                          Icons.directions_bus_filled_outlined,
+                          size: 29,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppLocalizations.of(context)!.fleetOverview, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                            Text(AppLocalizations.of(context)!.fleetOverviewDescription, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                            Text(
+                              AppLocalizations.of(context)!.fleetOverview,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              AppLocalizations.of(context)!.fleetOverviewDescription,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              ),
+                            ),
                           ],
                         ),
                       ),
