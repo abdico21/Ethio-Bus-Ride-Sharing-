@@ -13,7 +13,7 @@ if role not in {"passenger", "driver", "operator", "admin"}:
 
 # One consistent full-brand launcher icon is used by all four standalone apps
 # and the unified app. The role remains an argument for matrix validation only.
-source = Path("rubi_full_brand_icon_512.png")
+source = Path("rubi_unified_launcher_icon_512-5.png")
 root = Path(app_dir) / "android" / "app" / "src" / "main" / "res"
 if not source.is_file():
     raise SystemExit(f"Approved full-brand 512x512 PNG not found: {source}")
