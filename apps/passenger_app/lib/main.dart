@@ -1232,7 +1232,21 @@ class _TripsPageState extends State<TripsPage> {
                           ],
                           onChanged: (value) => setState(() => originId = value),
                         ),
-                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton.filledTonal(
+                            tooltip: '${l.fromLabel} / ${l.toLabel}',
+                            onPressed: () {
+                              final previousOrigin = originId;
+                              setState(() {
+                                originId = destinationId;
+                                destinationId = previousOrigin;
+                              });
+                            },
+                            icon: const Icon(Icons.swap_vert_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         DropdownButtonFormField<int?>(
                           value: destinationId,
                           isExpanded: true,
