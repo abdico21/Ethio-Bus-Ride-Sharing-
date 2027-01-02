@@ -385,5 +385,6 @@
   "adminSearchCityOrRegion": "Search city or region",
   "adminLoadEthiopiaCityDirectory": "Load Ethiopia city directory (126 cities)",
   "walletDepositIndependentVerificationInstruction": "Before crediting, independently check the receiving bank statement. A screenshot or reference alone does not prove that the funds arrived. Record your bank verification in the note below.",
-  "walletDepositIndependentVerificationRequired": "Record how you independently confirmed that the funds arrived in the receiving bank account."
+  "walletDepositIndependentVerificationRequired": "Record how you independently confirmed that the funds arrived in the receiving bank account.",
+  "settings": "Settings"
 }

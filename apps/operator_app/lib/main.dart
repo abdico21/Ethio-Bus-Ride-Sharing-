@@ -13,6 +13,12 @@ import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class _RubiOperatorMark extends StatelessWidget {
+  const _RubiOperatorMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffEAF6EF), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff16834A)));
+}
+
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'http://10.0.2.2:8000/api/v1',
@@ -52,7 +58,7 @@ Future<void> authenticateWithPhonePassword({
   await Supabase.instance.client.auth.setSession(refreshToken);
 }
 
-const brandGreen = Color(0xff0F6F3A);
+const brandGreen = Color(0xff16834A);
 const operatorAuthRedirectUrl = 'et.ethiobus.staging.operator://auth-callback';
 final operatorNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -69,6 +75,88 @@ String friendlyApiError(Object error) {
   return error.toString();
 }
 
+
+
+ThemeData _rubiTheme({
+  required Color seedColor,
+  required Brightness brightness,
+}) {
+  final isDark = brightness == Brightness.dark;
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff76636A) : const Color(0xffA78E93);
+  final primaryColor = isDark
+      ? Color.lerp(seedColor, Colors.white, 0.30)!
+      : seedColor;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: primaryColor,
+    brightness: brightness,
+  ).copyWith(
+    primary: primaryColor,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -264,11 +352,9 @@ class _OperatorAppState extends State<OperatorApp> {
         navigatorKey: operatorNavigatorKey,
         title: 'Ethio Bus Operator',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: brandGreen),
-          useMaterial3: true,
-          appBarTheme: const AppBarTheme(centerTitle: false),
-        ),
+        theme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.light),
+        darkTheme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.dark),
+        themeMode: ThemeMode.system,
     localizationsDelegates: [
       const _FallbackMaterialLocalizationsDelegate(),
       GlobalWidgetsLocalizations.delegate,
@@ -605,6 +691,7 @@ class _OperatorApplicationPageState extends State<OperatorApplicationPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const Center(child: Padding(padding: EdgeInsets.only(bottom: 12), child: _RubiOperatorMark(size: 60))),
           Text(AppLocalizations.of(context)!.registerTransportAssociation, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
           Text(AppLocalizations.of(context)!.operatorRepresentativeAccountNotice),
@@ -723,15 +810,125 @@ class _OperatorHomeState extends State<OperatorHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+          leading: const Padding(padding: EdgeInsets.all(12), child: _RubiOperatorMark(size: 28)),
           title: Text(AppLocalizations.of(context)!.operatorWorkspace),
-          actions: [IconButton(tooltip: AppLocalizations.of(context)!.operatorAssociationRegistration, icon: const Icon(Icons.business_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.sharedRideOversightTitle, icon: const Icon(Icons.people_alt_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorSafetyIncidents, icon: const Icon(Icons.health_and_safety_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorBankTransferReview, icon: const Icon(Icons.account_balance_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)))),
-            IconButton(tooltip: AppLocalizations.of(context)!.operatorScheduleTrip, icon: const Icon(Icons.add_road), onPressed: () async { final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api))); if (saved == true) refresh(); }),
-            IconButton(onPressed: refresh, tooltip: AppLocalizations.of(context)!.operatorRefreshFleet, icon: const Icon(Icons.refresh)),
-            IconButton(onPressed: signOut, tooltip: AppLocalizations.of(context)!.operatorSignOut, icon: const Icon(Icons.logout)),
+          actions: [
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.notificationsTitle,
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => OperatorAppNotificationsPage(api: api)),
+              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: AppLocalizations.of(context)!.settings,
+              icon: const Icon(Icons.more_vert),
+              onSelected: (action) async {
+                switch (action) {
+                  case 'association':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorApplicationPage()));
+                    break;
+                  case 'shared_rides':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)));
+                    break;
+                  case 'safety':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)));
+                    break;
+                  case 'bank_transfers':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)));
+                    break;
+                  case 'wallet':
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)));
+                    break;
+                  case 'schedule':
+                    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api)));
+                    if (saved == true && mounted) refresh();
+                    break;
+                  case 'refresh':
+                    refresh();
+                    break;
+                  case 'sign_out':
+                    await signOut();
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'association',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.business_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorAssociationRegistration),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'shared_rides',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.people_alt_outlined),
+                    title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'safety',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.health_and_safety_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorSafetyIncidents),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'bank_transfers',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.account_balance_outlined),
+                    title: Text(AppLocalizations.of(context)!.operatorBankTransferReview),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'wallet',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'schedule',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.add_road),
+                    title: Text(AppLocalizations.of(context)!.operatorScheduleTrip),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'refresh',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.refresh),
+                    title: Text(AppLocalizations.of(context)!.operatorRefreshFleet),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'sign_out',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.logout),
+                    title: Text(AppLocalizations.of(context)!.operatorSignOut),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
@@ -758,9 +955,53 @@ class _OperatorHomeState extends State<OperatorHome> {
             return RefreshIndicator(
               onRefresh: () async => refresh(),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-                Text(AppLocalizations.of(context)!.fleetOverview, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(AppLocalizations.of(context)!.fleetOverviewDescription),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface.withOpacity(0.82),
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        child: Icon(
+                          Icons.directions_bus_filled_outlined,
+                          size: 29,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)!.fleetOverview,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              AppLocalizations.of(context)!.fleetOverviewDescription,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -788,6 +1029,67 @@ class _OperatorHomeState extends State<OperatorHome> {
                   const SizedBox(width: 10),
                   Expanded(child: _MetricCard(label: AppLocalizations.of(context)!.operatorTrips, value: '$trips', icon: Icons.route_outlined)),
                 ]),
+                const SizedBox(height: 20),
+                Card(
+                  elevation: 0,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.calendar_month_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorScheduleTrip),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          final saved = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(builder: (_) => OperatorScheduleTripPage(api: api)),
+                          );
+                          if (saved == true && mounted) refresh();
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.people_alt_outlined),
+                        title: Text(AppLocalizations.of(context)!.sharedRideOversightTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorSharedRideOversightPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.account_balance_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorBankTransferReview),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorBankTransfersPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.account_balance_wallet_outlined),
+                        title: Text(AppLocalizations.of(context)!.walletDepositReviewTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorWalletDepositsPage(api: api)),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.health_and_safety_outlined),
+                        title: Text(AppLocalizations.of(context)!.operatorSafetyIncidents),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OperatorIncidentsPage(api: api)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 20),
                 ...operators.map((operator) => _OperatorCard(operator: operator, onTripTap: (trip) {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => OperatorTripDetail(api: api, trip: trip)));
@@ -1186,19 +1488,64 @@ class _OperatorScannerState extends State<OperatorScanner> {
 }
 
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label, required this.value, required this.icon});
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
   final String label;
   final String value;
   final IconData icon;
+
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8), child: Column(children: [
-          Icon(icon, color: brandGreen),
-          const SizedBox(height: 6),
-          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-          Text(label, style: Theme.of(context).textTheme.labelSmall, textAlign: TextAlign.center),
-        ])),
-      );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: colors.primaryContainer,
+              child: Icon(
+                icon,
+                size: 19,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _InfoLine extends StatelessWidget {
@@ -1370,9 +1717,57 @@ class _OperatorBankTransfersPageState extends State<OperatorBankTransfersPage> {
       ),
       Expanded(child: FutureBuilder<List<dynamic>>(future: future, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${AppLocalizations.of(context)!.operatorCouldNotLoadTransferQueue}: ${snapshot.error}')));
+        if (snapshot.hasError) {
+          final l10n = AppLocalizations.of(context)!;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off_outlined, size: 42, color: Theme.of(context).colorScheme.error),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.operatorCouldNotLoadTransferQueue,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.tryAgainLabel),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview)));
+        if (items.isEmpty) return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              elevation: 0,
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.verified_outlined, size: 42, color: Theme.of(context).colorScheme.tertiary),
+                    const SizedBox(height: 12),
+                    Text(
+                      AppLocalizations.of(context)!.operatorNoTransfersAwaitingReview,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
         return RefreshIndicator(onRefresh: refresh, child: ListView.builder(
           padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
             final item = Map<String, dynamic>.from(items[index] as Map);

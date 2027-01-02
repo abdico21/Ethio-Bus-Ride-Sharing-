@@ -57,8 +57,90 @@ Future<void> authenticateWithPhonePassword({
 }
 
 // Ruby brand identity with the Passenger logo's ruby-red role accent.
-const brandGreen = Color(0xffC8102E);
+const brandGreen = Color(0xffC62845);
 const passengerAuthRedirectUrl = 'et.ethiobus.staging.passenger.v3://auth-callback';
+
+
+ThemeData _rubiTheme({
+  required Color seedColor,
+  required Brightness brightness,
+}) {
+  final isDark = brightness == Brightness.dark;
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff76636A) : const Color(0xffA78E93);
+  final primaryColor = isDark
+      ? Color.lerp(seedColor, Colors.white, 0.30)!
+      : seedColor;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: primaryColor,
+    brightness: brightness,
+  ).copyWith(
+    primary: primaryColor,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -308,7 +390,9 @@ class _PassengerAppState extends State<PassengerApp> {
     navigatorKey: passengerNavigatorKey,
     key: ValueKey<bool>(_hasSession),
     title: 'Ethio Bus', debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    theme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.light),
+    darkTheme: _rubiTheme(seedColor: brandGreen, brightness: Brightness.dark),
+    themeMode: ThemeMode.system,
     localizationsDelegates: [
       const _FallbackMaterialLocalizationsDelegate(),
       GlobalWidgetsLocalizations.delegate,
@@ -378,7 +462,26 @@ class _AuthPageState extends State<AuthPage> {
   }
   @override void dispose() { email.dispose(); phone.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.directions_bus_filled, size: 68, color: brandGreen), const SizedBox(height: 12), Text(AppLocalizations.of(context)!.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: brandGreen)),
+    Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        color: brandGreen.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: brandGreen.withOpacity(0.18)),
+      ),
+      child: const Icon(Icons.route_rounded, size: 54, color: brandGreen),
+    ),
+    const SizedBox(height: 12),
+    Text(
+      AppLocalizations.of(context)!.appTitle,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w900,
+        color: brandGreen,
+        letterSpacing: -0.6,
+      ),
+    ),
     Text(AppLocalizations.of(context)!.journeyStartsHere, textAlign: TextAlign.center), const SizedBox(height: 16),
     DropdownButtonFormField<String>(
       value: Localizations.localeOf(context).languageCode,
@@ -421,8 +524,80 @@ class _AuthPageState extends State<AuthPage> {
 }
 
 class PassengerHome extends StatefulWidget { const PassengerHome({super.key}); @override State<PassengerHome> createState() => _PassengerHomeState(); }
+
+class PassengerMorePage extends StatelessWidget {
+  const PassengerMorePage({
+    super.key,
+    required this.onOpenNotifications,
+    required this.onOpenAssistance,
+    required this.onOpenWallet,
+  });
+
+  final VoidCallback onOpenNotifications;
+  final VoidCallback onOpenAssistance;
+  final VoidCallback onOpenWallet;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          l10n.settings,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text(l10n.wallet),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenWallet,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.notifications_outlined),
+                title: Text(l10n.alerts),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenNotifications,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.support_agent),
+                title: Text(l10n.assistance),
+                subtitle: Text(l10n.callCenterIntro),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenAssistance,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _PassengerHomeState extends State<PassengerHome> {
   int tab = 0; final api = ApiClient();
+
+  void _openMoreDestination(Widget page, String title) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(child: page),
+        ),
+      ),
+    );
+  }
   StreamSubscription<String>? tokenSubscription;
   @override void initState() { super.initState(); _setupPush(); }
   Future<void> _setupPush() async {
@@ -436,8 +611,50 @@ class _PassengerHomeState extends State<PassengerHome> {
   }
   @override void dispose() { tokenSubscription?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages = [TripsPage(api: api), BookingsPage(api: api), TicketsPage(api: api, active: tab == 2), NotificationsPage(api: api), CallCenterAssistancePage(api: api), PassengerSharedRidesPage(api: api)];
-    return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)!.appTitle), actions: [
+    final pages = [
+      TripsPage(api: api),
+      BookingsPage(api: api),
+      TicketsPage(api: api, active: tab == 2),
+      PassengerSharedRidesPage(api: api),
+      PassengerMorePage(
+        onOpenNotifications: () => _openMoreDestination(
+          NotificationsPage(api: api),
+          AppLocalizations.of(context)!.alerts,
+        ),
+        onOpenAssistance: () => _openMoreDestination(
+          CallCenterAssistancePage(api: api),
+          AppLocalizations.of(context)!.assistance,
+        ),
+        onOpenWallet: () => _openMoreDestination(
+          WalletPage(api: api),
+          AppLocalizations.of(context)!.wallet,
+        ),
+      ),
+    ];
+    return Scaffold(appBar: AppBar(
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: brandGreen.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(Icons.route_rounded, color: brandGreen, size: 23),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context)!.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+      actions: [
       IconButton(
         tooltip: AppLocalizations.of(context)!.settings,
         icon: const Icon(Icons.settings_outlined),
@@ -468,123 +685,35 @@ class _PassengerHomeState extends State<PassengerHome> {
       IconButton(tooltip: AppLocalizations.of(context)!.signOut, onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))
     ]),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: Icon(Icons.search), label: AppLocalizations.of(context)!.findTrips), NavigationDestination(icon: Icon(Icons.receipt_long), label: AppLocalizations.of(context)!.bookings), NavigationDestination(icon: Icon(Icons.confirmation_number), label: AppLocalizations.of(context)!.tickets), NavigationDestination(icon: Icon(Icons.notifications_outlined), label: AppLocalizations.of(context)!.alerts), NavigationDestination(icon: Icon(Icons.support_agent), label: AppLocalizations.of(context)!.assistance), NavigationDestination(icon: Icon(Icons.people_alt_outlined), label: AppLocalizations.of(context)!.sharedRides)] ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (value) => setState(() => tab = value),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.search),
+            label: AppLocalizations.of(context)!.findTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long),
+            label: AppLocalizations.of(context)!.bookings,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.confirmation_number),
+            label: AppLocalizations.of(context)!.tickets,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.people_alt_outlined),
+            label: AppLocalizations.of(context)!.sharedRides,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.grid_view_rounded),
+            label: AppLocalizations.of(context)!.settings,
+          ),
+        ],
+      ),
     );
   }
 }
-
-String passengerTripStatusLabel(AppLocalizations l10n, dynamic raw) {
-  switch (raw?.toString().toLowerCase()) {
-    case 'scheduled': return l10n.scheduled;
-    case 'boarding': return l10n.tripBoarding;
-    case 'in_progress': return l10n.tripInProgress;
-    case 'completed': return l10n.tripCompleted;
-    case 'cancelled':
-    case 'canceled': return l10n.tripCancelled;
-    default: return raw?.toString() ?? '';
-  }
-}
-
-String passengerIncidentStatusLabel(AppLocalizations l10n, dynamic raw) {
-  switch (raw?.toString().toLowerCase()) {
-    case 'open': return l10n.incidentOpen;
-    case 'investigating': return l10n.incidentInvestigating;
-    case 'resolved': return l10n.incidentResolved;
-    case 'closed': return l10n.incidentClosed;
-    default: return raw?.toString() ?? '';
-  }
-}
-
-String passengerRequestStatusLabel(AppLocalizations l10n, dynamic raw) {
-  switch (raw?.toString().toLowerCase()) {
-    case 'pending':
-    case 'requested': return l10n.requestPending;
-    case 'in_progress':
-    case 'processing': return l10n.requestInProgress;
-    case 'completed':
-    case 'approved': return l10n.requestCompleted;
-    case 'rejected':
-    case 'cancelled':
-    case 'canceled': return l10n.requestRejected;
-    default: return raw?.toString() ?? '';
-  }
-}
-
-String passengerBookingStatusLabel(AppLocalizations l10n, dynamic raw) {
-  switch (raw?.toString().toLowerCase()) {
-    case 'pending': return l10n.bookingPending;
-    case 'confirmed': return l10n.bookingConfirmed;
-    case 'cancelled':
-    case 'canceled': return l10n.bookingCancelled;
-    case 'refunded': return l10n.bookingRefunded;
-    default: return raw?.toString() ?? '';
-  }
-}
-
-class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final ApiClient api; @override State<TripsPage> createState() => _TripsPageState(); }
-class _TripsPageState extends State<TripsPage> {
-  late Future<List<dynamic>> cityFuture = widget.api.cities(); Future<List<dynamic>>? tripFuture;
-  int? originId, destinationId;
-  Position? _pickupPosition;
-  bool _gpsBusy = false;
-  String? _gpsError;
-  void search() => setState(() => tripFuture = widget.api.trips(origin: originId, destination: destinationId));
-  Future<void> _usePickupGps() async {
-    setState(() { _gpsBusy = true; _gpsError = null; });
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
-      }
-      Position position;
-      try {
-        position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)));
-      } on TimeoutException {
-        final cached = await Geolocator.getLastKnownPosition();
-        if (cached == null || DateTime.now().difference(cached.timestamp).abs() > const Duration(minutes: 2)) rethrow;
-        position = cached;
-      }
-      if (mounted) setState(() => _pickupPosition = position);
-    } catch (error) {
-      if (mounted) setState(() => _gpsError = error.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => _gpsBusy = false);
-    }
-  }
-  @override Widget build(BuildContext context) => Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      OutlinedButton.icon(
-        onPressed: _gpsBusy ? null : _usePickupGps,
-        icon: _gpsBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
-        label: Text(_gpsBusy ? AppLocalizations.of(context)!.gettingLocation : AppLocalizations.of(context)!.attachGpsLocation),
-      ),
-      if (_pickupPosition != null)
-        Text(AppLocalizations.of(context)!.sharedRidePickupGps('${_pickupPosition!.latitude.toStringAsFixed(5)}, ${_pickupPosition!.longitude.toStringAsFixed(5)}')),
-      if (_gpsError != null) Text(_gpsError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ])),
-    Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: FutureBuilder<List<dynamic>>(future: cityFuture, builder: (context, snapshot) {
-      if (snapshot.hasError) return Text('${AppLocalizations.of(context)!.couldNotLoadCities}: ${snapshot.error}');
-      if (!snapshot.hasData) return const LinearProgressIndicator();
-      final cities = snapshot.data!.map((e) => Map<String, dynamic>.from(e)).toList();
-      return Column(children: [DropdownButtonFormField<int?>(value: originId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.fromLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyOrigin)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => originId = v)), const SizedBox(height: 10), DropdownButtonFormField<int?>(value: destinationId, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.toLabel, border: OutlineInputBorder()), items: [DropdownMenuItem(value: null, child: Text(AppLocalizations.of(context)!.anyDestination)), ...cities.map((c) => DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'] as String)))], onChanged: (v) => setState(() => destinationId = v)), const SizedBox(height: 10), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: search, icon: const Icon(Icons.search), label: Text(AppLocalizations.of(context)!.searchBuses)))]);
-    })),
-    Expanded(child: tripFuture == null ? Center(child: Text(AppLocalizations.of(context)!.chooseRoutePrompt)) : FutureBuilder<List<dynamic>>(future: tripFuture, builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('${AppLocalizations.of(context)!.couldNotSearchTrips}: ${snapshot.error}'));
-      final trips = snapshot.data ?? []; if (trips.isEmpty) return Center(child: Text(AppLocalizations.of(context)!.noUpcomingTrips));
-      return RefreshIndicator(onRefresh: () async => search(), child: ListView.builder(itemCount: trips.length, itemBuilder: (context, i) {
-        final t = Map<String, dynamic>.from(trips[i]); final fare = (t['fare_minor'] as num).toInt() / 100;
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: const CircleAvatar(child: Icon(Icons.directions_bus)), title: Text('${t['origin_city']} → ${t['destination_city']}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${t['origin_station']} → ${t['destination_station']}\n${DateFormat('EEE, d MMM • HH:mm').format(DateTime.parse(t['departure_at']).toLocal())}\n${t['vehicle_type']} • ${t['seat_capacity']} ${AppLocalizations.of(context)!.seatCountLabel}'), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${t['currency']} ${fare.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: brandGreen)), Text(AppLocalizations.of(context)!.perSeat, style: const TextStyle(fontSize: 11))]), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SeatSelectionPage(api: widget.api, trip: t))).then((_) { if (mounted) search(); })));
-      }));
-    }))
-  ]);
-}
-
 
 class PassengerSharedRidesPage extends StatefulWidget {
   const PassengerSharedRidesPage({super.key, required this.api});
@@ -882,6 +1011,429 @@ class _PassengerSharedRidesPageState extends State<PassengerSharedRidesPage> {
           ));
         }).toList())),
     ]);
+  }
+}
+
+
+String passengerTripStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'scheduled': return l10n.scheduled;
+    case 'boarding': return l10n.tripBoarding;
+    case 'in_progress': return l10n.tripInProgress;
+    case 'completed': return l10n.tripCompleted;
+    case 'cancelled':
+    case 'canceled': return l10n.tripCancelled;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerIncidentStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'open': return l10n.incidentOpen;
+    case 'investigating': return l10n.incidentInvestigating;
+    case 'resolved': return l10n.incidentResolved;
+    case 'closed': return l10n.incidentClosed;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerRequestStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending':
+    case 'requested': return l10n.requestPending;
+    case 'in_progress':
+    case 'processing': return l10n.requestInProgress;
+    case 'completed':
+    case 'approved': return l10n.requestCompleted;
+    case 'rejected':
+    case 'cancelled':
+    case 'canceled': return l10n.requestRejected;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+String passengerBookingStatusLabel(AppLocalizations l10n, dynamic raw) {
+  switch (raw?.toString().toLowerCase()) {
+    case 'pending': return l10n.bookingPending;
+    case 'confirmed': return l10n.bookingConfirmed;
+    case 'cancelled':
+    case 'canceled': return l10n.bookingCancelled;
+    case 'refunded': return l10n.bookingRefunded;
+    default: return raw?.toString() ?? '';
+  }
+}
+
+class TripsPage extends StatefulWidget { const TripsPage({super.key, required this.api}); final ApiClient api; @override State<TripsPage> createState() => _TripsPageState(); }
+class _TripsPageState extends State<TripsPage> {
+  late Future<List<dynamic>> cityFuture = widget.api.cities(); Future<List<dynamic>>? tripFuture;
+  int? originId, destinationId;
+  Position? _pickupPosition;
+  bool _gpsBusy = false;
+  String? _gpsError;
+  void search() => setState(() => tripFuture = widget.api.trips(origin: originId, destination: destinationId));
+  Future<void> _usePickupGps() async {
+    setState(() { _gpsBusy = true; _gpsError = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(AppLocalizations.of(context)!.locationServicesOff);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception(AppLocalizations.of(context)!.locationPermissionMissing);
+      }
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)));
+      } on TimeoutException {
+        final cached = await Geolocator.getLastKnownPosition();
+        if (cached == null || DateTime.now().difference(cached.timestamp).abs() > const Duration(minutes: 2)) rethrow;
+        position = cached;
+      }
+      if (mounted) setState(() => _pickupPosition = position);
+    } catch (error) {
+      if (mounted) setState(() => _gpsError = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _gpsBusy = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.route_rounded,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.findTrips,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      l.chooseRoutePrompt,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          elevation: 0,
+          color: theme.colorScheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _gpsBusy ? null : _usePickupGps,
+                  icon: _gpsBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location),
+                  label: Text(_gpsBusy ? l.gettingLocation : l.attachGpsLocation),
+                ),
+                if (_pickupPosition != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l.sharedRidePickupGps(
+                      '${_pickupPosition!.latitude.toStringAsFixed(5)}, ${_pickupPosition!.longitude.toStringAsFixed(5)}',
+                    ),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                if (_gpsError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(_gpsError!, style: TextStyle(color: theme.colorScheme.error)),
+                ],
+                const SizedBox(height: 12),
+                FutureBuilder<List<dynamic>>(
+                  future: cityFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l.couldNotLoadCities,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => cityFuture = widget.api.cities()),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l.tryAgain),
+                          ),
+                        ],
+                      );
+                    }
+                    if (!snapshot.hasData) return const LinearProgressIndicator();
+                    final cities = snapshot.data!
+                        .map((e) => Map<String, dynamic>.from(e))
+                        .toList();
+                    return Column(
+                      children: [
+                        DropdownButtonFormField<int?>(
+                          value: originId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l.fromLabel,
+                            prefixIcon: const Icon(Icons.trip_origin),
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text(l.anyOrigin),
+                            ),
+                            ...cities.map(
+                              (city) => DropdownMenuItem<int?>(
+                                value: city['id'] as int,
+                                child: Text(
+                                  city['name'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => originId = value),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton.filledTonal(
+                            tooltip: '${l.fromLabel} / ${l.toLabel}',
+                            onPressed: () {
+                              final previousOrigin = originId;
+                              setState(() {
+                                originId = destinationId;
+                                destinationId = previousOrigin;
+                              });
+                            },
+                            icon: const Icon(Icons.swap_vert_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        DropdownButtonFormField<int?>(
+                          value: destinationId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l.toLabel,
+                            prefixIcon: const Icon(Icons.location_on_outlined),
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text(l.anyDestination),
+                            ),
+                            ...cities.map(
+                              (city) => DropdownMenuItem<int?>(
+                                value: city['id'] as int,
+                                child: Text(
+                                  city['name'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => destinationId = value),
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: search,
+                            icon: const Icon(Icons.search),
+                            label: Text(l.searchBuses),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: tripFuture == null
+              ? Center(child: Text(l.chooseRoutePrompt))
+              : FutureBuilder<List<dynamic>>(
+                  future: tripFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.cloud_off, size: 40, color: theme.colorScheme.error),
+                              const SizedBox(height: 12),
+                              Text(
+                                l.couldNotSearchTrips,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: search,
+                                icon: const Icon(Icons.refresh),
+                                label: Text(l.tryAgain),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    final trips = snapshot.data ?? [];
+                    if (trips.isEmpty) {
+                      return Center(child: Text(l.noUpcomingTrips));
+                    }
+                    return RefreshIndicator(
+                      onRefresh: () async => search(),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        itemCount: trips.length,
+                        itemBuilder: (context, index) {
+                          final trip = Map<String, dynamic>.from(trips[index]);
+                          final fare = (trip['fare_minor'] as num).toInt() / 100;
+                          final departure = DateTime.parse(trip['departure_at']).toLocal();
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 6),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                              side: BorderSide(color: theme.colorScheme.outlineVariant),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => SeatSelectionPage(api: widget.api, trip: trip),
+                                ),
+                              ).then((_) {
+                                if (mounted) search();
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        CircleAvatar(
+                                          backgroundColor: theme.colorScheme.primaryContainer,
+                                          foregroundColor: theme.colorScheme.onPrimaryContainer,
+                                          child: const Icon(Icons.directions_bus_outlined),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            '${trip['origin_city']} → ${trip['destination_city']}',
+                                            style: theme.textTheme.titleMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      '${trip['origin_station']} → ${trip['destination_station']}',
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.schedule, size: 16, color: theme.colorScheme.secondary),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            DateFormat('EEE, d MMM • HH:mm').format(departure),
+                                            style: theme.textTheme.bodyMedium,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${trip['vehicle_type']} • ${trip['seat_capacity']} ${l.seatCountLabel}',
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                        ),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              '${trip['currency']} ${fare.toStringAsFixed(2)}',
+                                              style: theme.textTheme.titleMedium?.copyWith(
+                                                color: theme.colorScheme.primary,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Text(l.perSeat, style: theme.textTheme.labelSmall),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
   }
 }
 

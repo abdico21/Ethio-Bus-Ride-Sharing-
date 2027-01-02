@@ -261,5 +261,6 @@
   "sharedRideStatusPublished": "Qimbise",
   "sharedRideStatusCancelled": "Gabaabise",
   "walletDepositIndependentVerificationInstruction": "Kredit geyaanam fanah, baxah bankih statement sinni verification ab. Screenshot hinnay reference kinniimih, lacag geytek taamitteh inna ma diggoysa. Baankih verification kee note addat qimbis.",
-  "walletDepositIndependentVerificationRequired": "Lacagta baxah banki account fanah geyteh inna sinni verification abte wayte numma qimbis."
+  "walletDepositIndependentVerificationRequired": "Lacagta baxah banki account fanah geyteh inna sinni verification abte wayte numma qimbis.",
+  "settings": "Settings"
 }

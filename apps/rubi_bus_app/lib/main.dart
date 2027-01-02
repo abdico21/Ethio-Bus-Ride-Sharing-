@@ -40,6 +40,78 @@ Future<void> main() async {
   runApp(const RubiBusRideApp());
 }
 
+ThemeData _rubiUnifiedTheme(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  final primary = isDark ? const Color(0xffE16B80) : const Color(0xffC62845);
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff76636A) : const Color(0xffA78E93);
+  final scheme = ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
+    primary: primary,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primary, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
+
 enum WorkspaceRole { passenger, driver, operator, admin }
 
 WorkspaceRole? _workspaceRoleFromValue(String value) {
@@ -144,19 +216,32 @@ class _RubiBusRideAppState extends State<RubiBusRideApp> {
         Locale('so'),
         Locale('aa'),
       ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffC8102E)),
-        scaffoldBackgroundColor: const Color(0xffF8F7F7),
-        useMaterial3: true,
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(18)),
-          ),
+      theme: _rubiUnifiedTheme(Brightness.light),
+      darkTheme: _rubiUnifiedTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      home: WorkspaceChooser(locale: _locale, onLocaleChanged: _setLocale),
+    );
+  }
+}
+
+class _RubiBrandMark extends StatelessWidget {
+  const _RubiBrandMark({this.size = 80});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.25),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.asset(
+          'assets/brand/rubi_full_brand_icon_512.png',
+          fit: BoxFit.contain,
+          semanticLabel: 'Rubi Bus Ride-Sharing',
         ),
       ),
-      home: WorkspaceChooser(locale: _locale, onLocaleChanged: _setLocale),
     );
   }
 }
@@ -180,6 +265,7 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
   bool _loading = true;
   Set<WorkspaceRole> _roles = <WorkspaceRole>{};
   String? _error;
+  WorkspaceRole? _openingRole;
   StreamSubscription<AuthState>? _authSubscription;
 
   @override
@@ -251,35 +337,43 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
   String _text(String key) => _copy(widget.locale.languageCode, key);
 
   Future<void> _openWorkspace(WorkspaceRole role) async {
-    Widget app;
-    switch (role) {
-      case WorkspaceRole.passenger:
-        app = const passenger.PassengerApp();
-        break;
-      case WorkspaceRole.driver:
-        app = const driver.DriverApp();
-        break;
-      case WorkspaceRole.operator:
-        app = const operator_app.OperatorApp();
-        break;
-      case WorkspaceRole.admin:
-        app = const admin.EthioBusAdminApp();
-        break;
-    }
+    if (_openingRole != null) return;
+    setState(() => _openingRole = role);
+    try {
+      Widget app;
+      switch (role) {
+        case WorkspaceRole.passenger:
+          app = const passenger.PassengerApp();
+          break;
+        case WorkspaceRole.driver:
+          app = const driver.DriverApp();
+          break;
+        case WorkspaceRole.operator:
+          app = const operator_app.OperatorApp();
+          break;
+        case WorkspaceRole.admin:
+          app = const admin.EthioBusAdminApp();
+          break;
+      }
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => WorkspaceHost(role: role, child: app),
-      ),
-    );
-    await _refreshProfile();
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => WorkspaceHost(role: role, child: app),
+        ),
+      );
+      await _refreshProfile();
+    } finally {
+      if (mounted) setState(() => _openingRole = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final rolesToShow = _signedIn
-        ? _roles.toList()
-        : WorkspaceRole.values;
+    // Keep workspace order predictable even when the server returns roles
+    // in a different order for different accounts.
+    final rolesToShow = WorkspaceRole.values
+        .where((role) => !_signedIn || _roles.contains(role))
+        .toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(
@@ -318,26 +412,86 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xffC8102E),
-                borderRadius: BorderRadius.circular(22),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Color.lerp(
+                      Theme.of(context).colorScheme.primary,
+                      const Color(0xff4B1020),
+                      0.22,
+                    )!,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.directions_bus_filled, color: Colors.white, size: 34),
-                  const SizedBox(height: 12),
-                  Text(
-                    _text('brandSubtitle'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 92,
+                        height: 92,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.30),
+                          ),
+                        ),
+                        child: const _RubiBrandMark(size: 78),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'ሩቢ ባስ ራይድ',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 23,
+                                height: 1.15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            const Text(
+                              'TRAVEL  •  SHARE  •  CONNECT',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                letterSpacing: 1.05,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _text('brandSubtitle'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                height: 1.3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 18),
                   Text(
                     _signedIn ? _text('signedInHint') : _text('signInHint'),
-                    style: const TextStyle(color: Colors.white, height: 1.4),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.94),
+                      fontSize: 14,
+                      height: 1.45,
+                    ),
                   ),
                 ],
               ),
@@ -377,14 +531,27 @@ class _WorkspaceChooserState extends State<WorkspaceChooser> {
                 onAction: () => Supabase.instance.client.auth.signOut(),
               )
             else
-              ...rolesToShow.map((role) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _WorkspaceCard(
-                      role: role,
-                      localeCode: widget.locale.languageCode,
-                      onTap: () => _openWorkspace(role),
-                    ),
-                  )),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: rolesToShow.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 164,
+                ),
+                itemBuilder: (context, index) {
+                  final role = rolesToShow[index];
+                  return _WorkspaceCard(
+                    role: role,
+                    localeCode: widget.locale.languageCode,
+                    isOpening: _openingRole == role,
+                    enabled: _openingRole == null,
+                    onTap: () => _openWorkspace(role),
+                  );
+                },
+              ),
             const SizedBox(height: 12),
             Text(
               _text('securityHint'),
@@ -412,52 +579,94 @@ class _WorkspaceCard extends StatelessWidget {
     required this.role,
     required this.localeCode,
     required this.onTap,
+    required this.enabled,
+    required this.isOpening,
   });
 
   final WorkspaceRole role;
   final String localeCode;
   final VoidCallback onTap;
+  final bool enabled;
+  final bool isOpening;
 
   @override
   Widget build(BuildContext context) {
     final metadata = _workspaceMetadata[role]!;
     final title = _copy(localeCode, metadata.titleKey);
     final subtitle = _copy(localeCode, metadata.subtitleKey);
+    final colors = Theme.of(context).colorScheme;
 
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: metadata.color.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(metadata.icon, color: metadata.color, size: 28),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: '$title. $subtitle',
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        color: colors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: metadata.color.withOpacity(0.24)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: metadata.color.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Icon(metadata.icon, color: metadata.color, size: 25),
                     ),
+                    const Spacer(),
+                    if (isOpening)
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: metadata.color,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.arrow_outward_rounded,
+                        size: 20,
+                        color: enabled ? metadata.color : colors.outline,
+                      ),
                   ],
                 ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
+                const Spacer(),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.onSurface,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.25,
+                      ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -633,13 +842,13 @@ const Map<WorkspaceRole, _WorkspaceMetadata> _workspaceMetadata = {
     titleKey: 'passenger',
     subtitleKey: 'passengerSubtitle',
     icon: Icons.airline_seat_recline_extra,
-    color: Color(0xffC8102E),
+    color: Color(0xffC62845),
   ),
   WorkspaceRole.driver: _WorkspaceMetadata(
     titleKey: 'driver',
     subtitleKey: 'driverSubtitle',
     icon: Icons.drive_eta,
-    color: Color(0xff2463A6),
+    color: Color(0xff2463C5),
   ),
   WorkspaceRole.operator: _WorkspaceMetadata(
     titleKey: 'operator',
@@ -651,7 +860,7 @@ const Map<WorkspaceRole, _WorkspaceMetadata> _workspaceMetadata = {
     titleKey: 'admin',
     subtitleKey: 'adminSubtitle',
     icon: Icons.admin_panel_settings,
-    color: Color(0xff6B21A8),
+    color: Color(0xff7042A5),
   ),
 };
 

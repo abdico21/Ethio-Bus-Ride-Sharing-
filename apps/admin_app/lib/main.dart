@@ -10,6 +10,12 @@ import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class _RubiAdminMark extends StatelessWidget {
+  const _RubiAdminMark({this.size = 56});
+  final double size;
+  @override Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: const Color(0xffF1ECF8), borderRadius: BorderRadius.circular(size * .30)), child: Icon(Icons.route_rounded, size: size * .62, color: const Color(0xff7042A5)));
+}
+
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -47,7 +53,89 @@ Future<void> authenticateWithPhonePassword({
 }
 
 // Ruby brand identity with the Admin logo's purple role accent.
-const green = Color(0xff6B21A8);
+const green = Color(0xff7042A5);
+
+
+ThemeData _rubiTheme({
+  required Color seedColor,
+  required Brightness brightness,
+}) {
+  final isDark = brightness == Brightness.dark;
+  final background = isDark ? const Color(0xff181012) : const Color(0xffF8F6F7);
+  final surface = isDark ? const Color(0xff271B1D) : const Color(0xffFFFFFF);
+  final textColor = isDark ? const Color(0xffF1EEEF) : const Color(0xff423436);
+  final borderColor = isDark ? const Color(0xff76636A) : const Color(0xffA78E93);
+  final primaryColor = isDark
+      ? Color.lerp(seedColor, Colors.white, 0.30)!
+      : seedColor;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: primaryColor,
+    brightness: brightness,
+  ).copyWith(
+    primary: primaryColor,
+    onPrimary: isDark ? const Color(0xff181012) : Colors.white,
+    surface: surface,
+    onSurface: textColor,
+    outline: borderColor,
+  );
+
+  return ThemeData(
+    colorScheme: scheme,
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: 'Roboto',
+    scaffoldBackgroundColor: background,
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: background,
+      foregroundColor: textColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor, width: 1.6),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,7 +176,9 @@ class _EthioBusAdminAppState extends State<EthioBusAdminApp> {
   @override Widget build(BuildContext context) => MaterialApp(
     navigatorKey: adminNavigatorKey,
     title: 'Ethio Bus Admin', debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xffF7FAF8)),
+    theme: _rubiTheme(seedColor: green, brightness: Brightness.light),
+    darkTheme: _rubiTheme(seedColor: green, brightness: Brightness.dark),
+    themeMode: ThemeMode.system,
     localizationsDelegates: [
       const _FallbackMaterialLocalizationsDelegate(),
       GlobalWidgetsLocalizations.delegate,
@@ -423,24 +513,326 @@ class AdminHome extends StatefulWidget { const AdminHome({super.key, required th
 class _AdminHomeState extends State<AdminHome> {
   int tab = 0;
   StreamSubscription<String>? _pushTokenSubscription;
-  @override void initState() { super.initState(); _setupPush(); }
+
+  @override
+  void initState() {
+    super.initState();
+    _setupPush();
+  }
+
   Future<void> _setupPush() async {
     try {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
       final token = await messaging.getToken();
       if (token != null) await widget.api.registerDevice(token);
-      _pushTokenSubscription ??= messaging.onTokenRefresh.listen((next) async { try { await widget.api.registerDevice(next); } catch (_) {} });
-    } catch (_) { /* The in-app inbox remains available without native Firebase setup. */ }
+      _pushTokenSubscription ??= messaging.onTokenRefresh.listen((next) async {
+        try {
+          await widget.api.registerDevice(next);
+        } catch (_) {}
+      });
+    } catch (_) {
+      // The in-app inbox remains available without native Firebase setup.
+    }
   }
-  @override void dispose() { _pushTokenSubscription?.cancel(); super.dispose(); }
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ethio Bus Admin'), actions: [IconButton(tooltip: AppLocalizations.of(context)!.walletDepositReviewTitle, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminWalletDepositsPage(api: widget.api)))), IconButton(tooltip: AppLocalizations.of(context)!.notificationsTitle, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminAppNotificationsPage(api: widget.api)))), IconButton(tooltip: 'Sign out', onPressed: () async { try { final token = await FirebaseMessaging.instance.getToken(); if (token != null) await widget.api.unregisterDevice(token); } catch (_) {} await Supabase.instance.client.auth.signOut(); }, icon: const Icon(Icons.logout))]),
-    body: IndexedStack(index: tab, children: [DashboardPage(api: widget.api), UsersPage(api: widget.api), FleetPage(api: widget.api), TripsPage(api: widget.api), ActivityPage(api: widget.api), AdminIncidentsPage(api: widget.api), OperatorApplicationsPage(api: widget.api), DriverApplicationsPage(api: widget.api), CallCenterQueuePage(api: widget.api)]),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: [NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: AppLocalizations.of(context)!.adminNavOverview), NavigationDestination(icon: const Icon(Icons.people_outline), label: AppLocalizations.of(context)!.adminNavUsers), NavigationDestination(icon: const Icon(Icons.directions_bus), label: AppLocalizations.of(context)!.adminNavFleet), NavigationDestination(icon: const Icon(Icons.route), label: AppLocalizations.of(context)!.adminNavTrips), NavigationDestination(icon: const Icon(Icons.history), label: AppLocalizations.of(context)!.adminNavActivity), NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), label: AppLocalizations.of(context)!.adminNavSafety), NavigationDestination(icon: const Icon(Icons.assignment_outlined), label: AppLocalizations.of(context)!.adminNavApplications), NavigationDestination(icon: const Icon(Icons.drive_eta_outlined), label: AppLocalizations.of(context)!.adminNavDrivers), NavigationDestination(icon: const Icon(Icons.support_agent), label: AppLocalizations.of(context)!.adminNavCallCenter)]),
-  );
+
+  @override
+  void dispose() {
+    _pushTokenSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _openMorePage(Widget page, String title) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(child: page),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(
+        leading: const Padding(padding: EdgeInsets.all(12), child: _RubiAdminMark(size: 28)),
+        title: const Text('Rubi Bus Admin'),
+        actions: [
+          IconButton(
+            tooltip: l10n.walletDepositReviewTitle,
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminWalletDepositsPage(api: widget.api),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.notificationsTitle,
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminAppNotificationsPage(api: widget.api),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: () async {
+              try {
+                final token = await FirebaseMessaging.instance.getToken();
+                if (token != null) await widget.api.unregisterDevice(token);
+              } catch (_) {}
+              await Supabase.instance.client.auth.signOut();
+            },
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: tab,
+        children: [
+          DashboardPage(api: widget.api),
+          UsersPage(api: widget.api),
+          TripsPage(api: widget.api),
+          OperatorApplicationsPage(api: widget.api),
+          AdminMorePage(
+            onOpenFleet: () => _openMorePage(
+              FleetPage(api: widget.api),
+              l10n.adminNavFleet,
+            ),
+            onOpenActivity: () => _openMorePage(
+              ActivityPage(api: widget.api),
+              l10n.adminNavActivity,
+            ),
+            onOpenSafety: () => _openMorePage(
+              AdminIncidentsPage(api: widget.api),
+              l10n.adminNavSafety,
+            ),
+            onOpenDrivers: () => _openMorePage(
+              DriverApplicationsPage(api: widget.api),
+              l10n.adminNavDrivers,
+            ),
+            onOpenCallCenter: () => _openMorePage(
+              CallCenterQueuePage(api: widget.api),
+              l10n.adminNavCallCenter,
+            ),
+            onOpenCities: () => _openMorePage(
+              ReferenceDataPage(api: widget.api),
+              l10n.adminCitiesAndStations,
+            ),
+            onOpenPhoneVerification: () => _openMorePage(
+              PhoneVerificationPage(api: widget.api),
+              l10n.adminPhoneVerification,
+            ),
+            onOpenPayments: () => _openMorePage(
+              PaymentReconciliationPage(api: widget.api),
+              l10n.paymentReconciliation,
+            ),
+            onOpenRefunds: () => _openMorePage(
+              RefundReviewPage(api: widget.api),
+              l10n.adminRefunds,
+            ),
+            onOpenSharedRides: () => _openMorePage(
+              AdminSharedRideOversightPage(api: widget.api),
+              l10n.sharedRideOversightTitle,
+            ),
+            onOpenWalletDeposits: () => _openMorePage(
+              AdminWalletDepositsPage(api: widget.api),
+              l10n.walletDepositReviewTitle,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (value) => setState(() => tab = value),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.dashboard_outlined),
+            label: l10n.adminNavOverview,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.people_outline),
+            label: l10n.adminNavUsers,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.route),
+            label: l10n.adminNavTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.assignment_outlined),
+            label: l10n.adminNavApplications,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.grid_view_rounded),
+            label: l10n.settings,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
+class AdminMorePage extends StatelessWidget {
+  const AdminMorePage({
+    super.key,
+    required this.onOpenFleet,
+    required this.onOpenActivity,
+    required this.onOpenSafety,
+    required this.onOpenDrivers,
+    required this.onOpenCallCenter,
+    required this.onOpenCities,
+    required this.onOpenPhoneVerification,
+    required this.onOpenPayments,
+    required this.onOpenRefunds,
+    required this.onOpenSharedRides,
+    required this.onOpenWalletDeposits,
+  });
+
+  final VoidCallback onOpenFleet;
+  final VoidCallback onOpenActivity;
+  final VoidCallback onOpenSafety;
+  final VoidCallback onOpenDrivers;
+  final VoidCallback onOpenCallCenter;
+  final VoidCallback onOpenCities;
+  final VoidCallback onOpenPhoneVerification;
+  final VoidCallback onOpenPayments;
+  final VoidCallback onOpenRefunds;
+  final VoidCallback onOpenSharedRides;
+  final VoidCallback onOpenWalletDeposits;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(Icons.admin_panel_settings_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.settings,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.location_city_outlined),
+                title: Text(l10n.adminCitiesAndStations),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenCities,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.verified_user_outlined),
+                title: Text(l10n.adminPhoneVerification),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenPhoneVerification,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.payments_outlined),
+                title: Text(l10n.paymentReconciliation),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenPayments,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.assignment_return_outlined),
+                title: Text(l10n.adminRefunds),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenRefunds,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.people_alt_outlined),
+                title: Text(l10n.sharedRideOversightTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenSharedRides,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text(l10n.walletDepositReviewTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenWalletDeposits,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.directions_bus_outlined),
+                title: Text(l10n.adminNavFleet),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenFleet,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.history),
+                title: Text(l10n.adminNavActivity),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenActivity,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.health_and_safety_outlined),
+                title: Text(l10n.adminNavSafety),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenSafety,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.drive_eta_outlined),
+                title: Text(l10n.adminNavDrivers),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenDrivers,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                minVerticalPadding: 12,
+                leading: const Icon(Icons.support_agent),
+                title: Text(l10n.adminNavCallCenter),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenCallCenter,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class AdminAppNotificationsPage extends StatefulWidget {
   const AdminAppNotificationsPage({super.key, required this.api});
@@ -486,7 +878,42 @@ class _DashboardPageState extends State<DashboardPage> {
     if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
     if (snap.hasError) return ErrorPanel(error: snap.error.toString(), retry: refresh);
     final metrics = Map<String,dynamic>.from(snap.data!['metrics']); final pending = List<Map<String,dynamic>>.from((snap.data!['pending_approvals'] as List).map((e) => Map<String,dynamic>.from(e)));
-    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AppLocalizations.of(context)!.adminOverview, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 14),
+    return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 28), children: [
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface.withOpacity(0.82),
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Icon(
+                Icons.admin_panel_settings_outlined,
+                size: 28,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context)!.adminOverview,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
       GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.65, crossAxisSpacing: 10, mainAxisSpacing: 10, children: [MetricCard(AppLocalizations.of(context)!.adminMetricTotalUsers, metrics['total_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingUsers, metrics['pending_users']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingOperators, metrics['pending_operators']), MetricCard(AppLocalizations.of(context)!.adminMetricPendingVehicles, metrics['pending_vehicles']), MetricCard(AppLocalizations.of(context)!.adminMetricActiveTrips, metrics['active_trips']), MetricCard(AppLocalizations.of(context)!.adminMetricConfirmedBookings, metrics['confirmed_bookings']), MetricCard(AppLocalizations.of(context)!.adminMetricSuccessfulPayments, metrics['successful_payments']), MetricCard(AppLocalizations.of(context)!.adminMetricAcceptedScans, metrics['accepted_scans'])]),
       Card(child: ListTile(leading: const Icon(Icons.verified_user_outlined, color: green), title: Text(AppLocalizations.of(context)!.adminPhoneVerification), subtitle: Text(AppLocalizations.of(context)!.adminPhoneVerificationDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneVerificationPage(api: widget.api))))),
       Card(child: ListTile(leading: const Icon(Icons.payments_outlined, color: green), title: Text(AppLocalizations.of(context)!.paymentReconciliation), subtitle: Text(AppLocalizations.of(context)!.adminPaymentReviewDescription), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentReconciliationPage(api: widget.api))))),
@@ -970,7 +1397,42 @@ class _ReferenceDataPageState extends State<ReferenceDataPage> {
       ),
       FutureBuilder<List<dynamic>>(future: citiesFuture, builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
-        if (snap.hasError) return Text('${AppLocalizations.of(context)!.adminCouldNotLoadCities}: ${snap.error}');
+        if (snap.hasError) return Card(
+          elevation: 0,
+          color: Theme.of(context).colorScheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.cloud_off_outlined, color: Theme.of(context).colorScheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.adminCouldNotLoadCities,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: OutlinedButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(AppLocalizations.of(context)!.retryLabel),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
         final items = (snap.data ?? []).map((raw) => Map<String, dynamic>.from(raw)).where((c) {
           final q = citySearch.text.trim().toLowerCase();
           final type = c['location_type']?.toString() ?? 'unspecified';

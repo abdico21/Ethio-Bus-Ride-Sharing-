@@ -261,5 +261,6 @@
   "sharedRideStatusPublished": "ታትሟል",
   "sharedRideStatusCancelled": "ተሰርዟል",
   "walletDepositIndependentVerificationInstruction": "ከማስገባትዎ በፊት የተቀባዩን የባንክ ሂሳብ መግለጫ በተናጠል ያረጋግጡ። የማስረጃ ምስል ወይም ማጣቀሻ ብቻውን ገንዘቡ መድረሱን አያረጋግጥም። የባንክ ማረጋገጫዎን ከታች ባለው ማስታወሻ ይመዝግቡ።",
-  "walletDepositIndependentVerificationRequired": "ገንዘቡ ወደ ተቀባዩ የባንክ ሂሳብ መድረሱን በተናጠል እንዴት እንዳረጋገጡ ይመዝግቡ።"
+  "walletDepositIndependentVerificationRequired": "ገንዘቡ ወደ ተቀባዩ የባንክ ሂሳብ መድረሱን በተናጠል እንዴት እንዳረጋገጡ ይመዝግቡ።",
+  "settings": "ቅንብሮች"
 }

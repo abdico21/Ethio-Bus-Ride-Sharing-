@@ -16,6 +16,7 @@ if len(sys.argv) != 3:
 
 source = Path(sys.argv[1])
 res_dir = Path(sys.argv[2])
+
 if not source.is_file():
     raise SystemExit(f"Approved launcher source not found: {source}")
 
