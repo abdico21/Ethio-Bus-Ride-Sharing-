@@ -63,7 +63,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test "$REF" = "refs/heads/feat/six-language-auth-core-all-apps"
+          case "$REF" in
+            refs/heads/feat/six-language-auth-core-all-apps|refs/heads/design/rubi-international-ui-ux) ;;
+            *) echo "::error::Refusing non-approved staging candidate branch: $REF"; exit 1 ;;
+          esac
           test "$API_BASE_URL" = "https://ethio-bus-api-staging-90so.onrender.com/api/v1"
           test "$SUPABASE_URL" = "https://dsfgquxloatkaewcrobl.supabase.co"
           test -n "$SUPABASE_ANON_KEY"
