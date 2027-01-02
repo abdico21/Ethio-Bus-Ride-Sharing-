@@ -603,6 +603,11 @@ class _WorkspaceCard extends StatelessWidget {
       child: Card(
         clipBehavior: Clip.antiAlias,
         color: colors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: metadata.color.withOpacity(0.24)),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: enabled ? onTap : null,
