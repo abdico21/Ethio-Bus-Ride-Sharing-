@@ -799,26 +799,47 @@ class _DriverHomePageState extends State<DriverHomePage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(0, 4, 0, 12),
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
                   child: Row(
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 52,
+                        height: 52,
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
+                          color: theme.colorScheme.surface.withOpacity(0.82),
+                          borderRadius: BorderRadius.circular(17),
                         ),
-                        child: Icon(Icons.route_rounded, color: theme.colorScheme.onPrimaryContainer),
+                        child: Icon(
+                          Icons.route_rounded,
+                          size: 28,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(l.driverAssignedTrips, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                            Text(l.driverSharedRides, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                            Text(
+                              l.driverAssignedTrips,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              l.driverSharedRides,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
+                            ),
                           ],
                         ),
                       ),
